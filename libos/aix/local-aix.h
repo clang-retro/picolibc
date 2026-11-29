@@ -50,7 +50,7 @@
  * with other names.
  *
  * The names were checked against the syscalls.exp (later syscalls.imp) of
- * AIX 4.1, 4.2, 4.3, 5.1, 5.2, 5.3 and 7.2. Those used here are in every
+ * AIX 3.2.5, 4.1, 4.2, 4.3, 5.1, 5.2, 5.3 and 7.2. Those used here are in every
  * one of them, except three that changed between releases: getpid
  * (_getpid from 5.1), gettimer (appgettimer from 5.1) and open (openx up
  * to 5.3, kopen in 7.2). Their wrappers are built once for each group of releases, with
