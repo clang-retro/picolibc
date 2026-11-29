@@ -37,7 +37,7 @@
 # calls that /unix exports under names other than POSIX ones. These go into
 # libc itself, except the three whose kernel names changed between AIX
 # releases (open, getpid, gettimeofday): they go into a libaix.a for each
-# group of releases, in aix4 (4.1 to 4.3), aix5 (5.1 to 5.3) and aix7 (6.1
+# group of releases, in aix4 (3.2 and 4.1 to 4.3), aix5 (5.1 to 5.3) and aix7 (6.1
 # and later), with that group's unix.exp, the list of kernel calls for the
 # linker. A program links with crt0.o, libc, libaix and unix.exp.
 

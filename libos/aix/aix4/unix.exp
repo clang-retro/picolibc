@@ -1,7 +1,7 @@
 #!/unix
-* What the clang-retro AIX C library imports from the kernel on AIX 4.1 to 4.3,
-* for xcoff-ld (-bI:unix.exp): a subset of that release's syscalls.exp. The
-* system loader binds them by name when a program starts.
+* What the clang-retro AIX C library imports from the kernel on AIX 3.2 and
+* 4.1 to 4.3, for xcoff-ld (-bI:unix.exp): a subset of those releases'
+* syscalls.exp. The system loader binds them by name when a program starts.
 *
 * The kernel's errno, which it sets when a call fails.
 errno
