@@ -35,8 +35,11 @@
 
 # Static programs for 32-bit AIX: startup code, and wrappers for the kernel
 # calls that /unix exports under names other than POSIX ones. These go into
-# libc itself; a program links with crt0.o, libc, and unix.exp, the list of
-# kernel calls for the linker.
+# libc itself, except the three whose kernel names changed between AIX
+# releases (open, getpid, gettimeofday): they go into a libaix.a for each
+# group of releases, in aix4 (4.1 to 4.3), aix5 (5.1 to 5.3) and aix7 (6.1
+# and later), with that group's unix.exp, the list of kernel calls for the
+# linker. A program links with crt0.o, libc, libaix and unix.exp.
 
 has_os_library = true
 has_os_posix = true
@@ -47,13 +50,10 @@ srcs_os_aix = [
   'access.c',
   'error.c',
   'fstat.c',
-  'gettimeofday.c',
-  'getpid.c',
   'heap.c',
   'isatty.c',
   'lseek.c',
   'millicode.c',
-  'open.c',
   'read.c',
   'stat.c',
   'write.c',
@@ -95,5 +95,8 @@ foreach params : targets
                 install_dir : instdir,
                 build_by_default : true)
 
-  install_data('unix.exp', 'libc.exp', install_dir : instdir)
+endforeach
+
+foreach release : ['4', '5', '7']
+  subdir('aix' + release)
 endforeach

@@ -41,5 +41,5 @@
 int
 access(const char *path, int mode)
 {
-    return (int)__aix_call(accessx(path, mode, 0));
+    return (int)__aix_call(accessx(path, mode, __AIX_ACC_INVOKER));
 }

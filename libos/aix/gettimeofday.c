@@ -41,7 +41,7 @@ gettimeofday(struct timeval * restrict tv, void * restrict tz)
 {
     struct __aix_timestruc t;
     (void)tz;
-    if (__aix_call(gettimer(__AIX_TIMEOFDAY, &t)) < 0)
+    if (__aix_call(__aix_gettimer(__AIX_TIMEOFDAY, &t)) < 0)
         return -1;
     if (tv) {
         tv->tv_sec = (time_t)t.tv_sec;

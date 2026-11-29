@@ -36,14 +36,14 @@
 #include "local-aix.h"
 #include <unistd.h>
 
-/* TCGETA: ('T' << 8) | 1, with a struct termio. */
-#define AIX_TCGETA 0x5401
+/* TCGETS: ('T' << 8) | 1, with a struct termios (32 bytes on AIX). */
+#define AIX_TCGETS 0x5401
 
 int
 isatty(int fd)
 {
-    char termio[32];
-    if (__aix_call(kioctl(fd, AIX_TCGETA, termio, 0)) < 0) {
+    char termios[64];
+    if (__aix_call(kioctl(fd, AIX_TCGETS, termios, 0)) < 0) {
         errno = ENOTTY;
         return 0;
     }

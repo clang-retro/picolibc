@@ -39,5 +39,6 @@
 ssize_t
 read(int fd, void *buf, size_t n)
 {
-    return __aix_call(kread(fd, buf, n));
+    struct __aix_iovec iov = { buf, n };
+    return __aix_call(kreadv(fd, &iov, 1, 0));
 }

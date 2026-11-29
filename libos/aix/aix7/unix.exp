@@ -1,0 +1,27 @@
+#!/unix
+* What the clang-retro AIX C library imports from the kernel on AIX 6.1
+* and later, for xcoff-ld (-bI:unix.exp): a subset of AIX 7.2's
+* syscalls.imp (6.1 and 7.1 not checked yet). The system loader binds
+* them by name when a program starts.
+*
+* The kernel's errno, which it sets when a call fails.
+errno
+* Kernel calls.
+_exit syscall
+_getpid syscall
+accessx syscall
+appgettimer syscall
+chdir syscall
+close syscall
+fstatx syscall
+kill syscall
+kioctl syscall
+kopen syscall
+kreadv syscall
+kwritev syscall
+lseek syscall
+mkdir syscall
+rename syscall
+rmdir syscall
+statx syscall
+unlink syscall

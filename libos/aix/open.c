@@ -71,5 +71,5 @@ open(const char *path, int flags, ...)
         f |= AIX_O_EXCL;
     if (flags & O_NOCTTY)
         f |= AIX_O_NOCTTY;
-    return (int)__aix_call(kopen(path, f, mode));
+    return (int)__aix_call(__aix_open(path, f, mode));
 }

@@ -49,8 +49,13 @@
  * and the kernel sets errno. The others are wrappers around kernel calls
  * with other names.
  *
- * The names below are those that AIX's truss shows for the calls its own
- * libc makes. They still have to be checked against a real syscalls.exp.
+ * The names were checked against the syscalls.exp (later syscalls.imp) of
+ * AIX 4.1, 4.2, 4.3, 5.1, 5.2, 5.3 and 7.2. Those used here are in every
+ * one of them, except three that changed between releases: getpid
+ * (_getpid from 5.1), gettimer (appgettimer from 5.1) and open (openx up
+ * to 5.3, kopen in 7.2). Their wrappers are built once for each group of releases, with
+ * __AIX_RELEASE set to 4, 5 or 7, into the release's libaix.a, next to
+ * its unix.exp; clang picks the directory from the target's AIX version.
  */
 
 #ifndef _LOCAL_AIX_H_
@@ -62,13 +67,22 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-int  kopen(const char *path, int flags, int mode);
-long kread(int fd, void *buf, unsigned long n);
-long kwrite(int fd, const void *buf, unsigned long n);
-long klseek(int fd, long off, int whence);
+struct __aix_iovec {
+    void         *iov_base;
+    unsigned long iov_len;
+};
+
+long kreadv(int fd, const struct __aix_iovec *iov, int n, long ext);
+long kwritev(int fd, const struct __aix_iovec *iov, int n, long ext);
 int  kioctl(int fd, int req, void *arg, void *ext);
 int  accessx(const char *path, int mode, int who);
-int  _getpid(void);
+
+/* The kernel's lseek, with a 32-bit offset. picolibc's lseek, which takes
+   a 64-bit off_t, is __aix_lseek (see <sys/unistd.h>). */
+long __aix_kernel_lseek(int fd, long off, int whence) __asm__("lseek");
+
+/* accessx's who: the real user and group, as access() checks. */
+#define __AIX_ACC_INVOKER 0x01
 
 /* The 32-bit kernel's struct stat, which statx and fstatx fill in. */
 struct __aix_stat {
@@ -103,8 +117,8 @@ int fstatx(int fd, struct __aix_stat *buf, int len, int cmd);
 struct stat;
 void __aix_stat_convert(const struct __aix_stat *a, struct stat *st);
 
-/* gettimer(TIMEOFDAY, ...) reads the time of day in seconds and
-   nanoseconds. */
+/* gettimer(TIMEOFDAY, ...) (appgettimer from AIX 5.1) reads the time of
+   day in seconds and nanoseconds. */
 struct __aix_timestruc {
     uint32_t tv_sec;
     int32_t  tv_nsec;
@@ -112,12 +126,33 @@ struct __aix_timestruc {
 
 #define __AIX_TIMEOFDAY 9
 
-int                 gettimer(int timer, struct __aix_timestruc *value);
+#ifdef __AIX_RELEASE
+/* Up to 4.3, the kernel's getpid is the POSIX one, and getpid.c is
+   empty: a program's getpid binds to the kernel. */
+#if __AIX_RELEASE >= 5
+int __aix_gettimer(int timer, struct __aix_timestruc *value) __asm__("appgettimer");
+int __aix_getpid(void) __asm__("_getpid");
+#else
+int __aix_gettimer(int timer, struct __aix_timestruc *value) __asm__("gettimer");
+#endif
+/* The kernel's open takes AIX's flags, so open.c translates picolibc's and
+   calls it by another of its names: openx (path, flags, mode, extension)
+   up to 5.3, kopen in 7. */
+#if __AIX_RELEASE >= 7
+int __aix_kopen(const char *path, int flags, int mode) __asm__("kopen");
+#define __aix_open(path, flags, mode) __aix_kopen(path, flags, mode)
+#else
+int __aix_openx(const char *path, int flags, int mode, int ext) __asm__("openx");
+#define __aix_open(path, flags, mode) __aix_openx(path, flags, mode, 0)
+#endif
+#endif /* __AIX_RELEASE */
 
 /*
- * The kernel stores the AIX error number of a failed call in the exported
- * errno variable, and error.c's __errno maps it to picolibc's numbering
- * when errno is next read or written. __aix_call clears it before the call
+ * The kernel stores the AIX error number of a failed call in its errno,
+ * which /unix exports as data at a fixed address in every process (the
+ * first entries of syscalls.exp) and the program imports. error.c's
+ * __errno maps it to picolibc's numbering when errno is next read or
+ * written. __aix_call clears it before the call
  * so a failure with no number can be given EIO.
  */
 extern volatile int __aix_kernel_errno __asm__("errno");

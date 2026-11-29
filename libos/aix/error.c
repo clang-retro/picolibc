@@ -70,15 +70,14 @@ aix_errno(int e)
 }
 
 /*
- * The kernel stores the AIX error number of a failed call in the program's
- * exported errno variable (the SDK's libc.exp exports it). picolibc's errno
- * is (*__errno()) on AIX, a separate variable: __errno moves a number the
+ * The kernel stores the AIX error number of a failed call in the errno it
+ * exports from /unix (unix.exp imports it). picolibc's errno is
+ * (*__errno()) on AIX, a separate variable: __errno moves a number the
  * kernel left into it, mapped to picolibc's numbering, first. So calls bound
  * straight to the kernel (close, unlink, rmdir and the rest) set errno as
  * the wrappers do.
  */
-volatile int __aix_kernel_errno __asm__("errno");
-static int   __aix_errno_value;
+static int __aix_errno_value;
 
 int *
 __errno(void)
