@@ -39,5 +39,6 @@
 ssize_t
 write(int fd, const void *buf, size_t n)
 {
-    return __aix_call(kwrite(fd, buf, n));
+    struct __aix_iovec iov = { (void *)buf, n };
+    return __aix_call(kwritev(fd, &iov, 1, 0));
 }

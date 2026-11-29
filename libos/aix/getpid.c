@@ -36,8 +36,13 @@
 #include "local-aix.h"
 #include <unistd.h>
 
+#if __AIX_RELEASE >= 5
 pid_t
 getpid(void)
 {
-    return (pid_t)_getpid();
+    return (pid_t)__aix_getpid();
 }
+#else
+/* The kernel's getpid (local-aix.h). */
+typedef int __aix_getpid_is_the_kernels;
+#endif

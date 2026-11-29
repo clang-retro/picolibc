@@ -36,8 +36,14 @@
 #include "local-aix.h"
 #include <unistd.h>
 
+/* Every AIX release has the 32-bit lseek; klseek, for 64-bit offsets,
+   came in 4.2. */
 off_t
 lseek(int fd, off_t off, int whence)
 {
-    return __aix_call(klseek(fd, off, whence));
+    if (off != (long)off) {
+        errno = EOVERFLOW;
+        return -1;
+    }
+    return __aix_call(__aix_kernel_lseek(fd, (long)off, whence));
 }
