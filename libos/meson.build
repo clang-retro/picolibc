@@ -90,6 +90,10 @@ if get_option('os-aix')
   subdir('aix')
 endif
 
+if get_option('os-aixps2')
+  subdir('aixps2')
+endif
+
 if get_option('os-os2')
   subdir('os2')
 endif

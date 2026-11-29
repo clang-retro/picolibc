@@ -1,0 +1,18 @@
+# IBM AIX PS/2 (1.1 to 1.3) on 32-bit x86, for static programs, built with
+# the clang-retro LLVM toolchain (https://github.com/clang-retro/llvm).
+# The code is for the i386 (clang's default on AIX PS/2), with x87
+# floating point, so it runs on every PS/2 AIX supports.
+[binaries]
+c = ['clang', '--target=i386-ibm-aixps2', '-nostdlib']
+ar = 'llvm-ar'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'aixps2'
+cpu_family = 'x86'
+cpu = 'i386'
+endian = 'little'
+
+[properties]
+skip_sanity_check = true

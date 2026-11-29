@@ -217,7 +217,7 @@ int linkat(int __dirfd1, const char *__path1, int __dirfd2, const char *__path2,
 #if __MISC_VISIBLE || __XSI_VISIBLE
 int nice(int __nice_value) __picolibc_export;
 #endif
-#ifdef _AIX
+#if defined(_AIX) && defined(__powerpc__)
 /* The AIX kernel's own lseek takes a 32-bit offset, and a program imports
    it by that name, so this one has another. */
 off_t lseek(int __fildes, off_t __offset, int __whence) __asm__("__aix_lseek") __picolibc_export;
