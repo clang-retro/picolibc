@@ -48,7 +48,7 @@ clang --target=i386-ibm-aixps2 --sysroot=<sysroot> hello.c
 
 - clang links the program with `aixps2.ld` into an ELF file and
   `llvm-elf2coff` turns it into an i386 COFF program with AIX PS/2's
-  magic (0x175). The text starts at 0x10d0 and the data at 0x400000 plus
+  magic (0x175). The text starts at 0x100d0 and the data at 0x400000 plus
   the end of the text modulo 4K, so that each section's address matches
   its offset in the file, as the kernel pages them in.
 - `crt1.S` resets the x87 and calls `__aixps2_start` in `start.c` with the
@@ -76,5 +76,6 @@ clang --target=i386-ibm-aixps2 --sysroot=<sysroot> hello.c
 - The TCF cluster calls of AIX PS/2 (sites, `rexecve`, `migrate` and so on)
   and its shared libraries (`libc_s`) are not used.
 - AIX PS/2's own `ld` puts the text in page 0, just after the headers;
-  here it is a page higher, which leaves page 0 unmapped (so null pointers
-  fault) and lets the program run on Linux in aixps2run.
+  here it is 64K higher, which leaves the low pages unmapped (so null
+  pointers fault) and lets the program run on Linux in aixps2run, since
+  Linux maps nothing below `vm.mmap_min_addr` (64K on most distributions).
