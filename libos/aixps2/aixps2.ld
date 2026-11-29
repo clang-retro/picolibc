@@ -10,15 +10,17 @@
  * starts 0xd0 bytes into a page (where AIX PS/2's ld puts it, after
  * room for the headers) and the data at 0x400000 plus where the text ends
  * in the file, modulo the 4K page. AIX PS/2's ld puts the text in page 0;
- * here it goes in page 1 (0x10d0), which leaves page 0 unmapped, so a
- * null pointer faults, and lets the program run on Linux in aixps2run.
+ * here it goes 64K higher (0x100d0), which leaves the low pages unmapped,
+ * so a null pointer faults, and lets the program run on Linux in
+ * aixps2run, which maps nothing below vm.mmap_min_addr (64K on most
+ * distributions).
  */
 
 ENTRY(_start)
 
 SECTIONS
 {
-  . = 0x10d0;
+  . = 0x100d0;
   .text : {
     *(.text.unlikely .text.unlikely.*)
     *(.text .text.*)
