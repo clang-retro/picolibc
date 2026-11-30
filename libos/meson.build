@@ -94,6 +94,10 @@ if get_option('os-aixps2')
   subdir('aixps2')
 endif
 
+if get_option('os-nextstep')
+  subdir('nextstep')
+endif
+
 if get_option('os-os2')
   subdir('os2')
 endif

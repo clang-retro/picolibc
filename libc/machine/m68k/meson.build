@@ -55,6 +55,11 @@ if cc.get_id() == 'clang'
     'setjmp-clang.S',
     'tls.c',
   ]
+  # NeXTSTEP programs are Mach-O and run under a kernel: they have no
+  # exception vectors and no thread-local storage, which use ELF sections.
+  if get_option('os-nextstep')
+    srcs_machine = ['setjmp-clang.S']
+  endif
 endif
 
 subdir('machine')

@@ -699,7 +699,13 @@
     __asm__(".equ alias, sym")
 #endif
 #elif __clang__
-#ifdef __MACH__
+#if defined(__MACH__) && defined(__NeXT__)
+/* NeXTSTEP's linker (ld_classic) takes weak definitions only in coalesced
+ * sections, so the alias is an ordinary global symbol there. */
+#define __weak_reference(sym, alias)    \
+    __asm__(".globl _" #alias);         \
+    __asm__(".set _" #alias ", _" #sym)
+#elif defined(__MACH__)
 /* Macos prefixes all C symbols with an underscore, this needs to be done manually in asm */
 
 /* So far I have not been able to create on Macos an exported symbol that itself
