@@ -55,7 +55,7 @@ __bsd_syscall:
 	pushl	28(%esp)
 	pushl	28(%esp)
 	pushl	$0
-	int	$0x80
+9:	int	$0x80
 	jc	1f
 	addl	$28, %esp
 	ret
@@ -63,5 +63,20 @@ __bsd_syscall:
 	movl	%eax, 4(%esp)
 	jmp	__bsd_error
 	.size	__bsd_syscall, . - __bsd_syscall
+
+#ifdef __OpenBSD__
+/*
+ * OpenBSD 7.5 and later let a static program make a system call only from
+ * the place its .openbsd.syscalls section names for that call (the
+ * kernel reads it through the PT_OPENBSD_SYSCALLS header lld makes). Each
+ * entry is the address of the int $0x80 and a call number. All the calls
+ * the library makes, in every release it knows, are made from the one
+ * place above.
+ */
+	.section .openbsd.syscalls, "", @progbits
+	.irp	n, 1, 3, 4, 5, 6, 10, 12, 17, 20, 33, 37, 38, 40, 53, 54, 67, 116, 122, 128, 136, 137, 166, 188, 189, 190, 199, 202, 291, 292, 293
+	.long	9b, \n
+	.endr
+#endif
 
 	.section .note.GNU-stack,"",@progbits

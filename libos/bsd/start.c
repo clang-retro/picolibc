@@ -49,6 +49,10 @@ __bsd_start(long *ap)
     int    argc = (int)ap[0];
     char **argv = (char **)(ap + 1);
     environ = argv + argc + 1;
+#ifdef __OpenBSD__
+    /* The system call numbers depend on the release. */
+    __obsd_init();
+#endif
     /* lld's default layout gives the preinit and init arrays their own
      * start and end symbols, not picolibc's __bothinit_array ones, so run
      * them here rather than with __libc_init_array. */

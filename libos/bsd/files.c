@@ -102,8 +102,16 @@ lseek(int fd, off_t off, int whence)
 {
     /* The BSDs' off_t is 64 bits, after a pad word. */
     long long o = off;
-    long long r
-        = __bsd_syscall(__BSD_SYS_lseek, fd, 0, (long)(unsigned long)o, (long)(o >> 32), whence, 0);
+    long long r;
+#ifdef __OpenBSD__
+    /* OpenBSD 7.1 and later: lseek(fd, off_t, whence), without the pad. */
+    if (__obsd_era >= 4)
+        r = __bsd_syscall(__BSD_SYS_lseek, fd, (long)(unsigned long)o, (long)(o >> 32), whence, 0,
+                          0);
+    else
+#endif
+        r = __bsd_syscall(__BSD_SYS_lseek, fd, 0, (long)(unsigned long)o, (long)(o >> 32), whence,
+                          0);
     if (r < 0)
         return -1;
     if ((off_t)r != r) {
@@ -188,12 +196,28 @@ kill(pid_t pid, int sig)
 int
 gettimeofday(struct timeval * restrict tv, void * restrict tz)
 {
+    (void)tz;
+#ifdef __OpenBSD__
+    /* OpenBSD 5.5 and later: a 64-bit time_t, then a long. */
+    if (__obsd_era >= 2) {
+        struct {
+            int64_t sec;
+            long    usec;
+        } t64;
+        if (__bsd_call(__BSD_SYS_gettimeofday, &t64, 0, 0) < 0)
+            return -1;
+        if (tv) {
+            tv->tv_sec = (time_t)t64.sec;
+            tv->tv_usec = t64.usec;
+        }
+        return 0;
+    }
+#endif
     /* The 32-bit BSDs' struct timeval: two longs. */
     struct {
         long sec;
         long usec;
     } t;
-    (void)tz;
     if (__bsd_call(__BSD_SYS_gettimeofday, &t, 0, 0) < 0)
         return -1;
     if (tv) {

@@ -1,20 +1,24 @@
 # picolibc on the BSDs
 
 This directory has BSD support for static programs on 32-bit x86, for
-picolibc on the `i386-unknown-freebsd` and `i386-unknown-netbsd` targets
-of the [clang-retro LLVM toolchain](https://github.com/clang-retro/llvm):
-FreeBSD from 3.0 (the first ELF release, 1998) and NetBSD from 1.5 (the
-first ELF release on x86, 2000) to the current releases. The BSD is the
-one the compiler targets. It goes into `libc.a` itself, with `crt1.o`, so a
-program needs nothing else from picolibc. It uses no BSD headers or
-libraries: the system calls it makes are written out in `local-bsd.h`.
+picolibc on the `i386-unknown-freebsd`, `i386-unknown-netbsd` and
+`i386-unknown-openbsd` targets of the
+[clang-retro LLVM toolchain](https://github.com/clang-retro/llvm):
+FreeBSD from 3.0 (the first ELF release, 1998), NetBSD from 1.5 (the
+first ELF release on x86, 2000) and OpenBSD from 3.4 (the first ELF
+release on x86, 2003) to the current releases. The BSD is the one the
+compiler targets. It goes into `libc.a` itself, with `crt1.o` (and
+`rcrt0.o` for OpenBSD), so a program needs nothing else from picolibc. It
+uses no BSD headers or libraries: the system calls it makes are written
+out in `local-bsd.h`.
 
 The library is built for the i486 (`-march=i486`, x87 floating point);
 programs for clang's default CPU, the Pentium 4, link with it too.
 
 Tested with bsdrun (unix-sdk's `bsd/tools/bsdrun.c`, which runs static
-i386 FreeBSD and NetBSD programs on Linux by translating their system
-calls):
+i386 FreeBSD, NetBSD and OpenBSD programs on Linux by translating their
+system calls), and for OpenBSD on the real kernels of OpenBSD 3.4 to 8.0
+in QEMU (unix-sdk's `bsd/tests/run-openbsd-vm.sh`):
 `printf` with floating point, `long double`, `malloc`, files, `stat`,
 errors, `argv`, `isatty`, static constructors and the exit status.
 
@@ -32,7 +36,8 @@ meson setup build-freebsd \
 ninja -C build-freebsd install
 ```
 
-For NetBSD, use `scripts/cross-clang-i386-unknown-netbsd.txt`.
+For NetBSD, use `scripts/cross-clang-i386-unknown-netbsd.txt`, and for
+OpenBSD `scripts/cross-clang-i386-unknown-openbsd.txt`.
 
 unix-sdk's `bsd/build-sysroot.sh` puts this together with compiler-rt's
 builtins into a sysroot laid out as clang's FreeBSD or NetBSD driver
@@ -60,13 +65,33 @@ expects.
   (64-bit offsets), `close`, `stat`, `lstat`, `fstat`, `isatty`
   (`TIOCGETA`), `unlink`, `rename`, `mkdir`, `rmdir`, `chdir`, `access`.
 - `sbrk` grows the heap from the end of the bss with `break`.
+- OpenBSD keeps no old system calls. It changed the numbers of `stat`,
+  `fstat`, `lstat`, `gettimeofday`, `kill` and `lseek`, and the layout of
+  `struct stat` and `struct timeval`, in 3.6, 5.5, 5.9 and 7.1. At
+  startup `openbsd.c` reads `kern.osrevision` with `sysctl` (call 202 in
+  all releases) and sets `__obsd_era`, which selects the numbers and the
+  layouts. So one program runs on OpenBSD 3.4 to the current release.
+- For OpenBSD 7.5 and later, `syscall-i386.S` has a `.openbsd.syscalls`
+  section that names its `int $0x80` for each call number the library
+  uses. lld makes the `PT_OPENBSD_SYSCALLS` header for it. Without it,
+  the kernel stops a static program at its first system call.
+- For OpenBSD, `crt1.S` has the `.note.openbsd.ident` note and the entry
+  `__start`. Built with `-DRCRT0` it is `rcrt0.o`, which clang links for
+  a static PIE (the default on OpenBSD): it applies the program's
+  `R_386_RELATIVE` relocations itself before it calls C code.
+- `openbsd.c` also has `__guard_local` (in `.openbsd.randomdata`, which
+  the kernel fills with random bytes) and `__stack_smash_handler`, which
+  clang uses for the stack protector on OpenBSD.
 - `getpid`, `kill`, `gettimeofday`, `_exit`. Signals are those of the
   fallback library: `raise` works.
 
 ## Limits
 
-- Only FreeBSD and NetBSD on 32-bit x86 for now. OpenBSD, which drops
-  old system calls instead of keeping them, comes later.
-- Not yet tested on a real FreeBSD or NetBSD machine, only in bsdrun.
+- Only 32-bit x86 for now.
+- FreeBSD and NetBSD are not yet tested on a real machine, only in
+  bsdrun.
+- OpenBSD before 5.3 cannot run a static PIE: link with `-no-pie` for
+  those releases. A `-current` snapshot between releases can have new
+  system call numbers before `kern.osrevision` changes.
 - A FreeBSD 12 or later kernel built without `COMPAT_FREEBSD11` can't run
   the programs: they use the old `stat`.

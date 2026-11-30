@@ -50,9 +50,13 @@
  * number in eax. The numbers are the 4.4BSD ones. Where the BSDs went
  * different ways (stat), these are the calls the oldest ELF releases
  * have, which the later ones keep for compatibility.
+ *
+ * OpenBSD does not keep old calls. It changes some numbers from release
+ * to release, so the program asks the kernel for its release at startup
+ * (__bsd_start) and the numbers that changed come from __obsd_era.
  */
 
-/* The 4.4BSD calls, the same on FreeBSD and NetBSD. */
+/* The 4.4BSD calls, the same on FreeBSD, NetBSD and OpenBSD. */
 #define __BSD_SYS_exit   1
 #define __BSD_SYS_read   3
 #define __BSD_SYS_write  4
@@ -63,15 +67,18 @@
 #define __BSD_SYS_break  17
 #define __BSD_SYS_getpid 20
 #define __BSD_SYS_access 33
-#define __BSD_SYS_kill   37
 #define __BSD_SYS_ioctl  54
+#define __BSD_SYS_rename 128
+#define __BSD_SYS_mkdir  136
+#define __BSD_SYS_rmdir  137
+
+#if defined(__FreeBSD__) || defined(__NetBSD__)
+#define __BSD_SYS_kill 37
 /* 32-bit time_t (compat_50 on NetBSD 5 and later) */
 #define __BSD_SYS_gettimeofday 116
-#define __BSD_SYS_rename       128
-#define __BSD_SYS_mkdir        136
-#define __BSD_SYS_rmdir        137
 /* lseek(fd, pad, off_t, whence) (freebsd6_lseek on FreeBSD 7 and later) */
 #define __BSD_SYS_lseek 199
+#endif
 
 #if defined(__FreeBSD__)
 /* FreeBSD 3 to 11's stat (freebsd11_stat in 12 and later) */
@@ -83,8 +90,36 @@
 #define __BSD_SYS_stat  278
 #define __BSD_SYS_fstat 279
 #define __BSD_SYS_lstat 280
+#elif defined(__OpenBSD__)
+/*
+ * The OpenBSD releases, by the value of kern.osrevision (sysctl
+ * {CTL_KERN, KERN_OSREV}, which is the same call, 202, in all of them):
+ *
+ *   era 0: 3.4 and 3.5     stat 188-190, 32-bit time_t
+ *   era 1: 3.6 to 5.4      stat 291-293 (new struct stat), 32-bit time_t
+ *   era 2: 5.5 to 5.8      stat 38/53/40 and gettimeofday 67, 64-bit time_t
+ *   era 3: 5.9 to 7.0      kill 122
+ *   era 4: 7.1 and later   lseek 166, without the pad word
+ */
+#define __OBSD_SYS_sysctl      202
+#define __OBSD_REV_3_6         200411
+#define __OBSD_REV_5_5         201405
+#define __OBSD_REV_5_9         201605
+#define __OBSD_REV_7_1         202204
+
+extern int __obsd_era;
+
+#define __BSD_SYS_kill         (__obsd_era >= 3 ? 122 : 37)
+#define __BSD_SYS_gettimeofday (__obsd_era >= 2 ? 67 : 116)
+#define __BSD_SYS_lseek        (__obsd_era >= 4 ? 166 : 199)
+#define __BSD_SYS_stat         (__obsd_era >= 2 ? 38 : __obsd_era ? 291 : 188)
+#define __BSD_SYS_fstat        (__obsd_era >= 2 ? 53 : __obsd_era ? 292 : 189)
+#define __BSD_SYS_lstat        (__obsd_era >= 2 ? 40 : __obsd_era ? 293 : 190)
+
+/* Ask the kernel for its release and set __obsd_era. */
+void       __obsd_init(void);
 #else
-#error "Build with --target=i386-unknown-freebsd or i386-unknown-netbsd"
+#error "Build with --target=i386-unknown-freebsd, i386-unknown-netbsd or i386-unknown-openbsd"
 #endif
 
 /* ioctl that tcgetattr makes: TIOCGETA, struct termios. */
