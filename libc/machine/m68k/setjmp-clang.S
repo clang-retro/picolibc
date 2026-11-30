@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: BSD-3-Clause
  *
- * Copyright © 2026 clang-dos contributors
+ * Copyright © 2026 clang-retro contributors
  *
  * setjmp and longjmp in the Motorola syntax that LLVM's assembler reads.
  * The jmp_buf layout is that of setjmp.S: the stack pointer at 8, the

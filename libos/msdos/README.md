@@ -1,7 +1,7 @@
 # picolibc on DOS
 
 This directory has DOS support for picolibc on the i8086 target of the
-[clang-dos LLVM toolchain](https://github.com/clang-dos/llvm). It is built
+[clang-retro LLVM toolchain](https://github.com/clang-retro/llvm). It is built
 into `libc.a` itself, together with `crt0.obj`, so a program needs
 nothing else from picolibc.
 

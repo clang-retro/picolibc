@@ -2,7 +2,7 @@
 
 This directory has classic AmigaOS support (Kickstart 1.3 and later, any
 68k CPU) for picolibc on the `m68k-amigaos` target of the
-[clang-dos LLVM toolchain](https://github.com/clang-dos/llvm). It goes into
+[clang-retro LLVM toolchain](https://github.com/clang-retro/llvm). It goes into
 `libc.a` itself, with `crt0.o`, so a program needs nothing else from
 picolibc. It uses no Amiga NDK headers: the few library offsets and
 structure fields it needs are written out in `local-amigaos.h`.

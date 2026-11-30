@@ -5,7 +5,7 @@ C library of 32-bit Windows programs. It goes into `libc.a`, and a program
 linked with it imports only `kernel32.dll`, so it runs on Windows 95, 98
 and ME, and Windows NT 3.1 and later, with
 nothing to install. It is built for the `i386-pc-windows*-gnu` targets of
-the [clang-dos LLVM toolchain](https://github.com/clang-dos/llvm), and
+the [clang-retro LLVM toolchain](https://github.com/clang-retro/llvm), and
 libc++ builds on it with `RUNTIMES_USE_LIBC=picolibc`.
 
 ## Building

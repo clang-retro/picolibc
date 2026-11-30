@@ -1,5 +1,5 @@
 # Atari TOS (TOS 1.0 to 4.x, EmuTOS) on the 68000 and later, built with the
-# clang-dos LLVM toolchain (https://github.com/clang-dos/llvm). Programs are
+# clang-retro LLVM toolchain (https://github.com/clang-retro/llvm). Programs are
 # ELF objects that the driver links with ld.lld and converts to PRG files.
 [binaries]
 c = ['clang', '--target=m68k-atari-tos', '-mcpu=68000', '-nostdlib']
