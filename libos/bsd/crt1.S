@@ -36,14 +36,61 @@
 /*
  * Program entry for static BSD programs on x86. The kernel starts _start
  * with esp pointing at argc, then argv[], a null, envp[] and a null.
+ * OpenBSD's linker command line names the entry __start, which is the
+ * same place.
+ *
+ * Built with -DRCRT0 for OpenBSD, this is rcrt0.o, the start of a static
+ * position-independent program (clang's default on OpenBSD, which OpenBSD
+ * 5.3 and later can run). The kernel loads such a program at a random
+ * address, so first it applies its own relocations: each R_386_RELATIVE
+ * one adds the load address to a word. Until then nothing that needs a
+ * relocated word can run, so this is done here, in assembly.
  */
 
 	.text
 	.align	4
 	.globl	_start
 	.type	_start, @function
+#ifdef __OpenBSD__
+	.globl	__start
+	.type	__start, @function
+__start:
+#endif
 _start:
 	xorl	%ebp, %ebp
+#ifdef RCRT0
+	call	1f
+1:	popl	%ebx
+	addl	$_GLOBAL_OFFSET_TABLE_+(.-1b), %ebx
+	leal	__ehdr_start@GOTOFF(%ebx), %edx	/* load address */
+	leal	_DYNAMIC@GOTOFF(%ebx), %esi
+	xorl	%ecx, %ecx			/* DT_REL */
+	xorl	%edi, %edi			/* DT_RELSZ */
+2:	movl	(%esi), %eax
+	testl	%eax, %eax			/* DT_NULL */
+	jz	4f
+	cmpl	$17, %eax			/* DT_REL */
+	jne	3f
+	movl	4(%esi), %ecx
+3:	cmpl	$18, %eax			/* DT_RELSZ */
+	jne	5f
+	movl	4(%esi), %edi
+5:	addl	$8, %esi
+	jmp	2b
+4:	testl	%ecx, %ecx
+	jz	8f
+	addl	%edx, %ecx			/* first relocation */
+	addl	%ecx, %edi			/* end of the relocations */
+6:	cmpl	%edi, %ecx
+	jae	8f
+	cmpb	$8, 4(%ecx)			/* R_386_RELATIVE */
+	jne	7f
+	movl	(%ecx), %eax
+	addl	%edx, (%edx,%eax)
+7:	addl	$8, %ecx
+	jmp	6b
+8:
+#endif
 	movl	%esp, %eax
 	andl	$-16, %esp
 	subl	$12, %esp
@@ -66,6 +113,22 @@ _start:
 	.asciz	"NetBSD"
 	.p2align 2
 	.long	105000000
+#endif
+
+#ifdef __OpenBSD__
+/*
+ * The OpenBSD ident note. OpenBSD's kernel runs an ELF program as an
+ * OpenBSD one with this note or the OpenBSD OS/ABI byte in the ELF
+ * header, which lld also writes; the oldest ELF releases look only for
+ * the note.
+ */
+	.section .note.openbsd.ident, "a", @note
+	.p2align 2
+	.long	8
+	.long	4
+	.long	1
+	.asciz	"OpenBSD"
+	.long	0
 #endif
 
 	.section .note.GNU-stack,"",@progbits

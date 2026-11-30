@@ -82,11 +82,125 @@ struct bsd_stat {
     int32_t  st_lspare;
     int64_t  st_qspare[2];
 };
+#elif defined(__OpenBSD__)
+/* OpenBSD 3.4 and 3.5's struct stat (calls 188 to 190), 96 bytes. */
+struct bsd_stat {
+    int32_t  st_dev;
+    uint32_t st_ino;
+    uint16_t st_mode;
+    uint16_t st_nlink;
+    uint32_t st_uid;
+    uint32_t st_gid;
+    int32_t  st_rdev;
+    struct {
+        int32_t sec;
+        long    nsec;
+    } st_atim, st_mtim, st_ctim;
+    int64_t  st_size;
+    int64_t  st_blocks;
+    uint32_t st_blksize;
+    uint32_t st_flags;
+    uint32_t st_gen;
+    int32_t  st_lspare;
+    int64_t  st_qspare[2];
+};
+
+/* OpenBSD 3.6 to 5.4's struct stat (calls 291 to 293), 112 bytes. */
+struct obsd_stat36 {
+    int32_t  st_dev;
+    uint32_t st_ino;
+    uint32_t st_mode;
+    uint32_t st_nlink;
+    uint32_t st_uid;
+    uint32_t st_gid;
+    int32_t  st_rdev;
+    int32_t  st_lspare0;
+    struct {
+        int32_t sec;
+        long    nsec;
+    } st_atim, st_mtim, st_ctim;
+    int64_t  st_size;
+    int64_t  st_blocks;
+    uint32_t st_blksize;
+    uint32_t st_flags;
+    uint32_t st_gen;
+    int32_t  st_lspare1;
+    struct {
+        int32_t sec;
+        long    nsec;
+    } st_birthtim;
+    int64_t st_qspare[2];
+};
+
+/* OpenBSD 5.5 and later's struct stat (calls 38, 53 and 40), with a
+ * 64-bit time_t and ino_t, 108 bytes. A 64-bit member in a structure is
+ * aligned on 4 bytes on i386, so there is no padding. */
+struct obsd_stat55 {
+    uint32_t st_mode;
+    int32_t  st_dev;
+    uint64_t st_ino;
+    uint32_t st_nlink;
+    uint32_t st_uid;
+    uint32_t st_gid;
+    int32_t  st_rdev;
+    struct {
+        int64_t sec;
+        long    nsec;
+    } st_atim, st_mtim, st_ctim;
+    int64_t  st_size;
+    int64_t  st_blocks;
+    int32_t  st_blksize;
+    uint32_t st_flags;
+    uint32_t st_gen;
+    struct {
+        int64_t sec;
+        long    nsec;
+    } st_birthtim;
+};
+
+_Static_assert(sizeof(struct bsd_stat) == 96, "OpenBSD 3.4 struct stat");
+_Static_assert(sizeof(struct obsd_stat36) == 112, "OpenBSD 3.6 struct stat");
+_Static_assert(sizeof(struct obsd_stat55) == 108, "OpenBSD 5.5 struct stat");
+
+/* Copy the members of an OpenBSD struct stat s to st. */
+#define OBSD_COPY_STAT(st, s)                     \
+    do {                                          \
+        (st)->st_dev = (s).st_dev;                \
+        (st)->st_ino = (ino_t)(s).st_ino;         \
+        (st)->st_mode = (s).st_mode;              \
+        (st)->st_nlink = (s).st_nlink;            \
+        (st)->st_uid = (s).st_uid;                \
+        (st)->st_gid = (s).st_gid;                \
+        (st)->st_rdev = (s).st_rdev;              \
+        (st)->st_size = (off_t)(s).st_size;       \
+        (st)->st_atime = (time_t)(s).st_atim.sec; \
+        (st)->st_mtime = (time_t)(s).st_mtim.sec; \
+        (st)->st_ctime = (time_t)(s).st_ctim.sec; \
+        (st)->st_blksize = (s).st_blksize;        \
+        (st)->st_blocks = (s).st_blocks;          \
+    } while (0)
 #endif
 
 static int
 bsd_stat(long call, long arg, struct stat *st)
 {
+#ifdef __OpenBSD__
+    /* The newer releases have bigger structures. */
+    if (__obsd_era >= 1) {
+        union {
+            struct obsd_stat36 s36;
+            struct obsd_stat55 s55;
+        } u;
+        if (__bsd_call(call, arg, &u, 0) < 0)
+            return -1;
+        memset(st, 0, sizeof(*st));
+        if (__obsd_era >= 2)
+            OBSD_COPY_STAT(st, u.s55);
+        else
+            OBSD_COPY_STAT(st, u.s36);
+        return 0;
+    }
+#endif
     struct bsd_stat s;
     if (__bsd_call(call, arg, &s, 0) < 0)
         return -1;

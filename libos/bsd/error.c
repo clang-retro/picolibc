@@ -74,9 +74,18 @@ __bsd_error(long e)
     case 78:
         r = ENOSYS;
         break;
+#ifdef __OpenBSD__
+    case 84:
+        r = EILSEQ;
+        break;
+    case 87:
+        r = EOVERFLOW;
+        break;
+#else
     case 84:
         r = EOVERFLOW;
         break;
+#endif
     default:
         r = e <= 34 ? (int)e : EINVAL;
         break;

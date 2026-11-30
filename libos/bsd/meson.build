@@ -33,9 +33,10 @@
 # OF THE POSSIBILITY OF SUCH DAMAGE.
 
 # BSD system calls, sbrk and startup code for static programs on 32-bit
-# x86. The BSD is the one the compiler targets (__FreeBSD__ or
-# __NetBSD__). These go into libc itself, so a program links with crt1.o
-# and libc only.
+# x86. The BSD is the one the compiler targets (__FreeBSD__, __NetBSD__
+# or __OpenBSD__). These go into libc itself, so a program links with
+# crt1.o and libc only. For OpenBSD there is also rcrt0.o, the start of a
+# static position-independent program.
 
 has_os_library = true
 has_os_posix = true
@@ -44,6 +45,7 @@ has_os_fileio = true
 srcs_os_bsd = [
   'error.c',
   'files.c',
+  'openbsd.c',
   'start.c',
   'stat.c',
   'syscall-i386.S',
@@ -81,4 +83,15 @@ foreach params : targets
                 install : really_install,
                 install_dir : instdir,
                 build_by_default : true)
+
+  if host_machine.system() == 'openbsd'
+    custom_target('rcrt0' + target,
+                  input : 'crt1.S',
+                  output : 'rcrt0.o',
+                  command : cc.cmd_array() + target_c_args + c_args +
+                            ['-DRCRT0', '-c', '@INPUT@', '-o', '@OUTPUT@'],
+                  install : really_install,
+                  install_dir : instdir,
+                  build_by_default : true)
+  endif
 endforeach
