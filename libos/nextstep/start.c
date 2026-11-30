@@ -83,12 +83,12 @@ run_section_functions(const char *name, int reverse)
         const struct nx_load_command *lc = (const struct nx_load_command *)p;
         if (lc->cmd == NX_LC_SEGMENT) {
             const struct nx_segment_command *seg = (const struct nx_segment_command *)p;
-            const struct nx_section *sect = (const struct nx_section *)(seg + 1);
+            const struct nx_section         *sect = (const struct nx_section *)(seg + 1);
             for (uint32_t s = 0; s < seg->nsects; s++, sect++) {
-                if (strncmp(sect->segname, "__TEXT", sizeof(sect->segname)) != 0 ||
-                    strncmp(sect->sectname, name, sizeof(sect->sectname)) != 0)
+                if (strncmp(sect->segname, "__TEXT", sizeof(sect->segname)) != 0
+                    || strncmp(sect->sectname, name, sizeof(sect->sectname)) != 0)
                     continue;
-                void (**fn)(void) = (void (**)(void))(uintptr_t)sect->addr;
+                void     (**fn)(void) = (void (**)(void))(uintptr_t)sect->addr;
                 uint32_t n = sect->size / sizeof(*fn);
                 for (uint32_t k = 0; k < n; k++)
                     fn[reverse ? n - 1 - k : k]();

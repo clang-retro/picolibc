@@ -87,7 +87,6 @@ long __nextstep_syscall(long n, long a, long b, long c, long d, long e, long f);
 /* Set errno for a NeXTSTEP error number; returns -1. */
 long __nextstep_error(long e);
 
-#define __nx_call(n, a, b, c) \
-    __nextstep_syscall(n, (long)(a), (long)(b), (long)(c), 0, 0, 0)
+#define __nx_call(n, a, b, c) __nextstep_syscall(n, (long)(a), (long)(b), (long)(c), 0, 0, 0)
 
 #endif /* _LOCAL_NEXTSTEP_H_ */
