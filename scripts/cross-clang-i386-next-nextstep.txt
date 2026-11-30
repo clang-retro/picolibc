@@ -1,0 +1,18 @@
+# NeXTSTEP 3.x and OPENSTEP 4.x on the i486 and later, for static programs,
+# built with the clang-retro LLVM toolchain
+# (https://github.com/clang-retro/llvm). The objects are Mach-O; clang's
+# NeXTSTEP driver links them with ld_classic.
+[binaries]
+c = ['clang', '--target=i386-next-nextstep3', '-march=i486', '-nostdlib']
+ar = 'llvm-ar'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'nextstep'
+cpu_family = 'x86'
+cpu = 'i486'
+endian = 'little'
+
+[properties]
+skip_sanity_check = true

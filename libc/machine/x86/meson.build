@@ -54,7 +54,9 @@ srcs_machine = [
 ]
 
 # Windows has its own interrupt handling and thread-local storage.
-if get_option('os-win32')
+# NeXTSTEP programs are Mach-O and run under a kernel, with no thread-local
+# storage.
+if get_option('os-win32') or get_option('os-nextstep')
   srcs_machine_bare = ['interrupt.c', 'interrupt.S', 'tcb.S', 'tls.c']
   srcs_machine_all = srcs_machine
   srcs_machine = []
