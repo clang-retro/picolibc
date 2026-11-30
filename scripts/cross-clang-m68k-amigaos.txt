@@ -1,5 +1,5 @@
-# Classic AmigaOS on the 68000 and later, built with the clang-dos LLVM
-# toolchain (https://github.com/clang-dos/llvm). Programs are ELF objects
+# Classic AmigaOS on the 68000 and later, built with the clang-retro LLVM
+# toolchain (https://github.com/clang-retro/llvm). Programs are ELF objects
 # that the driver links with ld.lld and converts to Hunk executables.
 [binaries]
 c = ['clang', '--target=m68k-amigaos', '-mcpu=68000', '-nostdlib']

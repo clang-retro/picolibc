@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: BSD-3-Clause
  *
- * Copyright © 2026 clang-dos contributors
+ * Copyright © 2026 clang-retro contributors
  */
 
 /* fscanf with the long long scanf variant. On i8086 the compiler calls

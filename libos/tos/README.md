@@ -2,7 +2,7 @@
 
 This directory has Atari TOS support (TOS 1.0 and later, and EmuTOS, on
 any 68k CPU) for picolibc on the `m68k-atari-tos` target of the
-[clang-dos LLVM toolchain](https://github.com/clang-dos/llvm). It goes into
+[clang-retro LLVM toolchain](https://github.com/clang-retro/llvm). It goes into
 `libc.a` itself, with `crt0.o` and the linker script `tos.ld`, so a
 program needs nothing else from picolibc. It uses no Atari headers: the
 GEMDOS and XBIOS calls it makes are written out in `local-tos.h`.

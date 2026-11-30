@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: BSD-3-Clause
  *
- * Copyright © 2026 clang-dos contributors
+ * Copyright © 2026 clang-retro contributors
  *
  * The layout of a static AIX PS/2 program, for ld.lld. llvm-elf2coff
  * turns the ELF file into a COFF executable, with the headers (168 bytes)

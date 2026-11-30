@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  * Copyright © 2026 Keith Packard
- * Copyright © 2026 clang-dos contributors
+ * Copyright © 2026 clang-retro contributors
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions

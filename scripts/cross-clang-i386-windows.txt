@@ -1,5 +1,5 @@
-# 32-bit Windows (Windows 95, NT 3.1 and later), built with the clang-dos
-# LLVM toolchain (https://github.com/clang-dos/llvm) for the libos/win32
+# 32-bit Windows (Windows 95, NT 3.1 and later), built with the clang-retro
+# LLVM toolchain (https://github.com/clang-retro/llvm) for the libos/win32
 # layer. The library calls only kernel32.dll. -fno-emulated-tls keeps
 # thread-local variables in native TLS, which libos/win32 sets up, and
 # -fno-auto-import keeps the library from needing the mingw-w64 runtime's

@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: BSD-3-Clause
  *
- * Copyright © 2026 clang-dos contributors
+ * Copyright © 2026 clang-retro contributors
  *
  * Linker script for Atari TOS programs. GEMDOS loads the text, data and
  * bss one after another and starts the program at the first byte of the

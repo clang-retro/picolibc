@@ -1,7 +1,7 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Copyright © 2026 clang-dos contributors
+# Copyright © 2026 clang-retro contributors
 #
 # OS/2 system calls (DOSCALLS), sbrk and startup code, for 16-bit OS/2 1.x
 # (i8086, OMF objects, crt0.obj) and 32-bit OS/2 2.0 and later (i386, ELF
