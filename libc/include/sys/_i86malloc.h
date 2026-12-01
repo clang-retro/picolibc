@@ -84,23 +84,23 @@ void __far  *_fexpand(void __far *, size_t) __picolibc_export;
 #define _USEDENTRY    1
 
 struct _heapinfo {
-    int __far *_pentry; /* the block, or NULL to start */
-    size_t     _size;   /* the bytes of the block */
+    int __far *_pentry;  /* the block, or NULL to start */
+    size_t     _size;    /* the bytes of the block */
     int        _useflag; /* _USEDENTRY or _FREEENTRY */
 };
 
-int    _heapchk(void) __picolibc_export;
-int    _heapset(unsigned int) __picolibc_export;
-int    _heapwalk(struct _heapinfo *) __picolibc_export;
-int    _heapmin(void) __picolibc_export;
-int    _nheapchk(void) __picolibc_export;
-int    _nheapset(unsigned int) __picolibc_export;
-int    _nheapwalk(struct _heapinfo *) __picolibc_export;
-int    _nheapmin(void) __picolibc_export;
-int    _fheapchk(void) __picolibc_export;
-int    _fheapset(unsigned int) __picolibc_export;
-int    _fheapwalk(struct _heapinfo *) __picolibc_export;
-int    _fheapmin(void) __picolibc_export;
+int          _heapchk(void) __picolibc_export;
+int          _heapset(unsigned int) __picolibc_export;
+int          _heapwalk(struct _heapinfo *) __picolibc_export;
+int          _heapmin(void) __picolibc_export;
+int          _nheapchk(void) __picolibc_export;
+int          _nheapset(unsigned int) __picolibc_export;
+int          _nheapwalk(struct _heapinfo *) __picolibc_export;
+int          _nheapmin(void) __picolibc_export;
+int          _fheapchk(void) __picolibc_export;
+int          _fheapset(unsigned int) __picolibc_export;
+int          _fheapwalk(struct _heapinfo *) __picolibc_export;
+int          _fheapmin(void) __picolibc_export;
 
 /* The near heap: about how many blocks of the size it can still give,
    about how many bytes it can still give, and its largest block. */

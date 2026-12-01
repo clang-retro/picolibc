@@ -131,19 +131,19 @@ extern char    *__dpmi_tb;
 
 /* Open PATH with the FLAGS of open, the DOS sharing mode SHARE and the
  * MODE of a new file (open.c). */
-int    __msdos_open(const char *path, int flags, int share, int mode);
+int           __msdos_open(const char *path, int flags, int share, int mode);
 /* The permission bits that new files do not get (umask). */
 extern mode_t __msdos_umask;
 
 /* The free memory of the heap of malloc (heapwalk.c): all the bytes,
  * the largest block, and how many blocks of size bytes fit. */
-void __msdos_heap_stats(size_t size, size_t *total, size_t *largest, unsigned *count);
+void          __msdos_heap_stats(size_t size, size_t *total, size_t *largest, unsigned *count);
 
 /* Set errno from a DOS error code and return -1. */
-int __msdos_error(uint16_t code);
+int           __msdos_error(uint16_t code);
 
 /* Whether a handle is a character device (console, printer, NUL). */
-int __msdos_isdevice(int fd);
+int           __msdos_isdevice(int fd);
 
 /* Per-handle state that DOS does not keep. DOS has 20 handles per
  * program by default. */

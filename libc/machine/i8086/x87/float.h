@@ -50,34 +50,34 @@
 _BEGIN_STD_C
 
 /* The control word: exception masks, infinity, rounding and precision. */
-#define _MCW_EM         0x003f
-#define _EM_INVALID     0x0001
-#define _EM_DENORMAL    0x0002
-#define _EM_ZERODIVIDE  0x0004
-#define _EM_OVERFLOW    0x0008
-#define _EM_UNDERFLOW   0x0010
-#define _EM_INEXACT     0x0020
-#define _MCW_IC         0x1000
-#define _IC_AFFINE      0x1000
-#define _IC_PROJECTIVE  0x0000
-#define _MCW_RC         0x0c00
-#define _RC_CHOP        0x0c00
-#define _RC_UP          0x0800
-#define _RC_DOWN        0x0400
-#define _RC_NEAR        0x0000
-#define _MCW_PC         0x0300
-#define _PC_24          0x0000
-#define _PC_53          0x0200
-#define _PC_64          0x0300
-#define CW_DEFAULT      (_IC_AFFINE | _RC_NEAR | _PC_64 | _EM_DENORMAL | _EM_UNDERFLOW | _EM_INEXACT)
+#define _MCW_EM        0x003f
+#define _EM_INVALID    0x0001
+#define _EM_DENORMAL   0x0002
+#define _EM_ZERODIVIDE 0x0004
+#define _EM_OVERFLOW   0x0008
+#define _EM_UNDERFLOW  0x0010
+#define _EM_INEXACT    0x0020
+#define _MCW_IC        0x1000
+#define _IC_AFFINE     0x1000
+#define _IC_PROJECTIVE 0x0000
+#define _MCW_RC        0x0c00
+#define _RC_CHOP       0x0c00
+#define _RC_UP         0x0800
+#define _RC_DOWN       0x0400
+#define _RC_NEAR       0x0000
+#define _MCW_PC        0x0300
+#define _PC_24         0x0000
+#define _PC_53         0x0200
+#define _PC_64         0x0300
+#define CW_DEFAULT     (_IC_AFFINE | _RC_NEAR | _PC_64 | _EM_DENORMAL | _EM_UNDERFLOW | _EM_INEXACT)
 
 /* The status word: the exceptions that occurred. */
-#define _SW_INVALID     0x0001
-#define _SW_DENORMAL    0x0002
-#define _SW_ZERODIVIDE  0x0004
-#define _SW_OVERFLOW    0x0008
-#define _SW_UNDERFLOW   0x0010
-#define _SW_INEXACT     0x0020
+#define _SW_INVALID    0x0001
+#define _SW_DENORMAL   0x0002
+#define _SW_ZERODIVIDE 0x0004
+#define _SW_OVERFLOW   0x0008
+#define _SW_UNDERFLOW  0x0010
+#define _SW_INEXACT    0x0020
 
 /* Set the bits of __mask in the control word to those of __new. Return
  * the control word after the change. */

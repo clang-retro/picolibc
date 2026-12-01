@@ -54,16 +54,16 @@ int   rename(const char *__old, const char *__new);
 char *mktemp(char *__template);
 
 /* The length of the file __fd in bytes, or -1. */
-long filelength(int __fd);
+long  filelength(int __fd);
 /* Make the file __fd __size bytes long. A longer file gets zeros. */
-int  chsize(int __fd, long __size);
+int   chsize(int __fd, long __size);
 /* 1 at the end of the file __fd, 0 before it, -1 on error. */
-int  eof(int __fd);
+int   eof(int __fd);
 /* The position in the file __fd, or -1. */
-long tell(int __fd);
+long  tell(int __fd);
 /* open with the sharing mode __shflag (SH_DENYRW and the others of
  * <share.h>). */
-int  sopen(const char *__path, int __flags, int __shflag, ...);
+int   sopen(const char *__path, int __flags, int __shflag, ...);
 
 /* Lock or unlock (locking of Microsoft C) __nbytes bytes from the
  * position of the file __fd. */
@@ -96,12 +96,12 @@ int _chmod(const char *__path, int __func, ...);
 
 /* The date and the time of a file. */
 struct ftime {
-    unsigned ft_tsec : 5;  /* seconds / 2 */
-    unsigned ft_min : 6;
-    unsigned ft_hour : 5;
-    unsigned ft_day : 5;
+    unsigned ft_tsec  : 5; /* seconds / 2 */
+    unsigned ft_min   : 6;
+    unsigned ft_hour  : 5;
+    unsigned ft_day   : 5;
     unsigned ft_month : 4;
-    unsigned ft_year : 7;  /* years since 1980 */
+    unsigned ft_year  : 7; /* years since 1980 */
 };
 int getftime(int __fd, struct ftime *__ft);
 int setftime(int __fd, struct ftime *__ft);

@@ -110,8 +110,8 @@ segread(struct SREGS *sr)
 void
 intr(int intno, struct REGPACK *r)
 {
-    struct __msdos_iregs i = { r->r_ax, r->r_bx, r->r_cx, r->r_dx, r->r_si,
-                               r->r_di, r->r_ds, r->r_es, 0,       r->r_bp };
+    struct __msdos_iregs i
+        = { r->r_ax, r->r_bx, r->r_cx, r->r_dx, r->r_si, r->r_di, r->r_ds, r->r_es, 0, r->r_bp };
     __msdos_intr((unsigned)intno & 0xff, &i);
     r->r_ax = i.ax;
     r->r_bx = i.bx;

@@ -333,45 +333,45 @@ struct REGPACK {
 #define DIRECTORY 0x08
 #define DRIVE     0x10
 
-int           absread(int __drive, int __nsects, long __lsect, void *__buf);
-int           abswrite(int __drive, int __nsects, long __lsect, void *__buf);
-int           allocmem(unsigned __paras, unsigned *__seg);
-int           freemem(unsigned __seg);
-int           setblock(unsigned __seg, unsigned __paras);
-int           bdosptr(int __fn, void *__arg, unsigned __al);
+int             absread(int __drive, int __nsects, long __lsect, void *__buf);
+int             abswrite(int __drive, int __nsects, long __lsect, void *__buf);
+int             allocmem(unsigned __paras, unsigned *__seg);
+int             freemem(unsigned __seg);
+int             setblock(unsigned __seg, unsigned __paras);
+int             bdosptr(int __fn, void *__arg, unsigned __al);
 struct COUNTRY *country(int __code, struct COUNTRY *__cp);
-void          ctrlbrk(int (*__handler)(void));
-int           dosexterr(struct DOSERROR *__err);
-long          dostounix(struct date *__d, struct time *__t);
-void          unixtodos(long __time, struct date *__d, struct time *__t);
+void            ctrlbrk(int (*__handler)(void));
+int             dosexterr(struct DOSERROR *__err);
+long            dostounix(struct date *__d, struct time *__t);
+void            unixtodos(long __time, struct date *__d, struct time *__t);
 /* getdate of POSIX (XSI) has the same name: with _XOPEN_SOURCE or
  * _GNU_SOURCE, call __dos_getdate. */
-void          __dos_getdate(struct date *__d);
+void            __dos_getdate(struct date *__d);
 #if !(__XSI_VISIBLE >= 4)
 void getdate(struct date *__d) __asm__("___dos_getdate");
 #endif
-void          setdate(struct date *__d);
-void          gettime(struct time *__t);
-void          settime(struct time *__t);
-void          getdfree(unsigned char __drive, struct dfree *__df);
-char __far   *getdta(void);
-void          setdta(char __far *__dta);
-void          getfat(unsigned char __drive, struct fatinfo *__fi);
-void          getfatd(struct fatinfo *__fi);
-unsigned      getpsp(void);
-int           getcbrk(void);
-int           setcbrk(int __value);
-int           getverify(void);
-void          setverify(int __value);
-void          harderr(int (*__handler)(int __errval, int __ax, int __bp, int __si));
+void        setdate(struct date *__d);
+void        gettime(struct time *__t);
+void        settime(struct time *__t);
+void        getdfree(unsigned char __drive, struct dfree *__df);
+char __far *getdta(void);
+void        setdta(char __far *__dta);
+void        getfat(unsigned char __drive, struct fatinfo *__fi);
+void        getfatd(struct fatinfo *__fi);
+unsigned    getpsp(void);
+int         getcbrk(void);
+int         setcbrk(int __value);
+int         getverify(void);
+void        setverify(int __value);
+void        harderr(int (*__handler)(int __errval, int __ax, int __bp, int __si));
 __attribute__((__noreturn__)) void hardresume(int __axret);
 __attribute__((__noreturn__)) void hardretn(int __retn);
-void          intr(int __intno, struct REGPACK *__r);
+void                               intr(int __intno, struct REGPACK *__r);
 __attribute__((__noreturn__)) void keep(unsigned char __status, unsigned __paras);
-char         *parsfnm(const char *__cmdline, struct fcb *__fcb, int __opt);
-int           randbrd(struct fcb *__fcb, int __rcnt);
-int           randbwr(struct fcb *__fcb, int __rcnt);
-unsigned      sleep(unsigned __seconds);
+char                              *parsfnm(const char *__cmdline, struct fcb *__fcb, int __opt);
+int                                randbrd(struct fcb *__fcb, int __rcnt);
+int                                randbwr(struct fcb *__fcb, int __rcnt);
+unsigned                           sleep(unsigned __seconds);
 
 /* Do software interrupt __intno, which must be a constant. */
 #define geninterrupt(__intno) __asm__ __volatile__("int %0" : : "i"(__intno) : "memory")

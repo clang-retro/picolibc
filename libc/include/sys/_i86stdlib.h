@@ -81,7 +81,7 @@ void  _splitpath(const char *__path, char *__drive, char *__dir, char *__fname, 
 /* Find the file __name in the current directory, then in the directories
    of the environment variable __var. Put its full path in __buf, or an
    empty string. */
-void  _searchenv(const char *__name, const char *__var, char *__buf) __picolibc_export;
+void          _searchenv(const char *__name, const char *__var, char *__buf) __picolibc_export;
 
 /* Rotate the bits of a value left or right by __shift. */
 unsigned long _lrotl(unsigned long, int) __picolibc_export;
@@ -91,14 +91,14 @@ unsigned int  _rotr(unsigned int, int) __picolibc_export;
 
 /* Copy __n bytes from __from to __to, with the two bytes of each pair
    swapped. */
-void swab(const void *__restrict __from, void *__restrict __to, __ssize_t __n) __picolibc_export;
+void swab(const void * __restrict __from, void * __restrict __to, __ssize_t __n) __picolibc_export;
 
 /* A function for exit to call, as atexit. Return it, or NULL. */
 typedef int (*onexit_t)(void);
-onexit_t onexit(onexit_t) __picolibc_export;
+onexit_t    onexit(onexit_t) __picolibc_export;
 
 /* Start rand with a seed from the clock. */
-void randomize(void) __picolibc_export;
+void        randomize(void) __picolibc_export;
 
 #if !defined(__cplusplus) && !defined(_LIBC)
 #ifndef max
