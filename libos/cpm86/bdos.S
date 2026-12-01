@@ -59,3 +59,55 @@ ___cpm_bdos:
 	popw	%si
 	popw	%bp
 	retw
+
+/* uint32_t __cpm_bdos_es(unsigned fn, uint16_t dx)
+ *
+ * Calls the BDOS as __cpm_bdos does, and returns ES:BX in DX:AX, for the
+ * functions that return an address in another segment (27, 31, 52). */
+
+	.globl	___cpm_bdos_es
+___cpm_bdos_es:
+	pushw	%bp
+	movw	%sp, %bp
+	pushw	%si
+	pushw	%di
+	pushw	%es
+	pushw	%ds
+	movw	ARG(0), %cx
+	movw	ARG(2), %dx
+	int	$0xe0
+	movw	%bx, %ax
+	movw	%es, %dx
+	popw	%ds
+	popw	%es
+	popw	%di
+	popw	%si
+	popw	%bp
+	retw
+
+/* void __cpm_farcopy(void *dst, uint16_t off, uint16_t seg, unsigned n)
+ *
+ * Copies n bytes from seg:off to dst in DS. */
+
+	.globl	___cpm_farcopy
+___cpm_farcopy:
+	pushw	%bp
+	movw	%sp, %bp
+	pushw	%si
+	pushw	%di
+	pushw	%es
+	pushw	%ds
+	movw	%ds, %ax
+	movw	%ax, %es
+	movw	ARG(0), %di
+	movw	ARG(2), %si
+	movw	ARG(6), %cx
+	movw	ARG(4), %ds
+	cld
+	rep movsb
+	popw	%ds
+	popw	%es
+	popw	%di
+	popw	%si
+	popw	%bp
+	retw

@@ -8,44 +8,25 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/types.h>
+#include "cpm.h"
 
 /* CP/M-86 BDOS calls (INT E0h): the function in CL, the parameter in DX
  * (an offset in DS for addresses). Returns AX (byte results in AL). */
 uint16_t __cpm_bdos(unsigned fn, uint16_t dx);
 
-#define __CPM_PTR(p) ((uint16_t)(uintptr_t)(const void *)(p))
+/* Call address addr with BC = bc, DE = de and A = the low byte of bc, and
+ * return HL; A is put in __cpm_call_a. With addr 5 this calls the BDOS.
+ * (CP/M-80) */
+uint16_t       __cpm_call(uint16_t addr, uint16_t bc, uint16_t de);
+extern uint8_t __cpm_call_a;
 
-/* BDOS functions. */
-#define BDOS_RESET        0
-#define BDOS_CONIN        1
-#define BDOS_CONOUT       2
-#define BDOS_AUXIN        3
-#define BDOS_AUXOUT       4
-#define BDOS_LSTOUT       5
-#define BDOS_CONIO        6
-#define BDOS_PRINT        9
-#define BDOS_READLINE     10
-#define BDOS_CONST        11
-#define BDOS_VERSION      12
-#define BDOS_OPEN         15
-#define BDOS_CLOSE        16
-#define BDOS_SEARCH_FIRST 17
-#define BDOS_SEARCH_NEXT  18
-#define BDOS_DELETE       19
-#define BDOS_MAKE         22
-#define BDOS_RENAME       23
-#define BDOS_SELECT_DISK  14
-#define BDOS_GET_DISK     25
-#define BDOS_SET_DMA      26
-#define BDOS_SET_ATTR     30
-#define BDOS_USER         32
-#define BDOS_READ_RANDOM  33
-#define BDOS_WRITE_RANDOM 34
-#define BDOS_FILE_SIZE    35
-#define BDOS_WRITE_ZERO   40
-#define BDOS_SET_DMA_SEG  51
-#define BDOS_RETURN_CODE  108 /* CP/M-86 Plus; ignored by CP/M-86 1.1 */
-#define BDOS_DATE_TIME    105 /* CP/M-86 Plus */
+/* Call the BDOS and return ES in the high 16 bits and BX. (CP/M-86) */
+uint32_t       __cpm_bdos_es(unsigned fn, uint16_t dx);
+
+/* Copy n bytes from seg:off to dst in DS. (CP/M-86) */
+void           __cpm_farcopy(void *dst, uint16_t off, uint16_t seg, unsigned n);
+
+#define __CPM_PTR(p) ((uint16_t)(uintptr_t)(const void *)(p))
 
 /* A file control block, with the random record. */
 struct __cpm_fcb {

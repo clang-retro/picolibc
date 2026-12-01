@@ -45,6 +45,7 @@ srcs_os_cpm80 = [
 ]
 
 srcs_os_cpm86_shared = [
+  'bios.c',
   'conio.c',
   'dev.c',
   'fd.c',
