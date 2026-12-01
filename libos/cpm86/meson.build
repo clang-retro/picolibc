@@ -41,6 +41,7 @@ has_os_fileio = true
 
 srcs_os_cpm86 = [
   'bdos.S',
+  'bios.c',
   'conio.c',
   'dev.c',
   'fd.c',
