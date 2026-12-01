@@ -40,6 +40,9 @@
 #include <string.h>
 #include <stdlib.h>
 
+/* 16-bit DOS and Windows have their own in libos/msdos. */
+#if !(defined(__I86__) && (defined(__MSDOS__) || defined(__WINDOWS__)))
+
 int
 execvpe(const char *file, char * const argv[], char * const env[])
 {
@@ -80,3 +83,5 @@ execvpe(const char *file, char * const argv[], char * const env[])
         p = colon + 1;
     }
 }
+
+#endif

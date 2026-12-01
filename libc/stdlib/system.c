@@ -56,6 +56,9 @@ Supporting OS subroutines required: <<_exit>>, <<_execve>>, <<_fork_r>>,
 
 extern char **environ;
 
+/* 16-bit DOS and Windows have their own in libos/msdos. */
+#if !(defined(__I86__) && (defined(__MSDOS__) || defined(__WINDOWS__)))
+
 int
 system(const char *s)
 {
@@ -77,3 +80,5 @@ system(const char *s)
         return status;
     }
 }
+
+#endif
