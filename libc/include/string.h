@@ -295,6 +295,18 @@ char __far *_fstrstr(const char __far *, const char __far *) __picolibc_export;
 char __far *_fstrtok(char __far *, const char __far *) __picolibc_export;
 char __far *_fstrupr(char __far *) __picolibc_export;
 
+#if __MISC_VISIBLE
+/* The other string functions of DOS compilers. */
+int   memicmp(const void *, const void *, size_t) __picolibc_export;
+void  movedata(unsigned, unsigned, unsigned, unsigned, size_t) __picolibc_export;
+int   stricmp(const char *, const char *) __picolibc_export;
+int   strcmpi(const char *, const char *) __picolibc_export;
+int   strnicmp(const char *, const char *, size_t) __picolibc_export;
+char *strnset(char *, int, size_t) __picolibc_export;
+char *strrev(char *) __picolibc_export;
+char *strset(char *, int) __picolibc_export;
+#endif
+
 #if defined(__I86_NEAR_DATA__) && defined(__I86_OVERLOAD)
 /* With near data, the standard functions on far pointers call the far
    ones. */

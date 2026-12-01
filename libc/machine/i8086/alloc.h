@@ -80,6 +80,39 @@ farfree(void __far *__p)
     _ffree(__p);
 }
 
+/* The heap checks of Borland C. _HEAPOK, _HEAPEMPTY, _HEAPEND, _FREEENTRY
+ * and _USEDENTRY are those of <malloc.h>, with the values of Microsoft
+ * C; the other results are these. */
+#define _HEAPCORRUPT (-7) /* the heap is bad */
+#define _BADNODE     (-8) /* the pointer is not a block */
+#define _BADVALUE    (-9) /* a free block holds a byte other than the fill */
+
+/* A block of the heap of malloc, for heapwalk. */
+struct heapinfo {
+    void        *ptr;    /* the block, or NULL to start */
+    unsigned int size;   /* the bytes of the block */
+    int          in_use; /* 1 when it is in use */
+};
+/* A block of the far heap, for farheapwalk. */
+struct farheapinfo {
+    void __far   *ptr;
+    unsigned long size;
+    int           in_use;
+};
+
+/* The heap of malloc. */
+int heapcheck(void);
+int heapcheckfree(unsigned int __fill);
+int heapchecknode(void *__node);
+int heapfillfree(unsigned int __fill);
+int heapwalk(struct heapinfo *__hi);
+/* The far heap (_fmalloc). */
+int farheapcheck(void);
+int farheapcheckfree(unsigned int __fill);
+int farheapchecknode(void __far *__node);
+int farheapfillfree(unsigned int __fill);
+int farheapwalk(struct farheapinfo *__hi);
+
 _END_STD_C
 
 #endif /* _ALLOC_H_ */

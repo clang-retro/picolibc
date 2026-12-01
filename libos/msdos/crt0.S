@@ -261,6 +261,9 @@ ___bss_start:
 	.section .stack,"aw",@nobits
 	.p2align 1
 ___bss_end:
+	/* The lowest address of the stack, for stackavail. */
+	.globl	___msdos_stack_low
+___msdos_stack_low:
 #if !defined(__TINY__) && __MSDOS_STACK_SIZE > 0
 	/* The stack of a .EXE program. A .COM program uses the top of its
 	 * segment. */

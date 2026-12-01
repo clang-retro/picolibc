@@ -918,6 +918,18 @@ extern __picolibc_export int signgam;
 #include <machine/fastmath.h>
 #endif
 
+#if defined(__I86__) && __MISC_VISIBLE
+/* DOS compilers: the absolute value of a complex number held in a struct
+   with the members x and y (struct _complex of Microsoft C, struct
+   complex of Borland C). <complex.h> has the cabs of C99 instead. */
+struct _complex {
+    double x, y;
+};
+#if !defined(_COMPLEX_H) && !defined(cabs)
+#define cabs(__z) hypot((__z).x, (__z).y)
+#endif
+#endif
+
 _END_STD_C
 
 #endif /* _MATH_H_ */

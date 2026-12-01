@@ -321,7 +321,9 @@ int vsscanf(const char *__buf, const char *__fmt, __gnuc_va_list ap)
     __FORMAT_ATTRIBUTE__(scanf, 2, 0) __picolibc_export;
 
 char *fgets(char *__str, int __size, FILE *__stream) __nonnull((3)) __picolibc_export;
-#ifdef _PICOLIBC_USE_DEPRECATED_GETS
+#if defined(_PICOLIBC_USE_DEPRECATED_GETS) || (defined(__I86__) && __MISC_VISIBLE)
+/* DOS compilers have gets. It does not know the size of str: use
+   fgets. */
 char *gets(char *str) __picolibc_export;
 #endif
 size_t fread(void *__ptr, size_t __size, size_t __nmemb, FILE *__stream) __nonnull((4))

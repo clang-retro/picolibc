@@ -36,6 +36,7 @@ inc_sys_headers_all = [
   'auxv.h',
   'cdefs.h',
   '_i86malloc.h',
+  '_i86stdlib.h',
   '_i86mem.h',
   'config.h',
   'custom_file.h',

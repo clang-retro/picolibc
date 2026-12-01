@@ -77,6 +77,10 @@ float complex  clogf(float complex) __picolibc_export;
 
 /* 7.3.8 Power and absolute-value functions */
 /* 7.3.8.1 The cabs functions */
+#ifdef cabs
+/* The cabs macro of <math.h> on 16-bit x86 is for DOS code. */
+#undef cabs
+#endif
 double         cabs(double complex) __picolibc_export;
 float          cabsf(float complex) __picolibc_export;
 

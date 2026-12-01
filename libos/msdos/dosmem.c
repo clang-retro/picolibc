@@ -111,9 +111,14 @@ shrink_program(uint16_t paras)
         return 0;
     uint16_t top = low;
 #ifdef __HUGE__
-    /* The block and the paragraph of its DOS memory control block. */
-    if (paras != 0xffff && mem_top - low > paras + 1u)
+    /* The block and the paragraph of its DOS memory control block. When
+     * the memory after the heap is too small for them, keep it all: the
+     * heap can still use it. */
+    if (paras != 0xffff) {
+        if (mem_top - low <= paras + 1u)
+            return 0;
         top = mem_top - paras - 1;
+    }
 #endif
     struct __msdos_regs r = { .ax = 0x4a00, .bx = top - __msdos_psp, .es = __msdos_psp };
     if (__msdos_int21(&r))
@@ -133,6 +138,28 @@ void
 __msdos_release_memory(void)
 {
     shrink_program(0xffff);
+}
+
+/* DOS function 48h for PARAS paragraphs, for _dos_allocmem, allocmem and
+ * _bheapseg. When DOS has no block that large, give the memory after the
+ * heap back to DOS first. Returns 0 and the segment in *SEG, or the DOS
+ * error code and the size of the largest free block in *SEG. */
+unsigned
+__msdos_allocmem(uint16_t paras, uint16_t *seg)
+{
+    struct __msdos_regs r = { .ax = 0x4800, .bx = paras };
+    int                 err = __msdos_int21(&r);
+    if (err && paras != 0xffff && shrink_program(paras)) {
+        r = (struct __msdos_regs) { .ax = 0x4800, .bx = paras };
+        err = __msdos_int21(&r);
+    }
+    if (err) {
+        *seg = r.bx;
+        __msdos_error(r.ax);
+        return r.ax;
+    }
+    *seg = r.ax;
+    return 0;
 }
 
 uint16_t

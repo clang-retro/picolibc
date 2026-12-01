@@ -35,8 +35,24 @@
 
 #include "local-msdos.h"
 #include <fcntl.h>
+#include <io.h>
 #include <stdarg.h>
+#include <sys/stat.h>
 #include <unistd.h>
+
+/* The permission bits that new files do not get (umask). */
+mode_t __msdos_umask;
+
+/* Set the umask to MASK. Return the umask before. DOS has only a
+ * read-only attribute: a file is read-only when the mode after the umask
+ * has no write bit. */
+mode_t
+umask(mode_t mask)
+{
+    mode_t old = __msdos_umask;
+    __msdos_umask = mask & 0777;
+    return old;
+}
 
 static int
 dos_open(const char *path, int access)
@@ -67,20 +83,14 @@ dos_create(const char *path, uint16_t fn, int readonly)
     return r.ax;
 }
 
+/* Open PATH with the FLAGS of open, the DOS sharing mode SHARE
+ * (SH_DENYRW and the others of <share.h>) and the MODE of a new file. */
 int
-open(const char *path, int flags, ...)
+__msdos_open(const char *path, int flags, int share, int mode)
 {
-    int mode = 0666;
     int fd;
-
-    if (flags & O_CREAT) {
-        va_list ap;
-        va_start(ap, flags);
-        mode = va_arg(ap, int);
-        va_end(ap);
-    }
-    int access = flags & O_ACCMODE;
-    int readonly = !(mode & 0222);
+    int access = (flags & O_ACCMODE) | (share & 0x70);
+    int readonly = !(mode & ~__msdos_umask & 0222);
 
     if ((flags & O_CREAT) && (flags & O_EXCL)) {
         /* Create a new file; fails if it exists. */
@@ -91,7 +101,7 @@ open(const char *path, int flags, ...)
         fd = dos_open(path, access);
         if (fd == -2 && (flags & O_CREAT))
             fd = dos_create(path, 0x3c, readonly);
-        else if (fd >= 0 && (flags & O_TRUNC) && access != O_RDONLY) {
+        else if (fd >= 0 && (flags & O_TRUNC) && (access & O_ACCMODE) != O_RDONLY) {
             /* Writing 0 bytes truncates the file. */
             struct __msdos_regs r = { .ax = 0x4000, .bx = (uint16_t)fd };
             __msdos_int21(&r);
@@ -103,4 +113,32 @@ open(const char *path, int flags, ...)
     __msdos_set_fdflags(
         fd, ((flags & O_APPEND) ? __MSDOS_FD_APPEND : 0) | (text ? __MSDOS_FD_TEXT : 0));
     return fd;
+}
+
+/* Open PATH with FLAGS and, with O_CREAT, the mode of a new file. */
+int
+open(const char *path, int flags, ...)
+{
+    int mode = 0666;
+    if (flags & O_CREAT) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    return __msdos_open(path, flags, 0, mode);
+}
+
+/* Open PATH as open does, with the DOS sharing mode SHFLAG. */
+int
+sopen(const char *path, int flags, int shflag, ...)
+{
+    int mode = 0666;
+    if (flags & O_CREAT) {
+        va_list ap;
+        va_start(ap, shflag);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    return __msdos_open(path, flags, shflag, mode);
 }

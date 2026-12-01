@@ -66,6 +66,76 @@ size_t       _fmsize(void __far *) __picolibc_export;
 /* The size of a block from malloc. */
 size_t       _msize(void *) __picolibc_export;
 
+/* Resize a block where it is. Return the block, or NULL when the memory
+   after it is not free. */
+void        *_expand(void *, size_t) __picolibc_export;
+void __near *_nexpand(void __near *, size_t) __picolibc_export;
+void __far  *_fexpand(void __far *, size_t) __picolibc_export;
+
+/* Check, fill, walk and trim the heaps, as in Microsoft C. _heap* is the
+   heap of malloc, _nheap* the near heap and _fheap* the far heap. */
+#define _HEAPEMPTY    (-1) /* the heap has no memory yet */
+#define _HEAPOK       (-2) /* the heap is good */
+#define _HEAPBADBEGIN (-3) /* the start of the heap is bad */
+#define _HEAPBADNODE  (-4) /* a block is bad */
+#define _HEAPEND      (-5) /* _heapwalk is at the end of the heap */
+#define _HEAPBADPTR   (-6) /* _pentry of _heapwalk is not a block */
+#define _FREEENTRY    0
+#define _USEDENTRY    1
+
+struct _heapinfo {
+    int __far *_pentry; /* the block, or NULL to start */
+    size_t     _size;   /* the bytes of the block */
+    int        _useflag; /* _USEDENTRY or _FREEENTRY */
+};
+
+int    _heapchk(void) __picolibc_export;
+int    _heapset(unsigned int) __picolibc_export;
+int    _heapwalk(struct _heapinfo *) __picolibc_export;
+int    _heapmin(void) __picolibc_export;
+int    _nheapchk(void) __picolibc_export;
+int    _nheapset(unsigned int) __picolibc_export;
+int    _nheapwalk(struct _heapinfo *) __picolibc_export;
+int    _nheapmin(void) __picolibc_export;
+int    _fheapchk(void) __picolibc_export;
+int    _fheapset(unsigned int) __picolibc_export;
+int    _fheapwalk(struct _heapinfo *) __picolibc_export;
+int    _fheapmin(void) __picolibc_export;
+
+/* The near heap: about how many blocks of the size it can still give,
+   about how many bytes it can still give, and its largest block. */
+unsigned int _freect(size_t) __picolibc_export;
+size_t       _memavl(void) __picolibc_export;
+size_t       _memmax(void) __picolibc_export;
+/* The bytes of stack that are not used. */
+size_t       stackavail(void) __picolibc_export;
+
+#ifndef alloca
+#define alloca(__n) __builtin_alloca(__n)
+#endif
+
+#if defined(__MSDOS__)
+/* The based heaps of Microsoft C. A based heap is a segment of DOS memory
+   from _bheapseg; a block in it is an offset in that segment, which this
+   library gives as a near pointer. MK_FP(seg, offset) of <dos.h> makes a
+   far pointer to it. _NULLOFF is the offset of no block. */
+typedef unsigned short _segment;
+#define _NULLSEG ((_segment)0)
+#define _NULLOFF ((void __near *)0xffff)
+_segment     _bheapseg(size_t) __picolibc_export;
+int          _bfreeseg(_segment) __picolibc_export;
+void __near *_bmalloc(_segment, size_t) __picolibc_export;
+void __near *_bcalloc(_segment, size_t, size_t) __picolibc_export;
+void __near *_brealloc(_segment, void __near *, size_t) __picolibc_export;
+void __near *_bexpand(_segment, void __near *, size_t) __picolibc_export;
+void         _bfree(_segment, void __near *) __picolibc_export;
+size_t       _bmsize(_segment, void __near *) __picolibc_export;
+int          _bheapchk(_segment) __picolibc_export;
+int          _bheapset(_segment, unsigned int) __picolibc_export;
+int          _bheapwalk(_segment, struct _heapinfo *) __picolibc_export;
+int          _bheapmin(_segment) __picolibc_export;
+#endif
+
 #if !defined(__I86_NEAR_DATA__) && !defined(__WINDOWS__)
 /* The near heap of the far data models on DOS is an array in DGROUP, of
    4 KiB unless one file of the program has _NEAR_HEAP_SIZE(bytes). */

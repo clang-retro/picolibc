@@ -43,6 +43,7 @@
  */
 
 #include "local-msdos.h"
+#include <alloc.h>
 #include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
@@ -144,6 +145,96 @@ _frealloc(void __far *p, size_t n)
     return q;
 }
 
+/* Resize the block P to N bytes where it is. */
+void __far *
+_fexpand(void __far *p, size_t n)
+{
+    uint16_t need = arena_need(n);
+    if (!p || !need || !arena_resize(p, need)) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    return p;
+}
+
+/* Check the far heap: the arena of each segment. */
+int
+_fheapchk(void)
+{
+    if (!first)
+        return _HEAPEMPTY;
+    for (uint16_t seg = first; seg; seg = ARENA_WORD(MK(seg, 0)))
+        if (arena_check(MK(seg, 2)) != _HEAPOK)
+            return _HEAPBADNODE;
+    return _HEAPOK;
+}
+
+/* Check the far heap and fill its free blocks with the byte FILL. */
+int
+_fheapset(unsigned int fill)
+{
+    int r = _fheapchk();
+    if (r == _HEAPOK)
+        for (uint16_t seg = first; seg; seg = ARENA_WORD(MK(seg, 0)))
+            arena_fill(MK(seg, 2), fill);
+    return r;
+}
+
+/* Give the block after hi->_pentry, or the first block, in *HI. The walk
+ * goes through the segments in the order of the list. */
+int
+_fheapwalk(struct _heapinfo *hi)
+{
+    if (!first)
+        return _HEAPEMPTY;
+    uint16_t    seg = first;
+    int         bad = 0;
+    void __far *q;
+    if (hi->_pentry) {
+        seg = SEG(hi->_pentry);
+        uint16_t s = first;
+        while (s && s != seg)
+            s = ARENA_WORD(MK(s, 0));
+        if (!s)
+            return _HEAPBADPTR;
+        q = arena_next(MK(seg, 2), (void __far *)hi->_pentry, &bad);
+    } else
+        q = arena_next(MK(seg, 2), NULL, &bad);
+    if (bad)
+        return _HEAPBADPTR;
+    while (!q) {
+        seg = ARENA_WORD(MK(seg, 0));
+        if (!seg)
+            return _HEAPEND;
+        q = arena_next(MK(seg, 2), NULL, &bad);
+    }
+    arena_info(q, hi);
+    return _HEAPOK;
+}
+
+/* Give the segments that have no block in use back to DOS. Return 0, or
+ * -1 when the heap is bad. */
+int
+_fheapmin(void)
+{
+    if (_fheapchk() == _HEAPBADNODE)
+        return -1;
+#ifndef __WINDOWS__
+    uint16_t __far *link = &first;
+    for (uint16_t seg; (seg = *link) != 0;) {
+        char __far *a = MK(seg, 2);
+        uint16_t    size = arena_merge(a);
+        if (!(ARENA_WORD(a) & 1) && ARENA_WORD(a + size) == 0) {
+            *link = ARENA_WORD(MK(seg, 0));
+            struct __msdos_regs r = { .ax = 0x4900, .es = seg };
+            __msdos_int21(&r);
+        } else
+            link = &ARENA_WORD(MK(seg, 0));
+    }
+#endif
+    return 0;
+}
+
 #else
 
 /* With far data, the far heap is the heap of malloc. */
@@ -172,6 +263,37 @@ _frealloc(void __far *p, size_t n)
     return realloc((void *)p, n);
 }
 
+/* The far heap is the heap of malloc: see heapwalk.c. */
+void __far *
+_fexpand(void __far *p, size_t n)
+{
+    return _expand((void *)p, n);
+}
+
+int
+_fheapchk(void)
+{
+    return _heapchk();
+}
+
+int
+_fheapset(unsigned int fill)
+{
+    return _heapset(fill);
+}
+
+int
+_fheapwalk(struct _heapinfo *hi)
+{
+    return _heapwalk(hi);
+}
+
+int
+_fheapmin(void)
+{
+    return _heapmin();
+}
+
 #endif
 
 void __far *
@@ -184,3 +306,86 @@ _fcalloc(size_t n, size_t size)
     void __far *p = _fmalloc(n * size);
     return p ? _fmemset(p, 0, n * size) : NULL;
 }
+
+/* Borland C: check the far heap. Return _HEAPOK, _HEAPEMPTY or
+ * _HEAPCORRUPT. */
+int
+farheapcheck(void)
+{
+    int r = _fheapchk();
+    return r == _HEAPOK || r == _HEAPEMPTY ? r : _HEAPCORRUPT;
+}
+
+/* Borland C: give the block after hi->ptr, or the first block, in *HI. */
+int
+farheapwalk(struct farheapinfo *hi)
+{
+    struct _heapinfo m = { (int __far *)hi->ptr, 0, 0 };
+    int              r = _fheapwalk(&m);
+    if (r == _HEAPOK) {
+        hi->ptr = m._pentry;
+        hi->size = m._size;
+        hi->in_use = m._useflag == _USEDENTRY;
+    } else if (r != _HEAPEND && r != _HEAPEMPTY)
+        r = _HEAPCORRUPT;
+    return r;
+}
+
+/* Borland C: check the block NODE of the far heap. Return _USEDENTRY,
+ * _FREEENTRY, _BADNODE, _HEAPEMPTY or _HEAPCORRUPT. */
+int
+farheapchecknode(void __far *node)
+{
+    int r = farheapcheck();
+    if (r != _HEAPOK)
+        return r;
+    struct _heapinfo m = { NULL, 0, 0 };
+    while (_fheapwalk(&m) == _HEAPOK)
+        if ((void __far *)m._pentry == node)
+            return m._useflag;
+    return _BADNODE;
+}
+
+#ifdef __I86_NEAR_DATA__
+
+/* Borland C: check the far heap, and that each free block holds only the
+ * byte FILL. Return _HEAPOK, _HEAPEMPTY, _HEAPCORRUPT or _BADVALUE. */
+int
+farheapcheckfree(unsigned int fill)
+{
+    int r = farheapcheck();
+    if (r != _HEAPOK)
+        return r;
+    struct _heapinfo m = { NULL, 0, 0 };
+    while (_fheapwalk(&m) == _HEAPOK)
+        if (m._useflag == _FREEENTRY)
+            for (size_t i = 0; i < m._size; i++)
+                if (((unsigned char __far *)m._pentry)[i] != (unsigned char)fill)
+                    return _BADVALUE;
+    return _HEAPOK;
+}
+
+/* Borland C: fill the free blocks of the far heap with the byte FILL. */
+int
+farheapfillfree(unsigned int fill)
+{
+    int r = farheapcheck();
+    return r == _HEAPOK ? _fheapset(fill) : r;
+}
+
+#else
+
+/* With far data the far heap is the heap of malloc. */
+int
+farheapcheckfree(unsigned int fill)
+{
+    return heapcheckfree(fill);
+}
+
+int
+farheapfillfree(unsigned int fill)
+{
+    return heapfillfree(fill);
+}
+
+#endif

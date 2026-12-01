@@ -43,24 +43,7 @@
 
 _BEGIN_STD_C
 
-/* Compare __n bytes of __a and __b. Upper and lower case letters are
- * equal. */
-static __inline__ int
-memicmp(const void *__a, const void *__b, size_t __n)
-{
-    return _fmemicmp(__a, __b, __n);
-}
-
-/* Copy __n bytes from __srcseg:__srcoff to __dstseg:__dstoff. */
-static __inline__ void
-movedata(unsigned __srcseg, unsigned __srcoff, unsigned __dstseg, unsigned __dstoff, size_t __n)
-{
-    _fmemmove(
-        (void __far *)(((unsigned long)(unsigned short)__dstseg << 16) | (unsigned short)__dstoff),
-        (const void __far *)(((unsigned long)(unsigned short)__srcseg << 16)
-                             | (unsigned short)__srcoff),
-        __n);
-}
+/* memicmp and movedata are in <string.h>. */
 
 /* Copy __length bytes from __src to __dest. The blocks can overlap. */
 static __inline__ void

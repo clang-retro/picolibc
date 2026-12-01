@@ -294,6 +294,11 @@ int timer_settime(timer_t timerid, int flags, const struct itimerspec * __restri
 
 void tzset(void) __picolibc_export;
 
+#if __MISC_VISIBLE && defined(__I86__)
+/* DOS compilers: set the DOS clock to *__tp, seconds since 1970. */
+int stime(const time_t *__tp) __picolibc_export;
+#endif
+
 #if __STDC_WANT_LIB_EXT1__ == 1
 #ifndef __STDC_LIB_EXT1__
 #define __STDC_LIB_EXT1__ 1
