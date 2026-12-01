@@ -232,8 +232,70 @@ and Turbo C with the same names:
   of at most 0xFFE0 bytes. `coreleft` gives the room left in the heap of
   `malloc`, `farcoreleft` the largest free DOS block and the memory that
   the program can give back, and `brk` moves the end of the heap.
-- `<mem.h>`: `memicmp`, `movedata`, `movmem` and `setmem` are inline
-  functions on the far string functions.
+- `<mem.h>`: `movmem` and `setmem` are inline functions on the far
+  string functions. `<mem.h>` includes `<string.h>`, which declares
+  `memicmp` and `movedata`.
+
+## DOS calls, files and heaps
+
+These files have the other DOS functions of Microsoft C and Turbo C:
+
+- `dosapi.c`: the `_dos_` functions of `<dos.h>`. Each one does one
+  INT 21h call and gives 0 or the DOS error code. `_dos_creat` writes 0
+  bytes after the call, because some DOS versions do not make the file
+  length 0. `_dosexterr` and `dosexterr` use function 59h, which changes
+  BP and DS. Thus the inline assembly keeps these registers. `bdos` is
+  also in this file.
+- `dosmem.c`: `__msdos_allocmem` does function 48h. When the call fails,
+  it gives the unused memory of the program back to DOS (`shrink_program`)
+  and tries again. A request for 0xFFFF paragraphs gets the size of the
+  largest block, so it does not shrink the program.
+- `dosbor.c`: the Turbo C functions of `<dos.h>`. The Turbo C `getdate`
+  has the library name `__dos_getdate`, because POSIX `getdate` has a
+  different interface. `<dos.h>` declares `getdate` with an assembler
+  name when `_XOPEN_SOURCE` is less than 500. `absread` and `abswrite`
+  call `__msdos_absio` (`absio.S`). This function does INT 25h or INT
+  26h and removes the flags that DOS leaves on the stack. When DOS gives
+  error 0207h, or the sector number is more than 65535, the functions use
+  the packet form.
+- `harderr.c`: `_harderr` and `harderr` install an INT 24h handler. The
+  handler calls the user function, and `_hardresume` and `_hardretn` go
+  back to the handler with `longjmp`. `ctrlbrk` installs an INT 23h
+  handler. When the user function gives 0, the handler goes to the old
+  handler, and the program stops.
+- `dosio.c`: the functions of `<io.h>`: `filelength`, `chsize`, `eof`,
+  `tell`, `locking`, `lock`, `unlock`, `_open`, `_creat`, `creatnew`,
+  `creattemp`, `_read`, `_write`, `_close`, `_chmod`, `getftime`,
+  `setftime` and `ioctl`. `open.c` has `sopen`, which puts the sharing
+  mode of `<share.h>` in AL of function 3Dh, and `umask`.
+- `ftime.c`: `ftime` and `stime`.
+- `heapwalk.c`: `_heapchk`, `_heapset`, `_heapwalk`, `_heapmin` and
+  `_expand` on the heap of `malloc`, and the Turbo C `heapcheck`,
+  `heapwalk` and the other check functions. They read the chunks of
+  picolibc malloc from `__malloc_sbrk_start` to `__malloc_sbrk_top`, and
+  the free list.
+- `nearheap.c` and `farheap.c`: the `_nheap` and `_fheap` functions,
+  `_nexpand`, `_fexpand`, `_freect`, `_memavl`, `_memmax` and the Turbo C
+  `farheap` functions. The heaps of `arena.h` have a size word for each
+  block, with an in-use bit, and a 0 word at the end. With far data
+  pointers, the far heap is the heap of `malloc`.
+- `basedheap.c`: the based heap of Microsoft C. Each heap is an
+  `arena.h` heap at offset 0 of a DOS segment.
+- `stack.c`: `stackavail`. The low end of the stack is
+  `__msdos_stack_low` (the end of the BSS in `crt0.S`). On Windows, the
+  low end is the word at DGROUP:000Ah.
+- `nearstring.c` and `dosstdlib.c`: the extensions of `<string.h>` and
+  `<stdlib.h>`. `onexit` uses `on_exit`.
+- `fp87.c` and `fp87s.S`: `_control87`, `_clear87`, `_status87` and
+  `_fpreset` of `<float.h>`. When the computer has no x87, they use a
+  control word and a status word in memory. The x87 instructions are in
+  an assembly file, because inline assembly with memory operands does
+  not compile in the models with far data. The declarations are in
+  `libc/machine/i8086/x87/float.h`. The install puts this file in the
+  `include` directory as `float.h`. The `float.h` of clang includes it
+  with `#include_next`, and defines the `FLT_`, `DBL_` and `LDBL_`
+  macros. The file is not in `libc/machine/i8086`, because then the
+  library sources would get it in place of the `float.h` of clang.
 
 ## 16-bit Windows
 

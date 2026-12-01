@@ -41,6 +41,7 @@ picolibc_sources(
   hash_func.c
   hash_log2.c
   hash_page.c
+  lsearch.c
   hcreate.c
   hcreate_r.c
   ndbm.c

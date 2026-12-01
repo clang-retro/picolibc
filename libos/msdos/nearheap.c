@@ -73,6 +73,44 @@ _nrealloc(void __near *p, size_t n)
     return realloc(p, n);
 }
 
+/* The near heap is the heap of malloc: see heapwalk.c. */
+void __near *
+_nexpand(void __near *p, size_t n)
+{
+    return _expand(p, n);
+}
+
+int
+_nheapchk(void)
+{
+    return _heapchk();
+}
+
+int
+_nheapset(unsigned int fill)
+{
+    return _heapset(fill);
+}
+
+int
+_nheapwalk(struct _heapinfo *hi)
+{
+    return _heapwalk(hi);
+}
+
+int
+_nheapmin(void)
+{
+    return _heapmin();
+}
+
+/* The free memory of the near heap, as __msdos_heap_stats. */
+static void
+stats(size_t size, size_t *total, size_t *largest, unsigned *count)
+{
+    __msdos_heap_stats(size, total, largest, count);
+}
+
 #elif defined(__WINDOWS__)
 
 /* LMEM_FIXED blocks: the handle is the near pointer. */
@@ -116,6 +154,56 @@ _nrealloc(void __near *p, size_t n)
     if (!h)
         errno = ENOMEM;
     return (void __near *)h;
+}
+
+/* Resize the block P to N bytes where it is (LocalReAlloc without
+ * LMEM_MOVEABLE). */
+void __near *
+_nexpand(void __near *p, size_t n)
+{
+    uint16_t h = !p || !n || n > 0xffe0u ? 0 : LocalReAlloc((uint16_t)p, n, 0);
+    if (!h)
+        errno = ENOMEM;
+    return (void __near *)h;
+}
+
+/* The local heap belongs to Windows, which checks it: these functions
+ * report a good heap with no blocks to walk. */
+int
+_nheapchk(void)
+{
+    return _HEAPOK;
+}
+
+int
+_nheapset(unsigned int fill)
+{
+    (void)fill;
+    return _HEAPOK;
+}
+
+int
+_nheapwalk(struct _heapinfo *hi)
+{
+    (void)hi;
+    return _HEAPEND;
+}
+
+/* Compact the local heap. */
+int
+_nheapmin(void)
+{
+    LocalCompact(0xffff);
+    return 0;
+}
+
+/* The free memory of the near heap: Windows gives the largest free block
+ * (LocalCompact). */
+static void
+stats(size_t size, size_t *total, size_t *largest, unsigned *count)
+{
+    *total = *largest = LocalCompact(0);
+    *count = size ? (unsigned)(*largest / (size + 4)) : 0;
 }
 
 #else
@@ -183,6 +271,78 @@ _nrealloc(void __near *p, size_t n)
     return q;
 }
 
+/* Resize the block P to N bytes where it is. */
+void __near *
+_nexpand(void __near *p, size_t n)
+{
+    uint16_t need = arena_need(n);
+    if (!p || !need || !arena_resize(p, need)) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    return p;
+}
+
+/* Check the near heap. */
+int
+_nheapchk(void)
+{
+    char __near *a = heap();
+    return a ? arena_check(a) : _HEAPEMPTY;
+}
+
+/* Check the near heap and fill its free blocks with the byte FILL. */
+int
+_nheapset(unsigned int fill)
+{
+    int r = _nheapchk();
+    if (r == _HEAPOK)
+        arena_fill(heap(), fill);
+    return r;
+}
+
+/* Give the block after hi->_pentry, or the first block, in *HI. */
+int
+_nheapwalk(struct _heapinfo *hi)
+{
+    char __near *a = heap();
+    if (!a)
+        return _HEAPEMPTY;
+    int          bad = 0;
+    void __near *q = NULL;
+    if (hi->_pentry) {
+        if ((uint16_t)((uint32_t)(void __far *)hi->_pentry >> 16)
+            != (uint16_t)((uint32_t)(void __far *)a >> 16))
+            return _HEAPBADPTR;
+        q = (void __near *)(uint16_t)(uint32_t)(void __far *)hi->_pentry;
+    }
+    q = arena_next(a, q, &bad);
+    if (bad)
+        return _HEAPBADPTR;
+    if (!q)
+        return _HEAPEND;
+    arena_info(q, hi);
+    return _HEAPOK;
+}
+
+/* The near heap is an array: it has no memory to give back. */
+int
+_nheapmin(void)
+{
+    return _nheapchk() == _HEAPBADNODE ? -1 : 0;
+}
+
+/* The free memory of the near heap. */
+static void
+stats(size_t size, size_t *total, size_t *largest, unsigned *count)
+{
+    char __near *a = heap();
+    *total = *largest = 0;
+    *count = 0;
+    if (a)
+        arena_stats(a, arena_need(size), total, largest, count);
+}
+
 #endif
 
 void __near *
@@ -198,4 +358,34 @@ _ncalloc(size_t n, size_t size)
         for (size_t i = 0; i < bytes; i++)
             p[i] = 0;
     return p;
+}
+
+/* About how many blocks of SIZE bytes the near heap can still give. */
+unsigned int
+_freect(size_t size)
+{
+    size_t   total, largest;
+    unsigned count;
+    stats(size, &total, &largest, &count);
+    return count;
+}
+
+/* About how many bytes the near heap can still give. */
+size_t
+_memavl(void)
+{
+    size_t   total, largest;
+    unsigned count;
+    stats(0, &total, &largest, &count);
+    return total;
+}
+
+/* The largest block that the near heap can give. */
+size_t
+_memmax(void)
+{
+    size_t   total, largest;
+    unsigned count;
+    stats(0, &total, &largest, &count);
+    return largest;
 }

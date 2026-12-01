@@ -96,6 +96,11 @@ void            __msdos_fromfar(void *dst, uint16_t seg, uint16_t off, size_t n)
 /* DOS memory of paras paragraphs, from dosmem.c: its segment, or 0. */
 uint16_t        __msdos_alloc_paras(uint16_t paras);
 
+/* DOS function 48h, giving the memory after the heap back to DOS when
+ * needed (dosmem.c). Returns 0 and the segment in *seg, or the DOS error
+ * code and the largest free block in *seg. */
+unsigned        __msdos_allocmem(uint16_t paras, uint16_t *seg);
+
 /* Give the memory after the heap back to DOS, for a child program. */
 void            __msdos_release_memory(void);
 
@@ -124,11 +129,21 @@ extern uint16_t __dpmi_tb_seg;
 extern char    *__dpmi_tb;
 #endif
 
+/* Open PATH with the FLAGS of open, the DOS sharing mode SHARE and the
+ * MODE of a new file (open.c). */
+int           __msdos_open(const char *path, int flags, int share, int mode);
+/* The permission bits that new files do not get (umask). */
+extern mode_t __msdos_umask;
+
+/* The free memory of the heap of malloc (heapwalk.c): all the bytes,
+ * the largest block, and how many blocks of size bytes fit. */
+void          __msdos_heap_stats(size_t size, size_t *total, size_t *largest, unsigned *count);
+
 /* Set errno from a DOS error code and return -1. */
-int __msdos_error(uint16_t code);
+int           __msdos_error(uint16_t code);
 
 /* Whether a handle is a character device (console, printer, NUL). */
-int __msdos_isdevice(int fd);
+int           __msdos_isdevice(int fd);
 
 /* Per-handle state that DOS does not keep. DOS has 20 handles per
  * program by default. */
@@ -182,6 +197,7 @@ extern char     __win16_cmdline[128];
 uint16_t __WIN16_API    LocalAlloc(uint16_t flags, uint16_t bytes);
 uint16_t __WIN16_API    LocalFree(uint16_t handle);
 uint16_t __WIN16_API    LocalReAlloc(uint16_t handle, uint16_t bytes, uint16_t flags);
+uint16_t __WIN16_API    LocalCompact(uint16_t min_free);
 uint16_t __WIN16_API    LocalSize(uint16_t handle);
 uint16_t __WIN16_API    GlobalAlloc(uint16_t flags, uint32_t bytes);
 void __far *__WIN16_API GlobalLock(uint16_t handle);

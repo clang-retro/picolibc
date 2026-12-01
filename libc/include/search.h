@@ -79,6 +79,12 @@ void   tdestroy(void *, void (*)(void *)) __picolibc_export;
 void  *tfind(const void *, void **, __compar_fn_t) __picolibc_export;
 void  *tsearch(const void *, void **, __compar_fn_t) __picolibc_export;
 void   twalk(const void *, void (*)(const void *, VISIT, int)) __picolibc_export;
+/* Linear search of *__nelp elements of __width bytes at __base; lsearch
+   adds __key at the end when it is not there. */
+void  *lfind(const void *__key, const void *__base, size_t *__nelp, size_t __width,
+             __compar_fn_t __compar) __picolibc_export;
+void  *lsearch(const void *__key, void *__base, size_t *__nelp, size_t __width,
+               __compar_fn_t __compar) __picolibc_export;
 _END_STD_C
 
 #endif /* !_SEARCH_H_ */

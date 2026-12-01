@@ -34,6 +34,7 @@
  */
 
 #include "local-msdos.h"
+#include <dos.h>
 #include <i86.h>
 
 struct __msdos_iregs {
@@ -102,4 +103,24 @@ segread(struct SREGS *sr)
     sr->ss = ss;
     sr->ds = ds;
     sr->es = es;
+}
+
+/* Borland's intr: call software interrupt INTNO with the registers in
+ * *R, BP included, and store the result registers and flags back. */
+void
+intr(int intno, struct REGPACK *r)
+{
+    struct __msdos_iregs i
+        = { r->r_ax, r->r_bx, r->r_cx, r->r_dx, r->r_si, r->r_di, r->r_ds, r->r_es, 0, r->r_bp };
+    __msdos_intr((unsigned)intno & 0xff, &i);
+    r->r_ax = i.ax;
+    r->r_bx = i.bx;
+    r->r_cx = i.cx;
+    r->r_dx = i.dx;
+    r->r_bp = i.bp;
+    r->r_si = i.si;
+    r->r_di = i.di;
+    r->r_ds = i.ds;
+    r->r_es = i.es;
+    r->r_flags = i.flags;
 }

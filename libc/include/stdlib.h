@@ -464,6 +464,7 @@ _END_STD_C
 
 #ifdef __I86__
 #include <sys/_i86malloc.h>
+#include <sys/_i86stdlib.h>
 #endif
 
 #if __SSP_FORTIFY_LEVEL > 0

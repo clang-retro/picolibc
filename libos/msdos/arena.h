@@ -44,6 +44,7 @@
  * allocation passes over them; allocation is first fit.
  */
 
+#include <malloc.h>
 #include <stdint.h>
 #include <stddef.h>
 
@@ -130,4 +131,78 @@ arena_resize(void ARENA_Q *q, uint16_t need)
         return 0;
     arena_take(p, size, need);
     return 1;
+}
+
+/* The offset of an arena pointer in its segment. */
+#define ARENA_OFF(p) ((uint16_t)(uint32_t)(p))
+
+/* Check the blocks of the arena at p: each block must end before the end
+ * of the segment. Returns _HEAPOK or _HEAPBADNODE. */
+static inline int
+arena_check(char ARENA_Q *p)
+{
+    for (uint16_t h; (h = ARENA_WORD(p)) != 0; p += h & ~1u) {
+        uint16_t size = h & ~1u;
+        if (size < 2 || (uint16_t)(ARENA_OFF(p) + size) < ARENA_OFF(p))
+            return _HEAPBADNODE;
+    }
+    return _HEAPOK;
+}
+
+/* Fills the free blocks of the arena at p (checked) with the byte fill. */
+static inline void
+arena_fill(char ARENA_Q *p, unsigned fill)
+{
+    for (uint16_t h; (h = ARENA_WORD(p)) != 0; p += h & ~1u)
+        if (!(h & 1))
+            for (uint16_t i = 2; i < h; i++)
+                p[i] = (char)fill;
+}
+
+/* The block of the arena at p after the data q, or the first block when q
+ * is NULL. Returns the data of that block, or NULL at the end of the
+ * arena. Sets *bad when q is not a block of the arena. */
+static inline void ARENA_Q *
+arena_next(char ARENA_Q *p, void ARENA_Q *q, int *bad)
+{
+    if (q) {
+        char ARENA_Q *b = p;
+        for (uint16_t h; (h = ARENA_WORD(b)) != 0; b += h & ~1u)
+            if (b + 2 == (char ARENA_Q *)q)
+                break;
+        if (b + 2 != (char ARENA_Q *)q || ARENA_WORD(b) == 0) {
+            *bad = 1;
+            return NULL;
+        }
+        p = b + (ARENA_WORD(b) & ~1u);
+    }
+    return ARENA_WORD(p) ? p + 2 : NULL;
+}
+
+/* Fills in *hi for the data q of a block of an arena. */
+static inline void
+arena_info(void ARENA_Q *q, struct _heapinfo *hi)
+{
+    uint16_t h = ARENA_WORD((char ARENA_Q *)q - 2);
+    hi->_pentry = (int __far *)(void __far *)q;
+    hi->_size = (h & ~1u) - 2;
+    hi->_useflag = (h & 1) ? _USEDENTRY : _FREEENTRY;
+}
+
+/* The bytes that the free blocks of the arena at p hold: in all (*total),
+ * the largest one (*largest), and the number of blocks of need bytes that
+ * fit (*count). Merges the free blocks. */
+static inline void
+arena_stats(char ARENA_Q *p, uint16_t need, size_t *total, size_t *largest, unsigned *count)
+{
+    for (uint16_t h; (h = ARENA_WORD(p)) != 0; p += h & ~1u) {
+        if (h & 1)
+            continue;
+        h = arena_merge(p);
+        *total += h - 2;
+        if ((size_t)(h - 2) > *largest)
+            *largest = h - 2;
+        if (need)
+            *count += h / need;
+    }
 }
