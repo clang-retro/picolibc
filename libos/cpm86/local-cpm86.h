@@ -12,7 +12,7 @@
 
 /* CP/M-86 BDOS calls (INT E0h): the function in CL, the parameter in DX
  * (an offset in DS for addresses). Returns AX (byte results in AL). */
-uint16_t __cpm_bdos(unsigned fn, uint16_t dx);
+uint16_t       __cpm_bdos(unsigned fn, uint16_t dx);
 
 /* Call address addr with BC = bc, DE = de and A = the low byte of bc, and
  * return HL; A is put in __cpm_call_a. With addr 5 this calls the BDOS.

@@ -53,17 +53,17 @@ _BEGIN_STD_C
  * CALL 0005h with fn in C and the parameter in DE, returning BA. Byte
  * results are in the low byte. As bdos() in BDS C, Aztec C and other CP/M
  * compilers. */
-unsigned        bdos(int __fn, unsigned __dx);
+unsigned bdos(int __fn, unsigned __dx);
 
 /* Call the BDOS and return a full address: ES:BX on CP/M-86, with the
  * segment in the high 16 bits, and HL on CP/M-80. Use it for the
  * functions that return an address in another segment on CP/M-86:
  * BDOS_ALLOC_ADDR (27), BDOS_DPB_ADDR (31) and BDOS_GET_DMA (52). */
-uint32_t        bdos_es(int __fn, unsigned __dx);
+uint32_t bdos_es(int __fn, unsigned __dx);
 
 /* Copy n bytes from a full address that bdos_es() returned to near
  * memory. On CP/M-80 this is memcpy. */
-void           *cpm_farcopy(void *__dst, uint32_t __src, unsigned __n);
+void    *cpm_farcopy(void *__dst, uint32_t __src, unsigned __n);
 
 /* The segment and the offset of a full address from bdos_es(). */
 #define CPM_SEG(a) ((uint16_t)((uint32_t)(a) >> 16))
