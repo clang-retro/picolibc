@@ -1,0 +1,17 @@
+# FreeBSD 5.0 and later on x86-64, for static programs, built with
+# the clang-retro LLVM toolchain (https://github.com/clang-retro/llvm).
+# The code is for every x86-64 CPU.
+[binaries]
+c = ['clang', '--target=x86_64-unknown-freebsd', '-nostdlib']
+ar = 'llvm-ar'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'freebsd'
+cpu_family = 'x86_64'
+cpu = 'x86_64'
+endian = 'little'
+
+[properties]
+skip_sanity_check = true

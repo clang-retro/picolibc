@@ -151,7 +151,7 @@ option('os-irix', type: 'boolean', value: false,
 option('os-solaris', type: 'boolean', value: false,
        description: 'Include libos/solaris in libc: Solaris 2.x startup code and system calls for static programs (32-bit SPARC).')
 option('os-bsd', type: 'boolean', value: false,
-       description: 'Include libos/bsd in libc: BSD startup code and system calls for static programs (32-bit x86; FreeBSD and NetBSD).')
+       description: 'Include libos/bsd in libc: FreeBSD, NetBSD and OpenBSD startup code and system calls for static programs (x86, x86-64, PowerPC, 68k, SPARC and MIPS).')
 option('os-sco', type: 'boolean', value: false,
        description: 'Include libos/sco in libc: SCO UnixWare and OpenServer startup code and system calls for static programs (32-bit x86).')
 option('os-aixps2', type: 'boolean', value: false,

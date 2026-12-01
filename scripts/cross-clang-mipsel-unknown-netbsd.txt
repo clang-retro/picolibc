@@ -1,0 +1,19 @@
+# NetBSD 1.5 and later on 32-bit little-endian MIPS, for static programs, built with
+# the clang-retro LLVM toolchain (https://github.com/clang-retro/llvm).
+# The code is for the MIPS I (R3000) and later, o32 ABI, hard float.
+# Shrink wrapping is off: with it, clang crashes on some code for MIPS I.
+[binaries]
+c = ['clang', '--target=mipsel-unknown-netbsd', '-march=mips1', '-mllvm', '-enable-shrink-wrap=false', '-nostdlib']
+c_ld = 'lld'
+ar = 'llvm-ar'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'netbsd'
+cpu_family = 'mips'
+cpu = 'mips1'
+endian = 'little'
+
+[properties]
+skip_sanity_check = true

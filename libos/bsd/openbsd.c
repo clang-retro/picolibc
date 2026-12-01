@@ -58,8 +58,10 @@ __obsd_init(void)
     int    mib[2] = { 1, 3 }; /* CTL_KERN, KERN_OSREV */
     int    rev = 0;
     size_t len = sizeof(rev);
-    /* The call returns an int: edx is not part of the result. */
-    if ((long)__bsd_syscall(__OBSD_SYS_sysctl, (long)mib, 2, (long)&rev, (long)&len, 0, 0) < 0)
+    int    e = errno;
+    long   r = __bsd_syscall(__OBSD_SYS_sysctl, (long)mib, 2, (long)&rev, (long)&len, 0, 0);
+    errno = e;
+    if (r < 0)
         return;
     if (rev < __OBSD_REV_3_6)
         __obsd_era = 0;

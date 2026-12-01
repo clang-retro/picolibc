@@ -34,7 +34,7 @@
  */
 
 /*
- * Program entry for static BSD programs on x86. The kernel starts _start
+ * Program entry for static BSD programs on 32-bit x86. The kernel starts _start
  * with esp pointing at argc, then argv[], a null, envp[] and a null.
  * OpenBSD's linker command line names the entry __start, which is the
  * same place.
@@ -99,36 +99,6 @@ _start:
 	hlt
 	.size	_start, . - _start
 
-#ifdef __NetBSD__
-/*
- * NetBSD's kernel runs an ELF program as a NetBSD one only with this note
- * (NT_NETBSD_IDENT, with the release it was built for: 1.5, the first
- * ELF release on x86).
- */
-	.section .note.netbsd.ident, "a", @note
-	.p2align 2
-	.long	7
-	.long	4
-	.long	1
-	.asciz	"NetBSD"
-	.p2align 2
-	.long	105000000
-#endif
-
-#ifdef __OpenBSD__
-/*
- * The OpenBSD ident note. OpenBSD's kernel runs an ELF program as an
- * OpenBSD one with this note or the OpenBSD OS/ABI byte in the ELF
- * header, which lld also writes; the oldest ELF releases look only for
- * the note.
- */
-	.section .note.openbsd.ident, "a", @note
-	.p2align 2
-	.long	8
-	.long	4
-	.long	1
-	.asciz	"OpenBSD"
-	.long	0
-#endif
+#include "bsd-asm-notes.h"
 
 	.section .note.GNU-stack,"",@progbits
