@@ -85,7 +85,8 @@ dos_alloc(uint16_t paras)
 }
 
 /* Gives memory at the end of the program's block back to DOS, keeping
- * what the heap uses, so that \p paras paragraphs may become free. */
+ * what the heap uses, so that \p paras paragraphs may become free. With
+ * 0xffff, gives back all that the heap does not use yet. */
 static int
 shrink_program(uint16_t paras)
 {
@@ -111,7 +112,7 @@ shrink_program(uint16_t paras)
     uint16_t top = low;
 #ifdef __HUGE__
     /* The block and the paragraph of its DOS memory control block. */
-    if (mem_top - low > paras + 1u)
+    if (paras != 0xffff && mem_top - low > paras + 1u)
         top = mem_top - paras - 1;
 #endif
     struct __msdos_regs r = { .ax = 0x4a00, .bx = top - __msdos_psp, .es = __msdos_psp };
@@ -124,6 +125,14 @@ shrink_program(uint16_t paras)
         __msdos_heap_end = end;
 #endif
     return 1;
+}
+
+/* Gives back to DOS all of the program's memory that its heap does not
+ * use yet, so that a child program can have it. */
+void
+__msdos_release_memory(void)
+{
+    shrink_program(0xffff);
 }
 
 uint16_t

@@ -53,5 +53,5 @@ subdir('sys')
 
 # The DOS headers; CP/M-86 has <cpm.h> from libos/cpm86 instead.
 if really_install and not get_option('os-cpm86')
-  install_headers(['conio.h', 'dos.h', 'i86.h', 'io.h'], install_dir: include_dir)
+  install_headers(['alloc.h', 'bios.h', 'conio.h', 'dir.h', 'direct.h', 'dos.h', 'i86.h', 'io.h', 'mem.h', 'process.h'], install_dir: include_dir)
 endif

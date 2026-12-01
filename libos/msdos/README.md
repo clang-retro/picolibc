@@ -99,8 +99,10 @@ use INT 21h. DOS error codes become `errno` values in `error.c`.
   with `EINVAL`.
 - The DOS clock is local time; it is treated as UTC. It ticks about 18
   times a second.
-- `fork`, `execve`, `pipe` and `waitpid` fail with `ENOSYS` (`waitpid`
-  with `ECHILD`); terminal attributes with `ENOTTY`.
+- `fork` and `pipe` fail with `ENOSYS`, `waitpid` with `ECHILD`, and
+  terminal attributes with `ENOTTY`. `execve` and the other `exec`
+  functions run the program and exit with its exit code (refer to
+  "Programs, drives and the BIOS" below).
 - `getentropy` (`getentropy.c`), which seeds `arc4random`, mixes timing
   noise into a sponge built on the ChaCha permutation: the DOS date and
   time, the BIOS tick count, the PSP and the stack pointer (on Windows,
@@ -190,6 +192,48 @@ Turbo C and Microsoft C, for DOS programs:
 - `inportb`, `inport`, `outportb`, `outport`, `peek`, `peekb`, `poke`,
   `pokeb`, `getvect`, `setvect`, `disable` and `enable`, the Turbo C names
   of the port, memory and interrupt helpers.
+
+## Programs, drives and the BIOS
+
+These headers (in `libc/machine/i8086`) have the functions of Microsoft C
+and Turbo C with the same names:
+
+- `<process.h>` (`spawn.c`, `execvpe.c`, `system.c`, `cexit.c`): the
+  `spawn` functions use INT 21h function 4Bh. DOS runs one program at a
+  time. Thus `P_WAIT` runs the program and returns its exit code
+  (function 4Dh), `P_OVERLAY` runs it and then exits with that code, and
+  `P_NOWAIT` fails with `EINVAL`. Before the child runs, the program gives
+  the memory that its heap does not use back to DOS
+  (`__msdos_release_memory` in `dosmem.c`). A name without an extension
+  gets `.COM` and then `.EXE`. The `p` functions look in the current
+  directory and then in the directories of `PATH` (separated by `;`).
+  The arguments go to the child as a command tail of at most 126 bytes,
+  quoted as `start.c` splits them. The environment block has the program
+  path after it (DOS 3 and later). The `exec` functions are `spawn` with
+  `P_OVERLAY`. `system` runs `COMSPEC` (or `COMMAND.COM` from the `PATH`)
+  with `/C`, and returns the exit code times 256, as `waitpid` gives a
+  status. `_cexit` does the work of `exit` but returns. On 16-bit
+  Windows these functions fail with `ENOSYS`.
+- `<direct.h>` and `<dir.h>` (`drive.c`, `find.c`, `fnsplit.c`):
+  `_getdrive`, `_chdrive`, `getdisk` and `setdisk` use INT 21h functions
+  19h and 0Eh; `_getdcwd` and `getcurdir` use function 47h. `findfirst`
+  and `findnext` use functions 4Eh and 4Fh with the `struct ffblk` as the
+  disk transfer area, and then set the old disk transfer area again.
+  `fnsplit`, `fnmerge` and `searchpath` work on the strings and use
+  `access`. `mkdir` with one argument is `_mkdir`; a macro sends a call
+  with two arguments to the POSIX `mkdir`.
+- `<bios.h>` (`bios.c`): `_bios_disk`, `_bios_equiplist`, `_bios_keybrd`,
+  `_bios_memsize`, `_bios_printer`, `_bios_serialcom` and
+  `_bios_timeofday` call INT 13h, 11h, 16h, 12h, 17h, 14h and 1Ah with
+  `int86`. The Turbo C names (`biosdisk`, `bioskey` and the others) are
+  inline functions that call them.
+- `<alloc.h>` (`alloc.c`): `farmalloc`, `farcalloc`, `farrealloc` and
+  `farfree` are inline functions on the far heap (`_fmalloc`), for blocks
+  of at most 0xFFE0 bytes. `coreleft` gives the room left in the heap of
+  `malloc`, `farcoreleft` the largest free DOS block and the memory that
+  the program can give back, and `brk` moves the end of the heap.
+- `<mem.h>`: `memicmp`, `movedata`, `movmem` and `setmem` are inline
+  functions on the far string functions.
 
 ## 16-bit Windows
 

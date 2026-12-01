@@ -34,18 +34,14 @@
  */
 
 #include "local-msdos.h"
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <termios.h>
+#include <process.h>
 #include <unistd.h>
 
-/* Not supported yet; DOS can run a child program with INT 21h/4Bh. */
+/* Run program PATH and exit with its exit code. DOS cannot put a program
+ * in the place of the one that runs, so this is spawnve with P_OVERLAY.
+ * It returns only when the program could not start. */
 int
 execve(const char *path, char * const argv[], char * const envp[])
 {
-    (void)path;
-    (void)argv;
-    (void)envp;
-    errno = ENOSYS;
-    return -1;
+    return spawnve(P_OVERLAY, path, argv, envp);
 }

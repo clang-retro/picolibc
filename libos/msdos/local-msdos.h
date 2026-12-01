@@ -96,6 +96,17 @@ void            __msdos_fromfar(void *dst, uint16_t seg, uint16_t off, size_t n)
 /* DOS memory of paras paragraphs, from dosmem.c: its segment, or 0. */
 uint16_t        __msdos_alloc_paras(uint16_t paras);
 
+/* Give the memory after the heap back to DOS, for a child program. */
+void            __msdos_release_memory(void);
+
+/* The file of program NAME in BUF: with .COM or .EXE when NAME has no
+ * extension and, with SEARCH, from the current directory or the PATH.
+ * Returns 0, or -1 with errno set. */
+int             __msdos_find_program(char *buf, size_t size, const char *name, int search);
+/* Run program PATH with the command tail TAIL (a length byte, at most
+ * 126 bytes, a CR) and the environment ENVP (environ when null). */
+int             __msdos_exec(int mode, const char *path, const char *tail, char             *const envp[]);
+
 /* Segment of the program segment prefix. */
 extern uint16_t __msdos_psp;
 /* The stack top that crt0 found, in the small and medium models. */
