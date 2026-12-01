@@ -100,18 +100,38 @@ write(int fd, const void *buf, size_t n)
 off_t
 lseek(int fd, off_t off, int whence)
 {
-    /* The BSDs' off_t is 64 bits, after a pad word. */
     long long o = off;
     long long r;
+#ifdef __BSD_LP64
+    /* One register for the offset. lseek(fd, pad, off_t, whence) is the
+     * call of the older releases; OpenBSD 7.1 and later have
+     * lseek(fd, off_t, whence). */
 #ifdef __OpenBSD__
-    /* OpenBSD 7.1 and later: lseek(fd, off_t, whence), without the pad. */
     if (__obsd_era >= 4)
-        r = __bsd_syscall(__BSD_SYS_lseek, fd, (long)(unsigned long)o, (long)(o >> 32), whence, 0,
-                          0);
+        r = __bsd_syscall64(__BSD_SYS_lseek, fd, (long)o, whence, 0, 0, 0);
     else
 #endif
-        r = __bsd_syscall(__BSD_SYS_lseek, fd, 0, (long)(unsigned long)o, (long)(o >> 32), whence,
-                          0);
+        r = __bsd_syscall64(__BSD_SYS_lseek, fd, 0, (long)o, whence, 0, 0);
+#else
+    /* Two words for the 64-bit offset, in the byte order of the CPU. */
+    long hi = (long)(o >> 32);
+    long lo = (long)(unsigned long)o;
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    long w0 = hi, w1 = lo;
+#else
+    long w0 = lo, w1 = hi;
+#endif
+#if defined(__OpenBSD__) && !defined(__BSD_ALIGN64)
+    /* OpenBSD 7.1 and later on x86: lseek(fd, off_t, whence). */
+    if (__obsd_era >= 4)
+        r = __bsd_syscall64(__BSD_SYS_lseek, fd, w0, w1, whence, 0, 0);
+    else
+#endif
+        /* lseek(fd, pad, off_t, whence). For OpenBSD 7.1 and later on the
+         * other CPUs, lseek(fd, off_t, whence) has the same words: the
+         * kernel aligns the offset to an even word. */
+        r = __bsd_syscall64(__BSD_SYS_lseek, fd, 0, w0, w1, whence, 0);
+#endif
     if (r < 0)
         return -1;
     if ((off_t)r != r) {
@@ -197,9 +217,14 @@ int
 gettimeofday(struct timeval * restrict tv, void * restrict tz)
 {
     (void)tz;
+#if defined(__OpenBSD__) || defined(__FreeBSD__)
+    /* OpenBSD 5.5 and later and FreeBSD/powerpc 12 and later on a 32-bit
+     * CPU: a 64-bit time_t, then a long. */
 #ifdef __OpenBSD__
-    /* OpenBSD 5.5 and later: a 64-bit time_t, then a long. */
     if (__obsd_era >= 2) {
+#else
+    if (__FBSD_TIME64) {
+#endif
         struct {
             int64_t sec;
             long    usec;
@@ -213,7 +238,8 @@ gettimeofday(struct timeval * restrict tv, void * restrict tz)
         return 0;
     }
 #endif
-    /* The 32-bit BSDs' struct timeval: two longs. */
+    /* The older struct timeval: two longs. On NetBSD this is the call of
+     * NetBSD 1.5 to 4.0, which later releases keep under COMPAT_50. */
     struct {
         long sec;
         long usec;

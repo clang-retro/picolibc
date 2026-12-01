@@ -1,0 +1,18 @@
+# NetBSD 1.5 and later on 32-bit SPARC, for static programs, built with
+# the clang-retro LLVM toolchain (https://github.com/clang-retro/llvm).
+# The code is for SPARC V8 (sun4m, sun4d) and later.
+[binaries]
+c = ['clang', '--target=sparc-unknown-netbsd', '-mcpu=v8', '-nostdlib']
+c_ld = 'lld'
+ar = 'llvm-ar'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'netbsd'
+cpu_family = 'sparc'
+cpu = 'v8'
+endian = 'big'
+
+[properties]
+skip_sanity_check = true

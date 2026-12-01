@@ -44,17 +44,35 @@
 #include <sys/types.h>
 
 /*
- * BSD system calls on 32-bit x86: int $0x80, the number in eax and the
- * arguments on the stack above a return address, the result in eax (and
- * edx); on failure the kernel sets the carry flag and puts the BSD error
- * number in eax. The numbers are the 4.4BSD ones. Where the BSDs went
- * different ways (stat), these are the calls the oldest ELF releases
+ * BSD system calls. Each CPU has its own trap (syscall-<cpu>.S), but on
+ * every CPU the kernel takes the call number and up to six arguments,
+ * each one machine word, in the order of the C prototype of the call. A
+ * 64-bit argument on a 32-bit CPU takes two words, in the byte order of
+ * the CPU. On failure, the kernel sets a flag (the carry flag, the
+ * summary-overflow bit or a3) and gives the BSD error number.
+ *
+ * The numbers are the 4.4BSD ones, the same on all CPUs. Where the BSDs
+ * went different ways (stat), these are the calls the oldest ELF releases
  * have, which the later ones keep for compatibility.
  *
  * OpenBSD does not keep old calls. It changes some numbers from release
  * to release, so the program asks the kernel for its release at startup
  * (__bsd_start) and the numbers that changed come from __obsd_era.
+ * FreeBSD/powerpc changed time_t from 32 to 64 bits in FreeBSD 12, so
+ * there the program also asks the kernel for its release.
  */
+
+#if __SIZEOF_LONG__ == 8
+#define __BSD_LP64 1
+#endif
+
+/* On a 32-bit CPU other than x86 (PowerPC, SPARC, MIPS and m68k), a
+ * 64-bit integer is aligned to 8 bytes in a structure, so the kernel's
+ * argument list has a word of padding before a 64-bit argument that
+ * would start at an odd word. On x86 it is aligned to 4 bytes. */
+#if !defined(__BSD_LP64) && !defined(__i386__)
+#define __BSD_ALIGN64 1
+#endif
 
 /* The 4.4BSD calls, the same on FreeBSD, NetBSD and OpenBSD. */
 #define __BSD_SYS_exit   1
@@ -119,19 +137,48 @@ extern int __obsd_era;
 /* Ask the kernel for its release and set __obsd_era. */
 void       __obsd_init(void);
 #else
-#error "Build with --target=i386-unknown-freebsd, i386-unknown-netbsd or i386-unknown-openbsd"
+#error "Build with --target=<cpu>-unknown-freebsd, <cpu>-unknown-netbsd or <cpu>-unknown-openbsd"
+#endif
+
+#if defined(__FreeBSD__)
+/* sysctl {CTL_KERN, KERN_OSRELDATE}, the same call in all releases. */
+#define __FBSD_SYS_sysctl 202
+#define __FBSD_REL_12     1200000
+
+/* The kernel's kern.osreldate, or 0 if it did not give it. */
+extern int __fbsd_rel;
+
+/* Ask the kernel for its release and set __fbsd_rel. */
+void       __fbsd_init(void);
+
+/* Nonzero if time_t is 64 bits: on all 64-bit CPUs, and on PowerPC from
+ * FreeBSD 12. On i386 it is 32 bits in all releases. */
+#if defined(__BSD_LP64)
+#define __FBSD_TIME64 1
+#elif defined(__powerpc__)
+#define __FBSD_TIME64 (__fbsd_rel >= __FBSD_REL_12)
+#else
+#define __FBSD_TIME64 0
+#endif
 #endif
 
 /* ioctl that tcgetattr makes: TIOCGETA, struct termios. */
 #define __BSD_TIOCGETA 0x402c7413
 
-/* Make system call n with up to six arguments; the result is eax, with edx
- * as the high word. On failure, sets errno and returns -1. */
-long long __bsd_syscall(long n, long a, long b, long c, long d, long e, long f);
+/* Make system call n with up to six arguments and return the result. On
+ * failure, set errno and return -1. */
+long      __bsd_syscall(long n, long a, long b, long c, long d, long e, long f);
 
-/* Set errno for a BSD error number; returns -1. */
+/* The same call, for a call that returns a 64-bit value (lseek): on a
+ * 32-bit CPU, the kernel gives it in two registers, which is where a
+ * function returns a long long. */
+long long __bsd_syscall64(long n, long a, long b, long c, long d, long e, long f);
+
+/* Set errno for a BSD error number and return -1 (in both registers of a
+ * long long on a 32-bit CPU). */
 long long __bsd_error(long e);
 
-#define __bsd_call(n, a, b, c) ((long)__bsd_syscall(n, (long)(a), (long)(b), (long)(c), 0, 0, 0))
+/* Make system call n with up to three arguments. */
+#define __bsd_call(n, a, b, c) __bsd_syscall(n, (long)(a), (long)(b), (long)(c), 0, 0, 0)
 
 #endif /* _LOCAL_BSD_H_ */

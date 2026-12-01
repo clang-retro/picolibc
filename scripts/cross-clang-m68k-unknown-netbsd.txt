@@ -1,0 +1,18 @@
+# NetBSD 1.6 and later on m68k, for static programs, built with
+# the clang-retro LLVM toolchain (https://github.com/clang-retro/llvm).
+# The code is for the 68020 and later, with software floating point, and
+# the large code model (32-bit addresses: the small one has only 16).
+[binaries]
+c = ['clang', '--target=m68k-unknown-netbsd', '-m68020', '-mcmodel=large', '-nostdlib']
+ar = 'llvm-ar'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'netbsd'
+cpu_family = 'm68k'
+cpu = '68020'
+endian = 'big'
+
+[properties]
+skip_sanity_check = true

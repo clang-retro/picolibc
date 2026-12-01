@@ -33,7 +33,7 @@
 # OF THE POSSIBILITY OF SUCH DAMAGE.
 
 # BSD system calls, sbrk and startup code for static programs on 32-bit
-# x86. The BSD is the one the compiler targets (__FreeBSD__, __NetBSD__
+# x86, x86-64, m68k, 32-bit PowerPC, 32-bit SPARC and 32-bit MIPS. The BSD is the one the compiler targets (__FreeBSD__, __NetBSD__
 # or __OpenBSD__). These go into libc itself, so a program links with
 # crt1.o and libc only. For OpenBSD there is also rcrt0.o, the start of a
 # static position-independent program.
@@ -45,11 +45,26 @@ has_os_fileio = true
 srcs_os_bsd = [
   'error.c',
   'files.c',
+  'freebsd.c',
   'openbsd.c',
   'start.c',
   'stat.c',
-  'syscall-i386.S',
 ]
+
+# The system call code and the start code of the CPU.
+bsd_cpu = {
+  'x86' : 'i386',
+  'x86_64' : 'x86_64',
+  'm68k' : 'm68k',
+  'powerpc' : 'powerpc',
+  'sparc' : 'sparc',
+  'mips' : 'mips',
+}
+if not bsd_cpu.has_key(host_machine.cpu_family())
+  error('libos/bsd: no BSD support for the CPU family ' + host_machine.cpu_family())
+endif
+srcs_os_bsd += 'syscall-' + bsd_cpu[host_machine.cpu_family()] + '.S'
+bsd_crt1 = 'crt1-' + bsd_cpu[host_machine.cpu_family()] + '.S'
 
 # Signals and sysconf come from the fallback library.
 srcs_os_bsd_fallback = [
@@ -76,7 +91,7 @@ foreach params : targets
   instdir = join_paths(lib_dir, target_dir)
 
   custom_target('crt1' + target,
-                input : 'crt1.S',
+                input : bsd_crt1,
                 output : 'crt1.o',
                 command : cc.cmd_array() + target_c_args + c_args +
                           ['-c', '@INPUT@', '-o', '@OUTPUT@'],
@@ -86,7 +101,7 @@ foreach params : targets
 
   if host_machine.system() == 'openbsd'
     custom_target('rcrt0' + target,
-                  input : 'crt1.S',
+                  input : bsd_crt1,
                   output : 'rcrt0.o',
                   command : cc.cmd_array() + target_c_args + c_args +
                             ['-DRCRT0', '-c', '@INPUT@', '-o', '@OUTPUT@'],

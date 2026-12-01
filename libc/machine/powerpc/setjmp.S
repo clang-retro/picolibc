@@ -399,7 +399,7 @@ FUNC_START(longjmp)
 #endif
 
 	mr.	3,4
-	bclr+	4,2
+	bnelr		# bclr+ 4,2, which the LLVM assembler does not take
 	li	3,1
 	blr
 FUNC_END(longjmp)

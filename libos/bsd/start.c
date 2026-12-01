@@ -41,17 +41,30 @@
 extern char **environ;
 extern int    main(int, char **, char **);
 void          __bsd_start(long *ap) __attribute__((noreturn, used));
+void          __bsd_start_args(int argc, char **argv, char **envp) __attribute__((noreturn, used));
 
-/* ap points at argc, followed by argv[], a null, envp[] and a null. */
+/* ap points at argc, followed by argv[], a null, envp[] and a null. The
+ * start code calls this on all CPUs but PowerPC. */
 void
 __bsd_start(long *ap)
 {
     int    argc = (int)ap[0];
     char **argv = (char **)(ap + 1);
-    environ = argv + argc + 1;
-#ifdef __OpenBSD__
+    __bsd_start_args(argc, argv, argv + argc + 1);
+}
+
+/* Start the program with argc, argv and the environment. On PowerPC, the
+ * kernel gives these in registers, and the start code calls this. */
+void
+__bsd_start_args(int argc, char **argv, char **envp)
+{
+    environ = envp;
+#if defined(__OpenBSD__)
     /* The system call numbers depend on the release. */
     __obsd_init();
+#elif defined(__FreeBSD__)
+    /* On PowerPC, the size of time_t depends on the release. */
+    __fbsd_init();
 #endif
     /* lld's default layout gives the preinit and init arrays their own
      * start and end symbols, not picolibc's __bothinit_array ones, so run

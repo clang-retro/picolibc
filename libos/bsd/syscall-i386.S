@@ -34,19 +34,23 @@
  */
 
 /*
- * long long __bsd_syscall(long n, long a, long b, long c, long d, long e,
- * long f) on x86: int $0x80 with the number in eax and the arguments on
- * the stack above a return address, as the BSD kernels find them for a
- * libc stub. The result comes back in edx:eax, which is where a function
- * returns a long long. On failure the kernel sets the carry flag and
- * puts the error in eax.
+ * long __bsd_syscall(long n, long a, long b, long c, long d, long e,
+ * long f) on 32-bit x86: int $0x80 with the number in eax and the
+ * arguments on the stack above a return address, as the BSD kernels find
+ * them for a libc stub. The result comes back in eax, with the high word
+ * of a 64-bit result in edx, which is where a function returns a long
+ * long: __bsd_syscall64 is the same code. On failure the kernel sets the
+ * carry flag and puts the error in eax.
  */
 
 	.text
 	.align	4
 	.globl	__bsd_syscall
 	.type	__bsd_syscall, @function
+	.globl	__bsd_syscall64
+	.type	__bsd_syscall64, @function
 __bsd_syscall:
+__bsd_syscall64:
 	movl	4(%esp), %eax
 	pushl	28(%esp)
 	pushl	28(%esp)
@@ -55,7 +59,8 @@ __bsd_syscall:
 	pushl	28(%esp)
 	pushl	28(%esp)
 	pushl	$0
-9:	int	$0x80
+.Lbsd_trap:
+	int	$0x80
 	jc	1f
 	addl	$28, %esp
 	ret
@@ -63,20 +68,8 @@ __bsd_syscall:
 	movl	%eax, 4(%esp)
 	jmp	__bsd_error
 	.size	__bsd_syscall, . - __bsd_syscall
+	.size	__bsd_syscall64, . - __bsd_syscall64
 
-#ifdef __OpenBSD__
-/*
- * OpenBSD 7.5 and later let a static program make a system call only from
- * the place its .openbsd.syscalls section names for that call (the
- * kernel reads it through the PT_OPENBSD_SYSCALLS header lld makes). Each
- * entry is the address of the int $0x80 and a call number. All the calls
- * the library makes, in every release it knows, are made from the one
- * place above.
- */
-	.section .openbsd.syscalls, "", @progbits
-	.irp	n, 1, 3, 4, 5, 6, 10, 12, 17, 20, 33, 37, 38, 40, 53, 54, 67, 116, 122, 128, 136, 137, 166, 188, 189, 190, 199, 202, 291, 292, 293
-	.long	9b, \n
-	.endr
-#endif
+#include "bsd-asm-pinsyscalls.h"
 
 	.section .note.GNU-stack,"",@progbits
