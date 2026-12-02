@@ -366,7 +366,7 @@ xms_move(const struct xms_move *move)
 #else
 /* The largest move in one call: a normalized huge pointer has an offset
  * of at most 15, so 32 KiB always fits in its segment. */
-#define CHUNK       0x8000u
+#define CHUNK 0x8000u
 #endif
 
 /* Moves n bytes (n even) between program memory at p and the block. to
