@@ -140,6 +140,8 @@ int   munlock(const void *addr, size_t len);
 int   mlockall(int flags);
 int   munlockall(void);
 int   posix_madvise(void *addr, size_t len, int advice);
+int   shm_open(const char *name, int oflag, __mode_t mode);
+int   shm_unlink(const char *name);
 #if __GNU_VISIBLE
 int madvise(void *addr, size_t len, int advice);
 #endif

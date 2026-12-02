@@ -152,18 +152,6 @@ access(const char *path, int mode)
     return (int)__solaris_call(__SOLARIS_SYS_access, path, mode, 0);
 }
 
-pid_t
-getpid(void)
-{
-    return (pid_t)__solaris_call(__SOLARIS_SYS_getpid, 0, 0, 0);
-}
-
-int
-kill(pid_t pid, int sig)
-{
-    return (int)__solaris_call(__SOLARIS_SYS_kill, pid, sig, 0);
-}
-
 int
 gettimeofday(struct timeval * restrict tv, void * restrict tz)
 {

@@ -344,6 +344,31 @@ int sigwaitinfo(const sigset_t *, siginfo_t *) __picolibc_export;
 int str2sig(const char * __restrict, int * __restrict) __picolibc_export;
 #endif
 
+#if defined(__PICOLIBC_UNIX_LAYER) && (__XSI_VISIBLE >= 4 || __BSD_VISIBLE)
+/* The old System V and BSD signal calls (libos/unix only). */
+#define SIG_HOLD ((_sig_func_ptr)2) /* sigset: block the signal */
+
+struct sigstack {
+    void *ss_sp;      /* the stack */
+    int   ss_onstack; /* nonzero when the stack is in use */
+};
+
+_sig_func_ptr bsd_signal(int, _sig_func_ptr) __picolibc_export;
+int           sighold(int) __picolibc_export;
+int           sigignore(int) __picolibc_export;
+int           siginterrupt(int, int) __picolibc_export;
+int           sigpause(int) __picolibc_export;
+int           sigrelse(int) __picolibc_export;
+_sig_func_ptr sigset(int, _sig_func_ptr) __picolibc_export;
+int           sigstack(struct sigstack *, struct sigstack *) __picolibc_export;
+#endif
+
+#if defined(_POSIX_THREADS) && __POSIX_VISIBLE >= 199506
+struct __pthread;
+int pthread_kill(struct __pthread *, int) __picolibc_export;
+int pthread_sigmask(int, const sigset_t * __restrict, sigset_t * __restrict) __picolibc_export;
+#endif
+
 #if __GNU_VISIBLE
 
 int sigandset(sigset_t *dest, const sigset_t *left, const sigset_t *right) __nonnull((1, 2, 3))

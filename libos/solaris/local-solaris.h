@@ -90,6 +90,15 @@
 /* Nonzero on SunOS 5.11 (Solaris 11, illumos) and later. */
 int  __solaris_use_at(void);
 
+/* The minor number of the SunOS release: 5 for SunOS 5.5 (Solaris 2.5),
+ * 10 for Solaris 10, 11 for Solaris 11 and illumos. */
+int  __solaris_minor(void);
+
+/* Make system call n with up to six arguments; *rv2 (if rv2 is not NULL)
+ * gets the second result (o1 or edx). On failure, sets errno and returns
+ * -1. */
+long __solaris_syscall6(long n, long a, long b, long c, long d, long e, long f, long *rv2);
+
 /* Make system call n with up to four arguments. On failure, sets errno
  * and returns -1. */
 long __solaris_syscall(long n, long a, long b, long c, long d);

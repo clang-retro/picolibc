@@ -69,8 +69,9 @@ clang --target=sparc-sun-solaris -mcpu=v8 --sysroot=<sysroot> -static hello.c
   `lseek`, `close`, `stat`, `lstat`, `fstat`, `isatty`, `unlink`,
   `rename`, `mkdir`, `rmdir`, `chdir`, `access`.
 - `sbrk` grows the heap from the end of the bss with `brk`.
-- `getpid`, `kill`, `gettimeofday`, `_exit`. Signals are those of the
-  fallback library: `raise` works.
+- `gettimeofday`, `_exit`.
+- All other UNIX calls (processes, signals, directories, terminals,
+  `mmap`, System V IPC, threads) are in [`../unix`](../unix/README.md).
 - `qp.c` (SPARC only) has the SPARC ABI's quad precision routines (`_Q_add`, `_Q_cmp`,
   `_Q_qtod` and the others), which the compiler calls for `long double`
   and which Solaris has in its libc. They call compiler-rt's soft-float

@@ -50,8 +50,12 @@ clang --target=mips64-sgi-irix6.5 -mabi=n32 --sysroot=<sysroot> -static hello.c
   2 for o32 and 3, `stat64`, for n32 and 64), `isatty`, `unlink`,
   `rename`, `mkdir`, `rmdir`, `chdir`, `access`.
 - `sbrk` grows the heap from the end of the bss with `brk`.
-- `getpid`, `kill`, `gettimeofday`, `_exit`. Signals are those of the
-  fallback library: `raise` works.
+- `gettimeofday`, `_exit`.
+- All other UNIX calls (processes, signals, directories, terminals,
+  `mmap`, System V IPC, threads) are in [`../unix`](../unix/README.md).
+- `sigtramp.S` is the signal trampoline that `sigaction` gives the
+  kernel. It sets `gp` and goes to `__svr4_sigtramp`, which calls the
+  handler.
 - Static constructors and destructors (`.preinit_array`, `.init_array`,
   `.fini_array`).
 

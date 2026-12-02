@@ -70,6 +70,7 @@ typedef struct {
     int           fd;
     size_t        offset;
     size_t        count;
+    long          base; /* Seek position of buf, for telldir */
     struct dirent dirent;
     union {
         char       buf[512];

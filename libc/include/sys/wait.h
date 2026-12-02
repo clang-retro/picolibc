@@ -41,6 +41,28 @@ pid_t wait(int *);
 pid_t waitpid(pid_t, int *, int);
 pid_t wait3(int *, int, struct rusage *);
 
+#if __XSI_VISIBLE || __POSIX_VISIBLE >= 200809
+#include <signal.h>
+
+/* The kinds of id that waitid takes. */
+typedef enum {
+    P_ALL,
+    P_PID,
+    P_PGID
+} idtype_t;
+
+#ifndef WEXITED
+#define WEXITED  0x10 /* wait for processes that exited */
+#define WSTOPPED WUNTRACED /* wait for processes that stopped */
+#define WNOWAIT  0x20 /* keep the process in a waitable state */
+#endif
+#ifndef WCONTINUED
+#define WCONTINUED 4
+#endif
+
+int waitid(idtype_t, id_t, siginfo_t *, int);
+#endif
+
 _END_STD_C
 
 #endif

@@ -26,6 +26,13 @@ _BEGIN_STD_C
 char *basename(char *) __asm__(__ASMNAME("basename"));
 char *dirname(char *);
 
+#if __XSI_VISIBLE && __XSI_VISIBLE < 700
+/* The old System V regular expressions. */
+extern char *__loc1;
+char       *regcmp(const char *, ...);
+char       *regex(const char *, const char *, ...);
+#endif
+
 _END_STD_C
 
 #endif /* _LIBGEN_H_ */

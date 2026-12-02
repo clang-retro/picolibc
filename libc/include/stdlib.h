@@ -182,12 +182,17 @@ char           *getenv(const char *__string) __picolibc_export;
 extern __picolibc_export char **__argv;
 char                           *secure_getenv(const char *__string) __picolibc_export;
 #endif
-#if __POSIX_VISIBLE >= 200809
+#if __POSIX_VISIBLE >= 200809 || __XSI_VISIBLE >= 4
 extern __picolibc_export char *suboptarg; /* getsubopt(3) external variable */
 int                            getsubopt(char **, char                            *const *, char **) __picolibc_export;
 #endif
 #if __XSI_VISIBLE >= 500
-int grantpt(int fd) __picolibc_export;
+int   grantpt(int fd) __picolibc_export;
+char *ptsname(int fd) __picolibc_export;
+int   unlockpt(int fd) __picolibc_export;
+#if __XSI_VISIBLE < 600
+int ttyslot(void) __picolibc_export;
+#endif
 #endif
 #if __SVID_VISIBLE || __XSI_VISIBLE >= 4 || __BSD_VISIBLE
 char *initstate(unsigned, char *, size_t) __picolibc_export;

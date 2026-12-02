@@ -35,6 +35,7 @@
 
 #include "local-irix.h"
 
+/* Make IRIX system call n with three arguments. Set errno on failure. */
 long
 __irix_syscall(long n, long a, long b, long c)
 {
@@ -104,4 +105,53 @@ __irix_error(long e)
     }
     errno = r;
     return -1;
+}
+
+/*
+ * Make system call n with up to six arguments. On success, return the
+ * first result (v0) and, if rv2 is not NULL, put the second result (v1)
+ * in *rv2. On failure, set errno and return -1.
+ *
+ * o32 takes the fifth and sixth arguments from the stack, at sp + 16 and
+ * sp + 20, as for a function. n32 and 64 take them in a4 and a5 (t0 and
+ * t1). n32 has 64-bit registers: the arguments are long long values.
+ */
+__irix_reg_t
+__irix_syscall6(long n, __irix_reg_t a, __irix_reg_t b, __irix_reg_t c, __irix_reg_t d,
+                __irix_reg_t e, __irix_reg_t f, __irix_reg_t *rv2)
+{
+    register __irix_reg_t v0 __asm__("$2") = n;
+    register __irix_reg_t v1 __asm__("$3");
+    register __irix_reg_t a0 __asm__("$4") = a;
+    register __irix_reg_t a1 __asm__("$5") = b;
+    register __irix_reg_t a2 __asm__("$6") = c;
+    register __irix_reg_t a3 __asm__("$7") = d;
+#if _MIPS_SIM == _ABIO32
+    __asm__ volatile(".set push\n\t"
+                     ".set noreorder\n\t"
+                     "addiu $sp, $sp, -32\n\t"
+                     "sw %6, 16($sp)\n\t"
+                     "sw %7, 20($sp)\n\t"
+                     "syscall\n\t"
+                     "addiu $sp, $sp, 32\n\t"
+                     ".set pop"
+                     : "+r"(v0), "=r"(v1), "+r"(a3), "+r"(a0), "+r"(a1), "+r"(a2)
+                     : "r"(e), "r"(f)
+                     : "$1", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15", "$24", "$25",
+                       "hi", "lo", "memory");
+#else
+    register __irix_reg_t a4 __asm__("$8") = e;
+    register __irix_reg_t a5 __asm__("$9") = f;
+    __asm__ volatile("syscall"
+                     : "+r"(v0), "=r"(v1), "+r"(a3), "+r"(a0), "+r"(a1), "+r"(a2), "+r"(a4),
+                       "+r"(a5)
+                     :
+                     : "$1", "$10", "$11", "$12", "$13", "$14", "$15", "$24", "$25", "hi", "lo",
+                       "memory");
+#endif
+    if (a3)
+        return __irix_error((long)v0);
+    if (rv2)
+        *rv2 = v1;
+    return v0;
 }

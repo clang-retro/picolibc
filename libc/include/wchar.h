@@ -225,6 +225,9 @@ size_t   wcsrtombs(char   *__restrict, const wchar_t   **__restrict, size_t, mbs
     __picolibc_export;
 size_t   wcsspn(const wchar_t *, const wchar_t *) __picolibc_export;
 wchar_t *wcsstr(const wchar_t * __restrict h, const wchar_t * __restrict n) __picolibc_export;
+#if __XSI_VISIBLE && __XSI_VISIBLE < 700
+wchar_t *wcswcs(const wchar_t *, const wchar_t *) __picolibc_export;
+#endif
 double   wcstod(const wchar_t   *__restrict, wchar_t   **__restrict) __picolibc_export;
 #if __GNU_VISIBLE
 double wcstod_l(const wchar_t *, wchar_t **, locale_t) __picolibc_export;

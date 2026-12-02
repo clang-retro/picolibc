@@ -321,7 +321,8 @@ int vsscanf(const char *__buf, const char *__fmt, __gnuc_va_list ap)
     __FORMAT_ATTRIBUTE__(scanf, 2, 0) __picolibc_export;
 
 char *fgets(char *__str, int __size, FILE *__stream) __nonnull((3)) __picolibc_export;
-#if defined(_PICOLIBC_USE_DEPRECATED_GETS) || (defined(__I86__) && __MISC_VISIBLE)
+#if defined(_PICOLIBC_USE_DEPRECATED_GETS) || (defined(__I86__) && __MISC_VISIBLE) \
+    || (defined(__PICOLIBC_UNIX_LAYER) && __XSI_VISIBLE && __XSI_VISIBLE < 700)
 /* DOS compilers have gets. It does not know the size of str: use
    fgets. */
 char *gets(char *str) __picolibc_export;
@@ -529,6 +530,21 @@ ssize_t getdelim(char ** __restrict lineptr, size_t * __restrict n, int delim,
                  FILE * __restrict stream) __nonnull((4)) __picolibc_export;
 FILE   *popen(const char *command, const char *type) __picolibc_export;
 int     pclose(FILE *stream) __picolibc_export;
+#endif
+
+#if __XSI_VISIBLE
+/* The XSI calls of the UNIX layers. */
+#define L_ctermid 9 /* "/dev/tty" */
+#define L_cuserid 9
+char *ctermid(char *__s) __picolibc_export;
+#if __XSI_VISIBLE < 600
+char *cuserid(char *__s) __picolibc_export;
+#endif
+char *tempnam(const char *__dir, const char *__pfx) __picolibc_export;
+#if __XSI_VISIBLE < 600 || __BSD_VISIBLE
+int getw(FILE *__f) __picolibc_export;
+int putw(int __w, FILE *__f) __picolibc_export;
+#endif
 #endif
 
 #if __BSD_VISIBLE

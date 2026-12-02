@@ -1776,6 +1776,11 @@ if get_option('os-msdos') and host_cpu_family == 'x86'
   inc_dirs = ['libos/msdos/dpmi/include'] + inc_dirs + ['libc/machine/i8086']
 endif
 
+# The headers of libos/unix: threads, ucontext and others.
+if get_option('os-irix') or get_option('os-solaris')
+  inc_dirs += ['libos/unix/include']
+endif
+
 inc = include_directories(inc_dirs)
 
 inc_args = []

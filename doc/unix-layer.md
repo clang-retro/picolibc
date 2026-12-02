@@ -1,0 +1,107 @@
+# The UNIX layer (libos/unix)
+
+The UNIX layer adds the UNIX 98 system interfaces to the picolibc
+sysroots for classic UNIX systems. At this time, the IRIX and Solaris
+layers use it.
+
+## Files
+
+The layer has three groups of files.
+
+| Files | Contents |
+|---|---|
+| `svr4.h`, `svr4-*.c` | The System V Release 4 system calls. IRIX and Solaris use the same SVR4 kernel interface. |
+| `unix-*.c` | Generic code. This code uses only POSIX calls and the hooks below. |
+| `include/` | Headers that the C library does not have: `pthread.h`, `semaphore.h`, `ucontext.h`, `aio.h`, `mqueue.h`, `ftw.h`, `syslog.h`, `sys/ipc.h` and other headers. |
+
+The generic files have the prefix `unix-`. This prevents a name
+conflict with the files of the C library in the same static library.
+
+### The SVR4 files
+
+| File | Contents |
+|---|---|
+| `svr4.h` | The system call numbers. IRIX adds 1000 to the SVR4 numbers. The macro `SVR4(irix, sol)` selects the number. |
+| `svr4-sig.c` | `sigaction`, `sigprocmask` and the other signal calls. The translation of signal numbers, signal sets and `siginfo_t`. |
+| `svr4-proc.c` | `fork`, `execve`, `waitpid`, `waitid`, `pipe`, `dup`, user and group IDs, `uname`, `times`, resource limits. |
+| `svr4-file.c` | `fcntl`, `poll`, `readv`, `writev`, `pread`, `pwrite`, `truncate`, `statvfs`, `mknod`, the directory read hooks. |
+| `svr4-tty.c` | `termios.h` and the terminal control calls. |
+| `svr4-mem.c` | `mmap`, `munmap`, `mprotect`, `msync`, `mlock`. The thread stack hooks. |
+| `svr4-time.c` | `alarm`, `getitimer`, `setitimer`, the sleep hook. |
+| `svr4-ipc.c` | System V message queues, semaphores and shared memory. |
+| `svr4-stream.c` | `getmsg`, `putmsg`, `getpmsg`, `putpmsg`, `isastream`. |
+
+The kernel structures (for example `struct termios`, `struct flock`
+and `struct msqid_ds`) are different from the structures of
+picolibc. The SVR4 files change each structure between the two
+layouts.
+
+On Solaris 11 and illumos, some old calls (for example `open` and
+`chmod`) are not available. `svr4_at()` gives 1 on these systems. Then
+the code uses the `*at` calls.
+
+### The generic files
+
+| File | Contents |
+|---|---|
+| `unix-pthread.c` | User-mode threads, mutexes, condition variables, read-write locks, keys, cancellation, `pthread_atfork`, `sched.h`. |
+| `unix-sem.c` | `semaphore.h`. Named semaphores use files. `__unix_ipc_path` makes the file names for named semaphores, `shm_open` and `mqueue.h`. |
+| `unix-ucontext.c`, `unix-context.S`, `context.h` | `getcontext`, `setcontext`, `makecontext`, `swapcontext`. The thread switch uses these. |
+| `unix-signal.c` | `signal`, `raise`, `killpg`, the System V signal calls, `sigwait` and the related calls. |
+| `unix-time.c` | `clock_gettime`, `nanosleep`, `usleep`, `ualarm`, `ftime`, `timer_create` and the related calls. |
+| `unix-dirent.c` | `opendir`, `readdir`, `seekdir`, `telldir` and the related calls. |
+| `unix-getcwd.c` | `getcwd` and `getwd`. |
+| `unix-termios.c` | The `cfget*speed` and `cfset*speed` calls. |
+| `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`, `aio.h`. |
+| `unix-misc.c` | `fork` with the `pthread_atfork` handlers, `select`, `lockf`, `realpath`, `ttyname` and other calls. |
+| `unix-ftw.c`, `unix-glob.c`, `unix-wordexp.c` | `ftw`, `nftw`, `glob`, `wordexp`. |
+| `unix-regex.c` | `regexp.h`, `re_comp.h`, `regcmp` and `regex`. |
+| `unix-syslog.c` | `syslog.h`. |
+| `unix-crypt.c` | `crypt`, `setkey`, `encrypt` (DES). |
+| `unix-nls.c` | `nl_types.h`, `fmtmsg`, `utmpx.h`. |
+
+## Hooks
+
+Each OS layer supplies these functions to the generic code:
+
+| Hook | Use |
+|---|---|
+| `__unix_fork` | Make a child process. |
+| `__unix_nanosleep` | Stop the process for a time. |
+| `__unix_stack_alloc`, `__unix_stack_free` | Get and release the stack of a thread. |
+| `__unix_getdents` | Read directory records from a file descriptor. |
+| `__unix_dirent` | Change one directory record into a `struct dirent`. Return the length of the record. |
+| `__unix_getcwd` | Optional (weak). Get the current directory from the kernel. If it is not available, `getcwd` reads the parent directories. |
+
+## Threads
+
+The threads are in user mode. All threads use one kernel thread. A
+thread switch occurs only when a thread waits (for example in
+`pthread_mutex_lock`, `pthread_cond_wait`, `sem_wait`, `nanosleep` or
+`sched_yield`). A thread that waits in a system call (for example
+`read`) stops all threads.
+
+Each thread has its own stack from `__unix_stack_alloc`. On IRIX and
+Solaris, the stack comes from `mmap`. If `mmap` fails, the stack comes
+from `malloc`.
+
+## Limits
+
+- `mqueue.h` uses files in `/tmp`. Named semaphores and `shm_open`
+  also use files in `/tmp`.
+- The `aio.h` calls do the operation immediately.
+- `timer_create` gives one timer. It uses `ITIMER_REAL`.
+- `dlopen` always fails, because the programs are static.
+- `syslog` writes to `/dev/console`. With `LOG_PERROR`, it also writes
+  to the standard error.
+- The `utmpx` database is empty. `catgets` always gives the default
+  message.
+- `fattach` and `fdetach` return `ENOSYS`.
+- On IRIX, `mlock`, `mlockall` and the related calls return `ENOSYS`.
+- `getpriority` and `setpriority` operate on the current process only.
+
+## Tests
+
+The unix-sdk repository has the test program `examples/posixtest.c`.
+The IRIX and Solaris test scripts of unix-sdk run it in qemu-irix,
+qemu-solaris and qemu-solarisx86.
