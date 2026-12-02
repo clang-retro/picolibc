@@ -218,10 +218,10 @@ static const char blank_fcb[16] = { 0, ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', '
 
 /* The places in the transfer buffer: the FCB, the parameter block, the
  * command tail (128 bytes) and the path. */
-#define TB_FCB   0
-#define TB_PB    16
-#define TB_TAIL  48
-#define TB_PATH  176
+#define TB_FCB  0
+#define TB_PB   16
+#define TB_TAIL 48
+#define TB_PATH 176
 
 /* Run program PATH with the command tail TAIL and the environment ENVP,
  * through DPMI (see the top of this file). MODE is P_WAIT or
@@ -264,9 +264,9 @@ dpmi_exec(int mode, const char *path, const char *tail, char * const envp[])
     fflush(stdout);
     fflush(stderr);
 
-    char     *tb = __dpmi_tb;
-    uint16_t  tbseg = __dpmi_tb_seg;
-    uint16_t  pb[7] = { (uint16_t)seg, TB_TAIL, tbseg, TB_FCB, tbseg, TB_FCB, tbseg };
+    char    *tb = __dpmi_tb;
+    uint16_t tbseg = __dpmi_tb_seg;
+    uint16_t pb[7] = { (uint16_t)seg, TB_TAIL, tbseg, TB_FCB, tbseg, TB_FCB, tbseg };
     memcpy(tb + TB_FCB, blank_fcb, sizeof(blank_fcb));
     memcpy(tb + TB_PB, pb, sizeof(pb));
     memcpy(tb + TB_TAIL, tail, 128);
