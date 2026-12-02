@@ -104,17 +104,17 @@ __svr4_oflags_from_kernel(long k)
 }
 
 /* The SVR4 fcntl commands. */
-#define K_F_DUPFD   0
-#define K_F_GETFD   1
-#define K_F_SETFD   2
-#define K_F_GETFL   3
-#define K_F_SETFL   4
-#define K_F_SETLK   6
-#define K_F_SETLKW  7
-#define K_F_FREESP  11
-#define K_F_GETLK   14
-#define K_F_GETOWN  23
-#define K_F_SETOWN  24
+#define K_F_DUPFD  0
+#define K_F_GETFD  1
+#define K_F_SETFD  2
+#define K_F_GETFL  3
+#define K_F_SETFL  4
+#define K_F_SETLK  6
+#define K_F_SETLKW 7
+#define K_F_FREESP 11
+#define K_F_GETLK  14
+#define K_F_GETOWN 23
+#define K_F_SETOWN 24
 
 /* The kernel struct flock. On IRIX, off_t is 64 bits in n32. */
 #if SVR4_IRIX && _MIPS_SIM == _ABIN32
@@ -457,8 +457,8 @@ ioctl(int fd, unsigned long req, void *arg)
 static short
 poll_to_kernel(short e)
 {
-    short k = e & (POLLIN | POLLPRI | POLLOUT | POLLERR | POLLHUP | POLLNVAL | POLLRDNORM
-                   | POLLRDBAND);
+    short k
+        = e & (POLLIN | POLLPRI | POLLOUT | POLLERR | POLLHUP | POLLNVAL | POLLRDNORM | POLLRDBAND);
     if (e & POLLWRNORM)
         k |= POLLOUT;
     if (e & POLLWRBAND)
@@ -470,8 +470,8 @@ poll_to_kernel(short e)
 static short
 poll_from_kernel(short k, short want)
 {
-    short e = k & (POLLIN | POLLPRI | POLLOUT | POLLERR | POLLHUP | POLLNVAL | POLLRDNORM
-                   | POLLRDBAND);
+    short e
+        = k & (POLLIN | POLLPRI | POLLOUT | POLLERR | POLLHUP | POLLNVAL | POLLRDNORM | POLLRDBAND);
     if ((k & POLLOUT) && (want & POLLWRNORM))
         e |= POLLWRNORM;
     if ((k & POLLOUT) && !(want & POLLOUT))

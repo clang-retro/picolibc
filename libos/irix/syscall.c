@@ -142,12 +142,11 @@ __irix_syscall6(long n, __irix_reg_t a, __irix_reg_t b, __irix_reg_t c, __irix_r
 #else
     register __irix_reg_t a4 __asm__("$8") = e;
     register __irix_reg_t a5 __asm__("$9") = f;
-    __asm__ volatile("syscall"
-                     : "+r"(v0), "=r"(v1), "+r"(a3), "+r"(a0), "+r"(a1), "+r"(a2), "+r"(a4),
-                       "+r"(a5)
-                     :
-                     : "$1", "$10", "$11", "$12", "$13", "$14", "$15", "$24", "$25", "hi", "lo",
-                       "memory");
+    __asm__ volatile(
+        "syscall"
+        : "+r"(v0), "=r"(v1), "+r"(a3), "+r"(a0), "+r"(a1), "+r"(a2), "+r"(a4), "+r"(a5)
+        :
+        : "$1", "$10", "$11", "$12", "$13", "$14", "$15", "$24", "$25", "hi", "lo", "memory");
 #endif
     if (a3)
         return __irix_error((long)v0);

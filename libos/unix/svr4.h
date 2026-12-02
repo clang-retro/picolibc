@@ -51,14 +51,14 @@
 #if defined(__sgi)
 #include "../irix/local-irix.h"
 typedef __irix_reg_t svr4_reg_t;
-#define svr4_syscall6 __irix_syscall6
-#define SVR4_IRIX     1
+#define svr4_syscall6   __irix_syscall6
+#define SVR4_IRIX       1
 #define SVR4(irix, sol) (irix)
 #elif defined(__sun)
 #include "../solaris/local-solaris.h"
 typedef long svr4_reg_t;
-#define svr4_syscall6 __solaris_syscall6
-#define SVR4_SOLARIS 1
+#define svr4_syscall6   __solaris_syscall6
+#define SVR4_SOLARIS    1
 #define SVR4(irix, sol) (sol)
 #else
 #error "svr4.h is for IRIX and Solaris"
@@ -67,15 +67,13 @@ typedef long svr4_reg_t;
 #define R(x) ((svr4_reg_t)(intptr_t)(x))
 
 /* System calls with up to six arguments and one result. */
-#define svr4_call0(n)             svr4_syscall6(n, 0, 0, 0, 0, 0, 0, NULL)
-#define svr4_call1(n, a)          svr4_syscall6(n, R(a), 0, 0, 0, 0, 0, NULL)
-#define svr4_call2(n, a, b)       svr4_syscall6(n, R(a), R(b), 0, 0, 0, 0, NULL)
-#define svr4_call3(n, a, b, c)    svr4_syscall6(n, R(a), R(b), R(c), 0, 0, 0, NULL)
-#define svr4_call4(n, a, b, c, d) svr4_syscall6(n, R(a), R(b), R(c), R(d), 0, 0, NULL)
-#define svr4_call5(n, a, b, c, d, e)                                         \
-    svr4_syscall6(n, R(a), R(b), R(c), R(d), R(e), 0, NULL)
-#define svr4_call6(n, a, b, c, d, e, f)                                      \
-    svr4_syscall6(n, R(a), R(b), R(c), R(d), R(e), R(f), NULL)
+#define svr4_call0(n)                   svr4_syscall6(n, 0, 0, 0, 0, 0, 0, NULL)
+#define svr4_call1(n, a)                svr4_syscall6(n, R(a), 0, 0, 0, 0, 0, NULL)
+#define svr4_call2(n, a, b)             svr4_syscall6(n, R(a), R(b), 0, 0, 0, 0, NULL)
+#define svr4_call3(n, a, b, c)          svr4_syscall6(n, R(a), R(b), R(c), 0, 0, 0, NULL)
+#define svr4_call4(n, a, b, c, d)       svr4_syscall6(n, R(a), R(b), R(c), R(d), 0, 0, NULL)
+#define svr4_call5(n, a, b, c, d, e)    svr4_syscall6(n, R(a), R(b), R(c), R(d), R(e), 0, NULL)
+#define svr4_call6(n, a, b, c, d, e, f) svr4_syscall6(n, R(a), R(b), R(c), R(d), R(e), R(f), NULL)
 
 /* Solaris 11 (and illumos) do not have some old calls. */
 #if SVR4_SOLARIS
@@ -163,38 +161,38 @@ typedef long svr4_reg_t;
 #define SYS_sigqueue    SVR4(1180, 190)
 
 /* Solaris only. */
-#define SYS_sol_memcntl   131
-#define SYS_sol_uname     135
-#define SYS_sol_setegid   136
-#define SYS_sol_sysconfig 137
-#define SYS_sol_sysinfo   139
-#define SYS_sol_seteuid   141
-#define SYS_sol_forksys   142
-#define SYS_sol_setgroups 91
-#define SYS_sol_getgroups 92
-#define SYS_sol_pread     173
-#define SYS_sol_pwrite    174
-#define SYS_sol_rusagesys 181
-#define SYS_sol_pollsys   183
-#define SYS_sol_getcwd    229
-#define SYS_sol_umount2   255
+#define SYS_sol_memcntl       131
+#define SYS_sol_uname         135
+#define SYS_sol_setegid       136
+#define SYS_sol_sysconfig     137
+#define SYS_sol_sysinfo       139
+#define SYS_sol_seteuid       141
+#define SYS_sol_forksys       142
+#define SYS_sol_setgroups     91
+#define SYS_sol_getgroups     92
+#define SYS_sol_pread         173
+#define SYS_sol_pwrite        174
+#define SYS_sol_rusagesys     181
+#define SYS_sol_pollsys       183
+#define SYS_sol_getcwd        229
+#define SYS_sol_umount2       255
 #define SYS_sol_clock_gettime 191
 #define SYS_sol_clock_settime 192
 #define SYS_sol_clock_getres  193
 
 /* IRIX only. */
-#define SYS_irix_syssgi     1040
-#define SYS_irix_utssys     1057
-#define SYS_irix_truncate   1183 /* truncate64 */
-#define SYS_irix_ftruncate  1184 /* ftruncate64 */
-#define SYS_irix_msync      1137
-#define SYS_irix_getpgid    1143
-#define SYS_irix_setpgid    1144
-#define SYS_irix_fsync      1146
-#define SYS_irix_sysinfo    1156
-#define SYS_irix_pread      1187 /* pread64 */
-#define SYS_irix_pwrite     1188 /* pwrite64 */
-#define SYS_irix_fdatasync  1189
+#define SYS_irix_syssgi      1040
+#define SYS_irix_utssys      1057
+#define SYS_irix_truncate    1183 /* truncate64 */
+#define SYS_irix_ftruncate   1184 /* ftruncate64 */
+#define SYS_irix_msync       1137
+#define SYS_irix_getpgid     1143
+#define SYS_irix_setpgid     1144
+#define SYS_irix_fsync       1146
+#define SYS_irix_sysinfo     1156
+#define SYS_irix_pread       1187 /* pread64 */
+#define SYS_irix_pwrite      1188 /* pwrite64 */
+#define SYS_irix_fdatasync   1189
 #define SYS_irix_sched_yield 1218
 
 /* syssgi commands (IRIX). */
@@ -205,12 +203,12 @@ typedef long svr4_reg_t;
 #define SGI_GETSID    65
 
 /* sysinfo commands. */
-#define SI_SYSNAME   1
-#define SI_HOSTNAME  2
-#define SI_RELEASE   3
-#define SI_VERSION   4
-#define SI_MACHINE   5
-#define SI_HW_SERIAL 7
+#define SI_SYSNAME      1
+#define SI_HOSTNAME     2
+#define SI_RELEASE      3
+#define SI_VERSION      4
+#define SI_MACHINE      5
+#define SI_HW_SERIAL    7
 #define SI_SET_HOSTNAME 258
 
 /* The SVR4 kernel sigset_t: 128 signals in four words. */
@@ -265,19 +263,19 @@ struct svr4_siginfo {
 void __svr4_siginfo_from_kernel(siginfo_t *si, const struct svr4_siginfo *k);
 
 /* A wait status (the classic encoding) from a SIGCHLD siginfo. */
-int __svr4_wait_status(const struct svr4_siginfo *k);
+int  __svr4_wait_status(const struct svr4_siginfo *k);
 
 /* The idtype_t values of waitid and the wait options. */
-#define SVR4_P_PID  0
-#define SVR4_P_PGID 2
-#define SVR4_P_ALL  7
+#define SVR4_P_PID         0
+#define SVR4_P_PGID        2
+#define SVR4_P_ALL         7
 
-#define SVR4_WEXITED    0x01
-#define SVR4_WTRAPPED   0x02
-#define SVR4_WSTOPPED   0x04
-#define SVR4_WCONTINUED 0x08
-#define SVR4_WNOHANG    0x40
-#define SVR4_WNOWAIT    0x80
+#define SVR4_WEXITED       0x01
+#define SVR4_WTRAPPED      0x02
+#define SVR4_WSTOPPED      0x04
+#define SVR4_WCONTINUED    0x08
+#define SVR4_WNOHANG       0x40
+#define SVR4_WNOWAIT       0x80
 
 #define SVR4_CLD_EXITED    1
 #define SVR4_CLD_KILLED    2

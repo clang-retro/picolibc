@@ -51,12 +51,12 @@ extern char *loc1; /* the start of the match of step */
 extern char *loc2; /* the end of the match */
 extern char *locs; /* advance stops at this address */
 
-int step(const char *, const char *);
-int advance(const char *, const char *);
+int          step(const char *, const char *);
+int          advance(const char *, const char *);
 
 /* Store the expression text in expbuf, and compile it. Returns 0 on
  * success, or an error number for ERROR(). */
-int __regexp_compile(char *expbuf, const char *endbuf);
+int          __regexp_compile(char *expbuf, const char *endbuf);
 
 #if defined(INIT) && defined(GETC) && defined(RETURN) && defined(ERROR)
 /* Read the expression up to the character eof, and compile it into
@@ -64,9 +64,8 @@ int __regexp_compile(char *expbuf, const char *endbuf);
 static __attribute__((__unused__)) char *
 compile(char *instring, char *expbuf, const char *endbuf, int eof)
 {
-    INIT
-    char *p = expbuf;
-    int   c, e;
+    INIT char *p = expbuf;
+    int        c, e;
 
     (void)instring;
     while ((c = GETC()) != eof && c != '\0' && c != '\n') {

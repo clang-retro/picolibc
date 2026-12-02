@@ -77,10 +77,10 @@ fork(void)
 int
 execle(const char *path, const char *arg0, ...)
 {
-    va_list      ap;
-    size_t       n = 1, i;
+    va_list       ap;
+    size_t        n = 1, i;
     char * const *envp;
-    const char **argv;
+    const char  **argv;
 
     va_start(ap, arg0);
     while (va_arg(ap, const char *))
@@ -220,8 +220,7 @@ int
 getdtablesize(void)
 {
     struct rlimit rl;
-    if (getrlimit(RLIMIT_NOFILE, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY
-        && rl.rlim_cur < INT_MAX)
+    if (getrlimit(RLIMIT_NOFILE, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur < INT_MAX)
         return (int)rl.rlim_cur;
     return OPEN_MAX;
 }
@@ -486,8 +485,7 @@ tempnam(const char *dir, const char *pfx)
         struct stat st;
         int         tries;
 
-        if (!dirs[i] || stat(dirs[i], &st) < 0 || !S_ISDIR(st.st_mode)
-            || access(dirs[i], W_OK) < 0)
+        if (!dirs[i] || stat(dirs[i], &st) < 0 || !S_ISDIR(st.st_mode) || access(dirs[i], W_OK) < 0)
             continue;
         len = strlen(dirs[i]) + 1 + 5 + 24;
         name = malloc(len);
@@ -598,8 +596,8 @@ confstr(int name, char *buf, size_t len)
 
 extern __THREAD_LOCAL uint64_t _rand_next;
 
-static char    *cur_state;
-static uint64_t default_state[1];
+static char                   *cur_state;
+static uint64_t                default_state[1];
 
 /* Save the state of random() in the current state buffer. */
 static char *

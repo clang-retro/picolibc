@@ -100,10 +100,10 @@ setlogmask(int mask)
 void
 syslog(int pri, const char *fmt, ...)
 {
-    char    msg[1024], fmt2[512];
-    size_t  n = 0;
-    int     e = errno;
-    va_list ap;
+    char        msg[1024], fmt2[512];
+    size_t      n = 0;
+    int         e = errno;
+    va_list     ap;
     const char *f;
     char       *o;
 

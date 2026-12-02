@@ -44,8 +44,8 @@ _BEGIN_STD_C
 
 typedef unsigned long shmatt_t;
 
-#define SHM_RDONLY 010000 /* attach for reading only */
-#define SHM_RND    020000 /* round the address down to SHMLBA */
+#define SHM_RDONLY 010000  /* attach for reading only */
+#define SHM_RND    020000  /* round the address down to SHMLBA */
 #define SHMLBA     0x40000 /* the alignment of SHM_RND */
 
 /* The state of a shared memory segment. */

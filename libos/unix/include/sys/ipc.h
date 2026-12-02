@@ -57,15 +57,15 @@ struct ipc_perm {
     key_t          key;  /* key */
 };
 
-#define IPC_CREAT  0001000 /* make the entry if the key does not exist */
-#define IPC_EXCL   0002000 /* fail if the key exists */
-#define IPC_NOWAIT 0004000 /* do not wait */
+#define IPC_CREAT   0001000 /* make the entry if the key does not exist */
+#define IPC_EXCL    0002000 /* fail if the key exists */
+#define IPC_NOWAIT  0004000 /* do not wait */
 
 #define IPC_PRIVATE ((key_t)0) /* a private key */
 
-#define IPC_RMID 10 /* remove the identifier */
-#define IPC_SET  11 /* set the options */
-#define IPC_STAT 12 /* get the options */
+#define IPC_RMID    10 /* remove the identifier */
+#define IPC_SET     11 /* set the options */
+#define IPC_STAT    12 /* get the options */
 
 key_t ftok(const char *, int);
 

@@ -57,8 +57,8 @@ putmsg(int fd, const struct strbuf *ctl, const struct strbuf *data, int flags)
 
 /* Get the next message from a stream, with its priority band. */
 int
-getpmsg(int fd, struct strbuf * restrict ctl, struct strbuf * restrict data,
-        int * restrict band, int * restrict flags)
+getpmsg(int fd, struct strbuf * restrict ctl, struct strbuf * restrict data, int * restrict band,
+        int * restrict flags)
 {
     return (int)svr4_call5(SYS_getpmsg, fd, ctl, data, band, flags);
 }

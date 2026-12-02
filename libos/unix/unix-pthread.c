@@ -71,12 +71,12 @@ enum pt_state {
 };
 
 struct __pthread {
-    ucontext_t                uc;        /* registers, when not running */
-    struct __pthread         *all_next;  /* the list of all threads */
-    struct __pthread         *q_next;    /* the run queue or a wait queue */
-    struct __pthread        **waitq;     /* the wait queue it is on, or NULL */
+    ucontext_t                uc;       /* registers, when not running */
+    struct __pthread         *all_next; /* the list of all threads */
+    struct __pthread         *q_next;   /* the run queue or a wait queue */
+    struct __pthread        **waitq;    /* the wait queue it is on, or NULL */
     enum pt_state             state;
-    void                   *(*start)(void *);
+    void                     *(*start)(void *);
     void                     *arg;
     void                     *retval;
     struct __pthread         *joiner;
@@ -85,7 +85,7 @@ struct __pthread {
     void                     *stack;     /* stack from __unix_stack_alloc, or NULL */
     size_t                    stacksize;
     int                       saved_errno;
-    int                       timed;     /* nonzero if wake is a deadline */
+    int                       timed; /* nonzero if wake is a deadline */
     int                       timed_out;
     int                       cancellable; /* waits at a cancellation point */
     struct timespec           wake;
@@ -99,7 +99,7 @@ struct __pthread {
 };
 
 /* The thread that called main. It uses the stack of the process. */
-static struct __pthread pt_main = { .state = PT_READY };
+static struct __pthread  pt_main = { .state = PT_READY };
 static struct __pthread *pt_current = &pt_main;
 static struct __pthread *pt_all = &pt_main;
 static struct __pthread *pt_run_head, *pt_run_tail;
@@ -107,7 +107,7 @@ int                      __pt_active;
 static int               pt_concurrency;
 
 static struct {
-    int in_use;
+    int  in_use;
     void (*destructor)(void *);
 } pt_keys[PTHREAD_KEYS_MAX];
 

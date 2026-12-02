@@ -100,11 +100,11 @@ mprotect(void *addr, size_t len, int prot)
 }
 
 /* The memcntl commands of Solaris. */
-#define MC_SYNC       1
-#define MC_LOCK       2
-#define MC_UNLOCK     3
-#define MC_LOCKAS     5
-#define MC_UNLOCKAS   6
+#define MC_SYNC     1
+#define MC_LOCK     2
+#define MC_UNLOCK   3
+#define MC_LOCKAS   5
+#define MC_UNLOCKAS 6
 
 #if SVR4_SOLARIS
 /* Call memcntl(addr, len, cmd, arg, attr, mask). */

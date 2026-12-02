@@ -69,8 +69,8 @@ typedef int (*__compar_fn_t)(const void *, const void *);
 
 _BEGIN_STD_C
 #if __XSI_VISIBLE
-void   insque(void *, void *) __picolibc_export;
-void   remque(void *) __picolibc_export;
+void insque(void *, void *) __picolibc_export;
+void remque(void *) __picolibc_export;
 #endif
 int    hcreate(size_t) __picolibc_export;
 void   hdestroy(void) __picolibc_export;

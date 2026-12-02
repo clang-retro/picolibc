@@ -48,12 +48,12 @@
 
 /* SVR4 signal number of each picolibc signal (0: none). */
 static const unsigned char sig_to_k[_NSIG] = {
-    [SIGHUP] = 1,     [SIGINT] = 2,     [SIGQUIT] = 3,    [SIGILL] = 4,   [SIGTRAP] = 5,
-    [SIGABRT] = 6,    [SIGEMT] = 7,     [SIGFPE] = 8,     [SIGKILL] = 9,  [SIGBUS] = 10,
-    [SIGSEGV] = 11,   [SIGSYS] = 12,    [SIGPIPE] = 13,   [SIGALRM] = 14, [SIGTERM] = 15,
-    [SIGUSR1] = 16,   [SIGUSR2] = 17,   [SIGCHLD] = 18,   [SIGWINCH] = 20, [SIGURG] = 21,
-    [SIGIO] = 22,     [SIGSTOP] = 23,   [SIGTSTP] = 24,   [SIGCONT] = 25, [SIGTTIN] = 26,
-    [SIGTTOU] = 27,   [SIGVTALRM] = 28, [SIGPROF] = 29,   [SIGXCPU] = 30, [SIGXFSZ] = 31,
+    [SIGHUP] = 1,   [SIGINT] = 2,     [SIGQUIT] = 3,  [SIGILL] = 4,    [SIGTRAP] = 5,
+    [SIGABRT] = 6,  [SIGEMT] = 7,     [SIGFPE] = 8,   [SIGKILL] = 9,   [SIGBUS] = 10,
+    [SIGSEGV] = 11, [SIGSYS] = 12,    [SIGPIPE] = 13, [SIGALRM] = 14,  [SIGTERM] = 15,
+    [SIGUSR1] = 16, [SIGUSR2] = 17,   [SIGCHLD] = 18, [SIGWINCH] = 20, [SIGURG] = 21,
+    [SIGIO] = 22,   [SIGSTOP] = 23,   [SIGTSTP] = 24, [SIGCONT] = 25,  [SIGTTIN] = 26,
+    [SIGTTOU] = 27, [SIGVTALRM] = 28, [SIGPROF] = 29, [SIGXCPU] = 30,  [SIGXFSZ] = 31,
 #if SVR4_SOLARIS
     [SIGLOST] = 37,
 #endif
@@ -162,8 +162,8 @@ __svr4_wait_status(const struct svr4_siginfo *k)
 
 /* The kernel struct sigaction. */
 struct svr4_sigaction {
-    int sa_flags;
-    void (*sa_handler)(int, struct svr4_siginfo *, void *);
+    int           sa_flags;
+    void          (*sa_handler)(int, struct svr4_siginfo *, void *);
     svr4_sigset_t sa_mask;
     int           sa_resv[2];
 };
@@ -185,7 +185,7 @@ static struct sigaction actions[_NSIG];
  * which this function ignores. With SA_SIGINFO the third argument is the
  * kernel's ucontext_t.
  */
-void __svr4_sigtramp(int ksig, struct svr4_siginfo *kinfo, void *kuc);
+void                    __svr4_sigtramp(int ksig, struct svr4_siginfo *kinfo, void *kuc);
 #if SVR4_IRIX
 void __irix_sigtramp(void);
 #endif

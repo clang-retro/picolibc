@@ -81,8 +81,7 @@ catclose(nl_catd cat)
 
 /* Write one formatted message line to fd. Returns 0, or -1 on error. */
 static int
-fmt_write(int fd, const char *label, int sev, const char *text, const char *action,
-          const char *tag)
+fmt_write(int fd, const char *label, int sev, const char *text, const char *action, const char *tag)
 {
     static const char * const sevs[] = { NULL, "HALT", "ERROR", "WARNING", "INFO" };
     char                      msg[1024];

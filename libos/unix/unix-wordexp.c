@@ -130,9 +130,9 @@ name_char(int c, int first)
 int
 wordexp(const char * restrict s, wordexp_t * restrict we, int flags)
 {
-    struct buf b = { NULL, 0, 0, 0 };
-    int        have = 0, r = 0, start = 1;
-    char       q = 0;
+    struct buf  b = { NULL, 0, 0, 0 };
+    int         have = 0, r = 0, start = 1;
+    char        q = 0;
     const char *ifs = getenv("IFS");
 
     if (!ifs)

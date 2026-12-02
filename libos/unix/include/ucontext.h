@@ -48,9 +48,9 @@ _BEGIN_STD_C
 typedef struct {
     unsigned long long __mc_regs[32];
     unsigned long long __mc_fpregs[20];
-    void (*__mc_func)(void);
-    int  __mc_argc;
-    int  __mc_argv[8];
+    void               (*__mc_func)(void);
+    int                __mc_argc;
+    int                __mc_argv[8];
 } mcontext_t;
 
 /*
@@ -67,7 +67,7 @@ typedef struct ucontext {
 int  getcontext(ucontext_t *__ucp) __returns_twice;
 int  setcontext(const ucontext_t *__ucp);
 void makecontext(ucontext_t *__ucp, void (*__func)(void), int __argc, ...);
-int  swapcontext(ucontext_t * __restrict __oucp, const ucontext_t * __restrict __ucp)
+int  swapcontext(ucontext_t  *__restrict __oucp, const ucontext_t  *__restrict __ucp)
     __returns_twice;
 
 _END_STD_C

@@ -435,7 +435,7 @@ times(struct tms *buf)
 {
     /* The kernel's struct tms has four kernel clock_t values. */
     svr4_clock_t k[4];
-    long r = svr4_call1(SYS_times, k);
+    long         r = svr4_call1(SYS_times, k);
     if (r == -1 && errno)
         return (clock_t)-1;
     buf->tms_utime = (clock_t)k[0];

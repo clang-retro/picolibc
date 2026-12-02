@@ -29,8 +29,8 @@ char *dirname(char *);
 #if __XSI_VISIBLE && __XSI_VISIBLE < 700
 /* The old System V regular expressions. */
 extern char *__loc1;
-char       *regcmp(const char *, ...);
-char       *regex(const char *, const char *, ...);
+char        *regcmp(const char *, ...);
+char        *regex(const char *, const char *, ...);
 #endif
 
 _END_STD_C

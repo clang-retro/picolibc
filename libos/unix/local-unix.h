@@ -53,9 +53,9 @@
  */
 
 /* context.S: save and load the registers of a context. */
-int  __unix_ctx_save(mcontext_t *m) __returns_twice;
+int             __unix_ctx_save(mcontext_t *m) __returns_twice;
 __noreturn void __unix_ctx_load(const mcontext_t *m, int val);
-void __unix_ctx_start(void);
+void            __unix_ctx_start(void);
 
 /* ucontext.c: the C code of a new context from makecontext. */
 __noreturn void __unix_ctx_main(ucontext_t *ucp);
@@ -65,24 +65,24 @@ __noreturn void __unix_ctx_main(ucontext_t *ucp);
  */
 
 /* Suspend the process (not the thread) for the time in req. */
-int   __unix_nanosleep(const struct timespec *req, struct timespec *rem);
+int             __unix_nanosleep(const struct timespec *req, struct timespec *rem);
 
 /* Make a new process. Returns as fork does. */
-pid_t __unix_fork(void);
+pid_t           __unix_fork(void);
 
 /* Read raw directory entries of the open directory fd into buf. Returns
  * the number of bytes, 0 at the end, or -1 on error. */
-ssize_t __unix_getdents(int fd, char *buf, size_t n);
+ssize_t         __unix_getdents(int fd, char *buf, size_t n);
 
 /* Decode the raw directory entry at rec into *d. Returns the size of the
  * raw entry, or 0 if the entry is not valid. */
 struct dirent;
-size_t __unix_dirent(const char *rec, struct dirent *d);
+size_t     __unix_dirent(const char *rec, struct dirent *d);
 
 /* Get memory for the stack of a thread, and give it back. The system
  * layer can use mmap (OpenBSD needs MAP_STACK) or malloc. */
-void *__unix_stack_alloc(size_t size);
-void  __unix_stack_free(void *stack, size_t size);
+void      *__unix_stack_alloc(size_t size);
+void       __unix_stack_free(void *stack, size_t size);
 
 /*
  * pthread.c: the scheduler of the user-level threads.
@@ -92,11 +92,11 @@ void  __unix_stack_free(void *stack, size_t size);
 extern int __pt_active;
 
 /* Let another thread run, if one can. */
-void __pt_yield(void);
+void       __pt_yield(void);
 
 /* Suspend the calling thread until the time in abstime (CLOCK_REALTIME).
  * The other threads run. Returns 0, or EINTR if pthread_cancel woke it. */
-int  __pt_sleep_until(const struct timespec *abstime);
+int        __pt_sleep_until(const struct timespec *abstime);
 
 /* Block the calling thread on the wait queue *q until __pt_wake_first
  * wakes it, or until abstime if it is not NULL. A cancellation point.
@@ -120,7 +120,7 @@ void __pt_fork_child(void);
 /* The current time of CLOCK_REALTIME. */
 /* Make the file name of a named IPC object (kind is "sem", "mq" or
  * "shm"): /tmp/.<kind>.<name>. */
-int __unix_ipc_path(const char *kind, const char *name, char *buf, size_t size);
+int  __unix_ipc_path(const char *kind, const char *name, char *buf, size_t size);
 
 void __unix_now(struct timespec *ts);
 

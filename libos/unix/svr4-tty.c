@@ -49,40 +49,40 @@
  */
 
 #if SVR4_IRIX
-#define K_NCCS      23
-#define K_VEOF      16
-#define K_VEOL      17
-#define K_IEXTEN    0000400
-#define K_TOSTOP    0100000
-#define K_CBAUDEX   0010000
-#define K_TIOCGPGRP 0x40047477
-#define K_TIOCSPGRP 0x80047476
+#define K_NCCS       23
+#define K_VEOF       16
+#define K_VEOL       17
+#define K_IEXTEN     0000400
+#define K_TOSTOP     0100000
+#define K_CBAUDEX    0010000
+#define K_TIOCGPGRP  0x40047477
+#define K_TIOCSPGRP  0x80047476
 #define K_TIOCGWINSZ 0x40087468
 #define K_TIOCSWINSZ 0x80087467
 #else
-#define K_NCCS      19
-#define K_VEOF      4
-#define K_VEOL      5
-#define K_IEXTEN    0100000
-#define K_TOSTOP    0000400
-#define K_CBAUDEX   0x200000
-#define K_TIOCGPGRP 0x7414
-#define K_TIOCSPGRP 0x7415
+#define K_NCCS       19
+#define K_VEOF       4
+#define K_VEOL       5
+#define K_IEXTEN     0100000
+#define K_TOSTOP     0000400
+#define K_CBAUDEX    0x200000
+#define K_TIOCGPGRP  0x7414
+#define K_TIOCSPGRP  0x7415
 #define K_TIOCGWINSZ 0x5468
 #define K_TIOCSWINSZ 0x5467
 #endif
 #define K_TIOCGSID 0x7416
 
-#define K_TCSBRK  0x5405
-#define K_TCXONC  0x5406
-#define K_TCFLSH  0x5407
-#define K_TCGETS  0x540d
-#define K_TCSETS  0x540e
-#define K_TCSETSW 0x540f
-#define K_TCSETSF 0x5410
+#define K_TCSBRK   0x5405
+#define K_TCXONC   0x5406
+#define K_TCFLSH   0x5407
+#define K_TCGETS   0x540d
+#define K_TCSETS   0x540e
+#define K_TCSETSW  0x540f
+#define K_TCSETSF  0x5410
 
-#define K_CBAUD 0017
-#define K_CSIZE 0060
+#define K_CBAUD    0017
+#define K_CSIZE    0060
 
 struct svr4_termios {
     uint32_t      c_iflag;
@@ -98,26 +98,56 @@ struct flag_map {
 };
 
 static const struct flag_map iflags[] = {
-    { BRKINT, 0000002 }, { ICRNL, 0000400 }, { IGNBRK, 0000001 }, { IGNCR, 0000200 },
-    { IGNPAR, 0000004 }, { INLCR, 0000100 }, { INPCK, 0000020 },  { ISTRIP, 0000040 },
-    { IXANY, 0004000 },  { IXOFF, 0010000 }, { IXON, 0002000 },   { PARMRK, 0000010 },
+    { BRKINT, 0000002 },
+    { ICRNL,  0000400 },
+    { IGNBRK, 0000001 },
+    { IGNCR,  0000200 },
+    { IGNPAR, 0000004 },
+    { INLCR,  0000100 },
+    { INPCK,  0000020 },
+    { ISTRIP, 0000040 },
+    { IXANY,  0004000 },
+    { IXOFF,  0010000 },
+    { IXON,   0002000 },
+    { PARMRK, 0000010 },
 };
 
 static const struct flag_map oflags[] = {
-    { OPOST, 0000001 }, { ONLCR, 0000004 }, { OCRNL, 0000010 }, { ONOCR, 0000020 },
-    { ONLRET, 0000040 }, { OFDEL, 0000200 }, { OFILL, 0000100 }, { NL1, 0000400 },
-    { CR1, 0001000 },   { CR2, 0002000 },   { TAB1, 0004000 },  { TAB2, 0010000 },
-    { BS1, 0020000 },   { VT1, 0040000 },   { FF1, 0100000 },
+    { OPOST,  0000001 },
+    { ONLCR,  0000004 },
+    { OCRNL,  0000010 },
+    { ONOCR,  0000020 },
+    { ONLRET, 0000040 },
+    { OFDEL,  0000200 },
+    { OFILL,  0000100 },
+    { NL1,    0000400 },
+    { CR1,    0001000 },
+    { CR2,    0002000 },
+    { TAB1,   0004000 },
+    { TAB2,   0010000 },
+    { BS1,    0020000 },
+    { VT1,    0040000 },
+    { FF1,    0100000 },
 };
 
 static const struct flag_map cflags[] = {
-    { CSTOPB, 0000100 }, { CREAD, 0000200 }, { PARENB, 0000400 },
-    { PARODD, 0001000 }, { HUPCL, 0002000 }, { CLOCAL, 0004000 },
+    { CSTOPB, 0000100 },
+    { CREAD,  0000200 },
+    { PARENB, 0000400 },
+    { PARODD, 0001000 },
+    { HUPCL,  0002000 },
+    { CLOCAL, 0004000 },
 };
 
 static const struct flag_map lflags[] = {
-    { ECHO, 0000010 },   { ECHOE, 0000020 },  { ECHOK, 0000040 }, { ECHONL, 0000100 },
-    { ICANON, 0000002 }, { IEXTEN, K_IEXTEN }, { ISIG, 0000001 },  { NOFLSH, 0000200 },
+    { ECHO,   0000010  },
+    { ECHOE,  0000020  },
+    { ECHOK,  0000040  },
+    { ECHONL, 0000100  },
+    { ICANON, 0000002  },
+    { IEXTEN, K_IEXTEN },
+    { ISIG,   0000001  },
+    { NOFLSH, 0000200  },
     { TOSTOP, K_TOSTOP },
 };
 
@@ -125,15 +155,22 @@ static const struct flag_map lflags[] = {
  * and VTIME come last, because they share places with VEOF and VEOL on
  * Solaris. */
 static const struct flag_map ccs[] = {
-    { VINTR, 0 },  { VQUIT, 1 },     { VERASE, 2 },    { VKILL, 3 },  { VSTART, 8 },
-    { VSTOP, 9 },  { VSUSP, 10 },    { VEOF, K_VEOF }, { VEOL, K_VEOL },
-    { VMIN, 4 },   { VTIME, 5 },
+    { VINTR,  0      },
+    { VQUIT,  1      },
+    { VERASE, 2      },
+    { VKILL,  3      },
+    { VSTART, 8      },
+    { VSTOP,  9      },
+    { VSUSP,  10     },
+    { VEOF,   K_VEOF },
+    { VEOL,   K_VEOL },
+    { VMIN,   4      },
+    { VTIME,  5      },
 };
 
 /* The baud rates of the speed codes. */
 static const speed_t speeds[] = {
-    0,    50,   75,   110,  134,   150,   200,   300,
-    600,  1200, 1800, 2400, 4800,  9600,  19200, 38400,
+    0, 50, 75, 110, 134, 150, 200, 300, 600, 1200, 1800, 2400, 4800, 9600, 19200, 38400,
 };
 
 /* The baud rates of the CBAUDEX speed codes 1 to 4. */
@@ -244,11 +281,9 @@ tcsetattr(int fd, int act, const struct termios *t)
     /* On Solaris VMIN and VTIME share places with VEOF and VEOL: use the
      * values for the mode the terminal will be in. */
     for (i = 0; i < N(ccs); i++) {
-        if (K_VEOF == 4 && (ccs[i].pico == VMIN || ccs[i].pico == VTIME)
-            && (t->c_lflag & ICANON))
+        if (K_VEOF == 4 && (ccs[i].pico == VMIN || ccs[i].pico == VTIME) && (t->c_lflag & ICANON))
             continue;
-        if (K_VEOF == 4 && (ccs[i].pico == VEOF || ccs[i].pico == VEOL)
-            && !(t->c_lflag & ICANON))
+        if (K_VEOF == 4 && (ccs[i].pico == VEOF || ccs[i].pico == VEOL) && !(t->c_lflag & ICANON))
             continue;
         k.c_cc[ccs[i].kern] = t->c_cc[ccs[i].pico];
     }

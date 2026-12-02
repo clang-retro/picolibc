@@ -228,7 +228,7 @@ wchar_t *wcsstr(const wchar_t * __restrict h, const wchar_t * __restrict n) __pi
 #if __XSI_VISIBLE && __XSI_VISIBLE < 700
 wchar_t *wcswcs(const wchar_t *, const wchar_t *) __picolibc_export;
 #endif
-double   wcstod(const wchar_t   *__restrict, wchar_t   **__restrict) __picolibc_export;
+double wcstod(const wchar_t * __restrict, wchar_t ** __restrict) __picolibc_export;
 #if __GNU_VISIBLE
 double wcstod_l(const wchar_t *, wchar_t **, locale_t) __picolibc_export;
 #endif

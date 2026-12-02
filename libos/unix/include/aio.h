@@ -67,22 +67,21 @@ struct aiocb {
 #define AIO_NOTCANCELED 1 /* some operations were not cancelled */
 #define AIO_ALLDONE     2 /* all the operations were complete */
 
-#define LIO_WAIT   0 /* lio_listio waits */
-#define LIO_NOWAIT 1 /* lio_listio does not wait */
+#define LIO_WAIT        0 /* lio_listio waits */
+#define LIO_NOWAIT      1 /* lio_listio does not wait */
 
-#define LIO_READ  0 /* read */
-#define LIO_WRITE 1 /* write */
-#define LIO_NOP   2 /* do nothing */
+#define LIO_READ        0 /* read */
+#define LIO_WRITE       1 /* write */
+#define LIO_NOP         2 /* do nothing */
 
 int     aio_cancel(int, struct aiocb *);
 int     aio_error(const struct aiocb *);
 int     aio_fsync(int, struct aiocb *);
 int     aio_read(struct aiocb *);
 ssize_t aio_return(struct aiocb *);
-int     aio_suspend(const struct aiocb * const[], int, const struct timespec *);
+int     aio_suspend(const struct aiocb     *const[], int, const struct timespec *);
 int     aio_write(struct aiocb *);
-int     lio_listio(int, struct aiocb * __restrict const[__restrict], int,
-                   struct sigevent * __restrict);
+int lio_listio(int, struct aiocb * __restrict const[__restrict], int, struct sigevent * __restrict);
 
 _END_STD_C
 

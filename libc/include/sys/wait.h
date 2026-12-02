@@ -45,16 +45,12 @@ pid_t wait3(int *, int, struct rusage *);
 #include <signal.h>
 
 /* The kinds of id that waitid takes. */
-typedef enum {
-    P_ALL,
-    P_PID,
-    P_PGID
-} idtype_t;
+typedef enum { P_ALL, P_PID, P_PGID } idtype_t;
 
 #ifndef WEXITED
-#define WEXITED  0x10 /* wait for processes that exited */
+#define WEXITED  0x10      /* wait for processes that exited */
 #define WSTOPPED WUNTRACED /* wait for processes that stopped */
-#define WNOWAIT  0x20 /* keep the process in a waitable state */
+#define WNOWAIT  0x20      /* keep the process in a waitable state */
 #endif
 #ifndef WCONTINUED
 #define WCONTINUED 4
