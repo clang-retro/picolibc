@@ -34,9 +34,25 @@
  */
 
 #include "local-msdos.h"
+#ifndef __DPMI__
 #include <process.h>
+#endif
 #include <unistd.h>
 
+#ifdef __DPMI__
+/* 32-bit DOS has no spawn functions yet: the DOS extender must copy the
+ * arguments and the environment into conventional memory first. Set
+ * errno to ENOSYS and return -1. */
+int
+execve(const char *path, char * const argv[], char * const envp[])
+{
+    (void)path;
+    (void)argv;
+    (void)envp;
+    errno = ENOSYS;
+    return -1;
+}
+#else
 /* Run program PATH and exit with its exit code. DOS cannot put a program
  * in the place of the one that runs, so this is spawnve with P_OVERLAY.
  * It returns only when the program could not start. */
@@ -45,3 +61,4 @@ execve(const char *path, char * const argv[], char * const envp[])
 {
     return spawnve(P_OVERLAY, path, argv, envp);
 }
+#endif
