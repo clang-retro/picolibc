@@ -356,6 +356,13 @@ address: the VGA memory is at `(char *)0xA0000`, and `MK_FP(seg, off)` of
   ES:EDI. The calls that it does not translate (INT 21h function 60h)
   go to real mode through a transfer buffer in DOS memory
   (`dpmi/int21.c`).
+- **Programs** (`<process.h>`: the `spawn` functions, the `exec`
+  functions and `system`). DOS runs the child in real mode. `spawn.c`
+  puts the path, the command tail and the parameter block in the
+  transfer buffer, and the environment in a block of DOS memory. Then it
+  calls INT 21h function 4Bh with `__dpmi_int`. After the child, it sets
+  the real-mode vector of INT 22h again, because DOS changes it. The
+  child can use only the DOS memory that is free.
 - **Startup** (`dpmi/crt0.S`, `dpmi/start.c`). crt0 keeps the PSP
   selector that DOS/32A gives in ES. The start code reads the command
   line from the PSP, and the environment through its selector at
@@ -396,7 +403,7 @@ address: the VGA memory is at `(char *)0xA0000`, and `MK_FP(seg, off)` of
 
 Not in 32-bit DOS: the far heap and huge memory (all memory is flat),
 `int86` with real-mode segment registers (use `__dpmi_int`), interrupt
-handlers with `_dos_setvect`, resident programs and `execve`.
+handlers with `_dos_setvect` and resident programs.
 
 The programs use x87 instructions for floating point. A 386 or 486SX
 without a coprocessor needs `-msoft-float`.
