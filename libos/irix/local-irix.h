@@ -80,6 +80,18 @@ long __irix_error(long e);
 
 #define __irix_call(n, a, b, c) __irix_syscall(n, (long)(a), (long)(b), (long)(c))
 
+/* A register of the system call interface: 64 bits on n32 and 64. */
+#if _MIPS_SIM == _ABIO32
+typedef long __irix_reg_t;
+#else
+typedef long long __irix_reg_t;
+#endif
+
+/* Make system call n with up to six arguments; *rv2 (if rv2 is not NULL)
+ * gets the second result. On failure, sets errno and returns -1. */
+__irix_reg_t __irix_syscall6(long n, __irix_reg_t a, __irix_reg_t b, __irix_reg_t c, __irix_reg_t d,
+                             __irix_reg_t e, __irix_reg_t f, __irix_reg_t *rv2);
+
 struct stat;
 int __irix_xstat(long call, long arg, struct stat *st);
 

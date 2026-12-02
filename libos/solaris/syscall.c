@@ -35,6 +35,8 @@
 
 #include "local-solaris.h"
 
+/* Make Solaris system call n with three arguments. Set errno on
+ * failure. */
 #ifdef __sparc__
 long
 __solaris_syscall(long n, long a, long b, long c, long d)
@@ -53,6 +55,35 @@ __solaris_syscall(long n, long a, long b, long c, long d)
                      : "o4", "o5", "cc", "memory");
     if (err)
         return __solaris_error(o0);
+    return o0;
+}
+
+/*
+ * Make system call n with up to six arguments (o0-o5). On success, return
+ * the first result (o0) and, if rv2 is not NULL, put the second result
+ * (o1) in *rv2. On failure, set errno and return -1.
+ */
+long
+__solaris_syscall6(long n, long a, long b, long c, long d, long e, long f, long *rv2)
+{
+    register long g1 __asm__("g1") = n;
+    register long o0 __asm__("o0") = a;
+    register long o1 __asm__("o1") = b;
+    register long o2 __asm__("o2") = c;
+    register long o3 __asm__("o3") = d;
+    register long o4 __asm__("o4") = e;
+    register long o5 __asm__("o5") = f;
+    long          err;
+    __asm__ volatile("ta 8\n\t"
+                     "addx %%g0, 0, %7"
+                     : "+r"(g1), "+r"(o0), "+r"(o1), "+r"(o2), "+r"(o3), "+r"(o4), "+r"(o5),
+                       "=r"(err)
+                     :
+                     : "cc", "memory");
+    if (err)
+        return __solaris_error(o0);
+    if (rv2)
+        *rv2 = o1;
     return o0;
 }
 #endif /* __sparc__; the x86 __solaris_syscall is in syscall-i386.S */
@@ -115,19 +146,27 @@ __solaris_error(long e)
  * sysinfo(SI_RELEASE) gives "5.N", which every Solaris 2.x has.
  */
 int
-__solaris_use_at(void)
+__solaris_minor(void)
 {
-    static int at = -1;
-    if (at < 0) {
+    static int minor = -1;
+    if (minor < 0) {
         char rel[32] = { 0 };
-        at = 0;
+        minor = 5;
         if (__solaris_call(__SOLARIS_SYS_systeminfo, 3, rel, sizeof(rel) - 1) >= 0 && rel[0] == '5'
             && rel[1] == '.') {
-            int minor = 0;
+            int m = 0;
             for (char *p = rel + 2; *p >= '0' && *p <= '9'; p++)
-                minor = minor * 10 + (*p - '0');
-            at = minor >= 11;
+                m = m * 10 + (*p - '0');
+            minor = m;
         }
     }
-    return at;
+    return minor;
+}
+
+/* Return nonzero if the kernel has only the *at path calls (Solaris
+ * 11). */
+int
+__solaris_use_at(void)
+{
+    return __solaris_minor() >= 11;
 }

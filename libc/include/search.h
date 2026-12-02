@@ -68,6 +68,10 @@ typedef int (*__compar_fn_t)(const void *, const void *);
 #endif
 
 _BEGIN_STD_C
+#if __XSI_VISIBLE
+void insque(void *, void *) __picolibc_export;
+void remque(void *) __picolibc_export;
+#endif
 int    hcreate(size_t) __picolibc_export;
 void   hdestroy(void) __picolibc_export;
 ENTRY *hsearch(ENTRY, ACTION) __picolibc_export;

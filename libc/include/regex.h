@@ -39,6 +39,7 @@
 
 #include <sys/cdefs.h>
 #define __need_ptrdiff_t
+#define __need_size_t
 #include <stddef.h>
 
 /* types */

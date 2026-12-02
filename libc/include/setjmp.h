@@ -60,6 +60,13 @@ void                __sigjmp_setsigs(sigjmp_buf jmpb) __picolibc_export;
 #define sigsetjmp(__e, __s)  (__sigjmp_getsigs((__e), (__s)), setjmp((__e)[0].jmpb))
 #define siglongjmp(__e, __v) (__sigjmp_setsigs((__e)), longjmp((__e)[0].jmpb, (__v)))
 
+#if __XSI_VISIBLE && !defined(_setjmp)
+/* setjmp and longjmp do not save the signal mask, so they are the XSI
+ * _setjmp and _longjmp. */
+#define _setjmp(__e)       setjmp(__e)
+#define _longjmp(__e, __v) longjmp((__e), (__v))
+#endif
+
 _END_STD_C
 
 #endif /* _SETJMP_H_ */

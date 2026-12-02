@@ -60,3 +60,34 @@ __solaris_syscall:
 	movl	%eax, 4(%esp)
 	jmp	__solaris_error
 	.size	__solaris_syscall, . - __solaris_syscall
+
+/*
+ * long __solaris_syscall6(long n, long a, long b, long c, long d, long e,
+ * long f, long *rv2): the six arguments go on the stack above a word for
+ * the return address. The kernel gives the second result in edx.
+ */
+	.text
+	.align	4
+	.globl	__solaris_syscall6
+	.type	__solaris_syscall6, @function
+__solaris_syscall6:
+	movl	4(%esp), %eax
+	pushl	28(%esp)
+	pushl	28(%esp)
+	pushl	28(%esp)
+	pushl	28(%esp)
+	pushl	28(%esp)
+	pushl	28(%esp)
+	pushl	$0
+	lcall	$7, $0
+	jc	1f
+	addl	$28, %esp
+	movl	32(%esp), %ecx
+	testl	%ecx, %ecx
+	jz	2f
+	movl	%edx, (%ecx)
+2:	ret
+1:	addl	$28, %esp
+	movl	%eax, 4(%esp)
+	jmp	__solaris_error
+	.size	__solaris_syscall6, . - __solaris_syscall6

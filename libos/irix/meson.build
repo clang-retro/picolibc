@@ -44,16 +44,15 @@ srcs_os_irix = [
   'files.c',
   'start.c',
   'stat.c',
+  'sigtramp.S',
   'syscall.c',
 ]
 
-# Signals and sysconf come from the fallback library.
+# sysconf and pathconf come from the fallback library. Signals are in
+# libos/unix.
 srcs_os_irix_fallback = [
   'fpathconf.c',
   'pathconf.c',
-  'raise.c',
-  'signal.c',
-  'sigprocmask.c',
   'sysconf.c',
 ]
 

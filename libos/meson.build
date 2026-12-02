@@ -82,6 +82,10 @@ if get_option('os-bsd')
   subdir('bsd')
 endif
 
+if get_option('os-irix') or get_option('os-solaris')
+  subdir('unix')
+endif
+
 if get_option('os-sco')
   subdir('sco')
 endif

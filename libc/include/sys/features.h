@@ -470,6 +470,21 @@ extern "C" {
 #define _POSIX_THREAD_PRIORITY_SCHEDULING 1
 #endif
 
+/* The UNIX layers of picolibc (libos/unix) have user-level threads,
+ * semaphores and the other options below. */
+#if defined(__sgi) || defined(__sun)
+#define __PICOLIBC_UNIX_LAYER           1
+#define _POSIX_THREADS                  1
+#define _POSIX_THREAD_ATTR_STACKADDR    1
+#define _POSIX_THREAD_ATTR_STACKSIZE    1
+#define _POSIX_PRIORITY_SCHEDULING      1
+#define _POSIX_SEMAPHORES               1
+#define _POSIX_TIMERS                   1
+#define _POSIX_MAPPED_FILES             1
+#define _POSIX_FSYNC                    1
+#define _UNIX98_THREAD_MUTEX_ATTRIBUTES 1
+#endif
+
 #ifdef __svr4__
 #define _POSIX_JOB_CONTROL 1
 #define _POSIX_SAVED_IDS   1
