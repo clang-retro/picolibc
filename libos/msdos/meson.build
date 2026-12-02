@@ -64,6 +64,7 @@ if host_machine.cpu_family() == 'x86'
     'dup2.c',
     'error.c',
     'execve.c',
+    'execvpe.c',
     'fdflags.c',
     'fork.c',
     'fstat.c',
@@ -87,8 +88,10 @@ if host_machine.cpu_family() == 'x86'
     'rmdir.c',
     'sbrk.c',
     'setmode.c',
+    'spawn.c',
     'stat.c',
     'statvfs.c',
+    'system.c',
     'tcgetattr.c',
     'tcsetattr.c',
     'times.c',
@@ -132,7 +135,8 @@ if host_machine.cpu_family() == 'x86'
     install_headers(['dpmi/include/dos.h', 'dpmi/include/dpmi.h', 'dpmi/include/i86.h',
                      'dpmi/include/pthread.h',
                      '../../libc/machine/i8086/conio.h', '../../libc/machine/i8086/io.h',
-                     '../../libc/machine/i8086/ems.h', '../../libc/machine/i8086/xms.h'],
+                     '../../libc/machine/i8086/ems.h', '../../libc/machine/i8086/xms.h',
+                     '../../libc/machine/i8086/process.h'],
                     install_dir: include_dir)
   endif
 

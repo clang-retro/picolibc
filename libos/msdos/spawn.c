@@ -43,6 +43,11 @@
  * command tail, quoted as start.c splits them: a space separates them,
  * double quotes group them, and \" is a quote. 16-bit Windows cannot do
  * this, and gives ENOSYS.
+ *
+ * On 32-bit DOS (DOS/32A), DOS runs the child in real mode. The path,
+ * the command tail and the parameter block go to the transfer buffer
+ * in DOS memory, the environment goes to a block of DOS memory, and
+ * the program calls INT 21h function 4Bh through DPMI.
  */
 
 #include "local-msdos.h"
@@ -52,10 +57,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#ifdef __DPMI__
+#include <dpmi.h>
+#endif
 
 extern char **environ;
 
-#ifndef __WINDOWS__
+#if !defined(__WINDOWS__) && !defined(__DPMI__)
 /* Return the segment of the data at P, as a far pointer has it. */
 static uint16_t
 segment_of(const void *p)
@@ -171,7 +179,7 @@ too_big:
     return -1;
 }
 
-#ifndef __WINDOWS__
+#if !defined(__WINDOWS__) && !defined(__DPMI__)
 /* Make the environment block of ENVP in DOS memory: the strings, an
  * empty string, a count of 1 and the program PATH (DOS 3 and later).
  * Return its segment, or 0 with errno set. */
@@ -204,6 +212,94 @@ make_env(char * const envp[], const char *path)
 }
 #endif
 
+#ifdef __DPMI__
+/* A blank file control block for the two FCBs of the child's PSP. */
+static const char blank_fcb[16] = { 0, ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' };
+
+/* The places in the transfer buffer: the FCB, the parameter block, the
+ * command tail (128 bytes) and the path. */
+#define TB_FCB   0
+#define TB_PB    16
+#define TB_TAIL  48
+#define TB_PATH  176
+
+/* Run program PATH with the command tail TAIL and the environment ENVP,
+ * through DPMI (see the top of this file). MODE is P_WAIT or
+ * P_OVERLAY. */
+static int
+dpmi_exec(int mode, const char *path, const char *tail, char * const envp[])
+{
+    size_t plen = strlen(path) + 1;
+    if (plen > __DPMI_TB_SIZE - TB_PATH || __dpmi_tb_alloc() < 0) {
+        errno = ENOMEM;
+        return -1;
+    }
+
+    /* The environment block: the strings, an empty string, a count of
+     * 1 and the program path. */
+    uint32_t size = 1 + 2 + plen;
+    for (size_t i = 0; envp && envp[i]; i++)
+        size += strlen(envp[i]) + 1;
+    if (size > 0x7fff) {
+        errno = E2BIG;
+        return -1;
+    }
+    int sel, seg = __dpmi_allocate_dos_memory((int)((size + 15) >> 4), &sel);
+    if (seg < 0) {
+        errno = ENOMEM;
+        return -1;
+    }
+    char *d = (char *)((uintptr_t)seg << 4);
+    for (size_t i = 0; envp && envp[i]; i++) {
+        size_t n = strlen(envp[i]) + 1;
+        memcpy(d, envp[i], n);
+        d += n;
+    }
+    *d++ = '\0';
+    *d++ = 1;
+    *d++ = 0;
+    memcpy(d, path, plen);
+
+    /* What the program wrote comes before what the child writes. */
+    fflush(stdout);
+    fflush(stderr);
+
+    char     *tb = __dpmi_tb;
+    uint16_t  tbseg = __dpmi_tb_seg;
+    uint16_t  pb[7] = { (uint16_t)seg, TB_TAIL, tbseg, TB_FCB, tbseg, TB_FCB, tbseg };
+    memcpy(tb + TB_FCB, blank_fcb, sizeof(blank_fcb));
+    memcpy(tb + TB_PB, pb, sizeof(pb));
+    memcpy(tb + TB_TAIL, tail, 128);
+    memcpy(tb + TB_PATH, path, plen);
+
+    __dpmi_regs rm;
+    memset(&rm, 0, sizeof(rm));
+    rm.x.ax = 0x4b00;
+    rm.x.ds = rm.x.es = tbseg;
+    rm.x.dx = TB_PATH;
+    rm.x.bx = TB_PB;
+    /* DOS sets the real-mode vector of INT 22h (the terminate address)
+     * for the child. Put it back after, else DOS/32A warns at exit. */
+    __dpmi_paddr int22;
+    int          saved = __dpmi_get_real_mode_interrupt_vector(0x22, &int22) == 0;
+    int          err = __dpmi_int(0x21, &rm) < 0;
+    if (saved)
+        __dpmi_set_real_mode_interrupt_vector(0x22, &int22);
+    uint16_t code = err ? 0x01 : rm.x.ax; /* invalid function */
+    err |= rm.x.flags & 1;
+    __dpmi_free_dos_memory(sel);
+    if (err)
+        return __msdos_error(code);
+
+    struct __msdos_regs r = { .ax = 0x4d00 };
+    __msdos_int21(&r);
+    int status = r.ax & 0xff;
+    if (mode == P_OVERLAY)
+        _exit(status);
+    return status;
+}
+#endif
+
 /* Run program PATH. See local-msdos.h. */
 int
 __msdos_exec(int mode, const char *path, const char *tail, char * const envp[])
@@ -218,6 +314,8 @@ __msdos_exec(int mode, const char *path, const char *tail, char * const envp[])
     (void)envp;
     errno = ENOSYS;
     return -1;
+#elif defined(__DPMI__)
+    return dpmi_exec(mode, path, tail, envp ? envp : environ);
 #else
     /* A blank file control block for the two FCBs of the child's PSP. */
     static const char fcb[16] = { 0, ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' };
