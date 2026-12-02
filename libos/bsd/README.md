@@ -97,8 +97,10 @@ drivers expect.
   (64-bit offsets), `close`, `stat`, `lstat`, `fstat`, `isatty`
   (`TIOCGETA`), `unlink`, `rename`, `mkdir`, `rmdir`, `chdir`, `access`.
 - `sbrk` grows the heap from the end of the bss with `break`.
-- `getpid`, `kill`, `gettimeofday`, `_exit`. Signals are those of the
-  fallback library: `raise` works.
+- `getpid`, `kill`, `gettimeofday`, `_exit`.
+- The UNIX 98 calls (signals, `fork`, `exec`, `termios`, `mmap`, System
+  V IPC, threads and the other calls) are in the `bsd-*.c` files and in
+  `libos/unix`. Refer to [doc/unix-layer.md](../../doc/unix-layer.md).
 
 ## Limits
 

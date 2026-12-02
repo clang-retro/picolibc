@@ -63,8 +63,12 @@ __bsd_start_args(int argc, char **argv, char **envp)
     /* The system call numbers depend on the release. */
     __obsd_init();
 #elif defined(__FreeBSD__)
-    /* On PowerPC, the size of time_t depends on the release. */
+    /* On PowerPC, the size of time_t depends on the release. The UNIX
+     * calls also depend on it. */
     __fbsd_init();
+#elif defined(__NetBSD__)
+    /* Some UNIX calls depend on the release. */
+    __nbsd_init();
 #endif
     /* lld's default layout gives the preinit and init arrays their own
      * start and end symbols, not picolibc's __bothinit_array ones, so run

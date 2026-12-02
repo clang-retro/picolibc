@@ -1777,7 +1777,7 @@ if get_option('os-msdos') and host_cpu_family == 'x86'
 endif
 
 # The headers of libos/unix: threads, ucontext and others.
-if get_option('os-irix') or get_option('os-solaris')
+if get_option('os-irix') or get_option('os-solaris') or get_option('os-bsd')
   inc_dirs += ['libos/unix/include']
 endif
 

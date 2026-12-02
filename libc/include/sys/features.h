@@ -470,9 +470,10 @@ extern "C" {
 #define _POSIX_THREAD_PRIORITY_SCHEDULING 1
 #endif
 
-/* The UNIX layers of picolibc (libos/unix) have user-level threads,
+/* The UNIX layers of picolibc (libos/unix: IRIX, Solaris and the BSDs) have user-level threads,
  * semaphores and the other options below. */
-#if defined(__sgi) || defined(__sun)
+#if defined(__sgi) || defined(__sun) || defined(__FreeBSD__) || defined(__NetBSD__) \
+    || defined(__OpenBSD__)
 #define __PICOLIBC_UNIX_LAYER           1
 #define _POSIX_THREADS                  1
 #define _POSIX_THREAD_ATTR_STACKADDR    1

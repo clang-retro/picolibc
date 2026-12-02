@@ -43,6 +43,14 @@ has_os_posix = true
 has_os_fileio = true
 
 srcs_os_bsd = [
+  'bsd-file.c',
+  'bsd-ipc.c',
+  'bsd-mem.c',
+  'bsd-proc.c',
+  'bsd-sig.c',
+  'bsd-time.c',
+  'bsd-tty.c',
+  'bsd-unix.c',
   'error.c',
   'files.c',
   'freebsd.c',
@@ -66,13 +74,11 @@ endif
 srcs_os_bsd += 'syscall-' + bsd_cpu[host_machine.cpu_family()] + '.S'
 bsd_crt1 = 'crt1-' + bsd_cpu[host_machine.cpu_family()] + '.S'
 
-# Signals and sysconf come from the fallback library.
+# sysconf and pathconf come from the fallback library. The signals and
+# the other UNIX calls are in the bsd-*.c files and in libos/unix.
 srcs_os_bsd_fallback = [
   'fpathconf.c',
   'pathconf.c',
-  'raise.c',
-  'signal.c',
-  'sigprocmask.c',
   'sysconf.c',
 ]
 

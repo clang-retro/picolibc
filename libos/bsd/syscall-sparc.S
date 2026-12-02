@@ -43,14 +43,23 @@
  * function is on the stack at sp + 92.
  */
 
+/*
+ * __bsd_syscall8 is the same code with eight argument words (a to h), for
+ * the calls that have a 64-bit argument and more than six words on a
+ * 32-bit CPU (mmap) or seven arguments on x86-64.
+ */
+
 	.text
 	.p2align 2
 	.globl	__bsd_syscall
 	.type	__bsd_syscall, #function
 	.globl	__bsd_syscall64
 	.type	__bsd_syscall64, #function
+	.globl	__bsd_syscall8
+	.type	__bsd_syscall8, #function
 __bsd_syscall:
 __bsd_syscall64:
+__bsd_syscall8:
 	mov	%o0, %g1
 	mov	%o1, %o0
 	mov	%o2, %o1
@@ -58,6 +67,12 @@ __bsd_syscall64:
 	mov	%o4, %o3
 	mov	%o5, %o4
 	ld	[%sp + 92], %o5
+	/* The kernel finds the seventh and eighth words at sp + 92: move g
+	 * and h down one word. g2 is free across calls. */
+	ld	[%sp + 96], %g2
+	st	%g2, [%sp + 92]
+	ld	[%sp + 100], %g2
+	st	%g2, [%sp + 96]
 .Lbsd_trap:
 	ta	0
 	bcs	1f
@@ -71,6 +86,7 @@ __bsd_syscall64:
 	 mov	%g1, %o7
 	.size	__bsd_syscall, . - __bsd_syscall
 	.size	__bsd_syscall64, . - __bsd_syscall64
+	.size	__bsd_syscall8, . - __bsd_syscall8
 
 #include "bsd-asm-pinsyscalls.h"
 

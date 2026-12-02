@@ -42,14 +42,23 @@
  * __bsd_syscall64 is the same code.
  */
 
+/*
+ * __bsd_syscall8 is the same code with eight argument words (a to h), for
+ * the calls that have a 64-bit argument and more than six words on a
+ * 32-bit CPU (mmap) or seven arguments on x86-64.
+ */
+
 	.text
 	.p2align 4
 	.globl	__bsd_syscall
 	.type	__bsd_syscall, @function
 	.globl	__bsd_syscall64
 	.type	__bsd_syscall64, @function
+	.globl	__bsd_syscall8
+	.type	__bsd_syscall8, @function
 __bsd_syscall:
 __bsd_syscall64:
+__bsd_syscall8:
 	endbr64					/* for IBT (OpenBSD 7.4 and later) */
 	movq	%rdi, %rax
 	movq	%rsi, %rdi
@@ -58,14 +67,22 @@ __bsd_syscall64:
 	movq	%r8, %r10
 	movq	%r9, %r8
 	movq	8(%rsp), %r9
+	/* The kernel finds a seventh argument at rsp + 8: put g there, below
+	 * a word for a return address. */
+	pushq	16(%rsp)
+	pushq	$0
 .Lbsd_trap:
 	syscall
+	leaq	16(%rsp), %rsp
 	jc	1f
+	/* The second result (fork and pipe). */
+	movq	%rdx, __bsd_rv1(%rip)
 	ret
 1:	movq	%rax, %rdi
 	jmp	__bsd_error
 	.size	__bsd_syscall, . - __bsd_syscall
 	.size	__bsd_syscall64, . - __bsd_syscall64
+	.size	__bsd_syscall8, . - __bsd_syscall8
 
 #include "bsd-asm-pinsyscalls.h"
 

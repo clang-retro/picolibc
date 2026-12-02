@@ -46,6 +46,12 @@
  * NetBSD/mips), so gp is not used.
  */
 
+/*
+ * __bsd_syscall8 is the same code with eight argument words (a to h), for
+ * the calls that have a 64-bit argument and more than six words on a
+ * 32-bit CPU (mmap) or seven arguments on x86-64.
+ */
+
 	.text
 	.p2align 2
 	.set	noreorder
@@ -53,9 +59,12 @@
 	.type	__bsd_syscall, @function
 	.globl	__bsd_syscall64
 	.type	__bsd_syscall64, @function
+	.globl	__bsd_syscall8
+	.type	__bsd_syscall8, @function
 	.ent	__bsd_syscall
 __bsd_syscall:
 __bsd_syscall64:
+__bsd_syscall8:
 	move	$v0, $a0
 	move	$a0, $a1
 	move	$a1, $a2
@@ -63,9 +72,13 @@ __bsd_syscall64:
 	lw	$a3, 16($sp)
 	lw	$t0, 20($sp)
 	lw	$t1, 24($sp)
+	lw	$t2, 28($sp)
+	lw	$t3, 32($sp)
 	addiu	$sp, $sp, -32
 	sw	$t0, 16($sp)
 	sw	$t1, 20($sp)
+	sw	$t2, 24($sp)
+	sw	$t3, 28($sp)
 .Lbsd_trap:
 	syscall
 	bnez	$a3, 1f
@@ -77,6 +90,7 @@ __bsd_syscall64:
 	.end	__bsd_syscall
 	.size	__bsd_syscall, . - __bsd_syscall
 	.size	__bsd_syscall64, . - __bsd_syscall64
+	.size	__bsd_syscall8, . - __bsd_syscall8
 	.set	reorder
 
 #include "bsd-asm-pinsyscalls.h"

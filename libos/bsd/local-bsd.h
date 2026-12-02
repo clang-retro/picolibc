@@ -126,6 +126,7 @@
 #define __OBSD_REV_7_1         202204
 
 extern int __obsd_era;
+extern int __obsd_rev;
 
 #define __BSD_SYS_kill         (__obsd_era >= 3 ? 122 : 37)
 #define __BSD_SYS_gettimeofday (__obsd_era >= 2 ? 67 : 116)
@@ -160,6 +161,11 @@ void       __fbsd_init(void);
 #else
 #define __FBSD_TIME64 0
 #endif
+#endif
+
+#if defined(__NetBSD__)
+/* Ask the kernel for kern.osrevision and set __nbsd_rev (bsd-unix.c). */
+void __nbsd_init(void);
 #endif
 
 /* ioctl that tcgetattr makes: TIOCGETA, struct termios. */

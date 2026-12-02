@@ -43,32 +43,48 @@
  * carry flag and puts the error in eax.
  */
 
+/*
+ * __bsd_syscall8 is the same code with eight argument words (a to h), for
+ * the calls that have a 64-bit argument and more than six words on a
+ * 32-bit CPU (mmap) or seven arguments on x86-64.
+ */
+
 	.text
 	.align	4
 	.globl	__bsd_syscall
 	.type	__bsd_syscall, @function
 	.globl	__bsd_syscall64
 	.type	__bsd_syscall64, @function
+	.globl	__bsd_syscall8
+	.type	__bsd_syscall8, @function
 __bsd_syscall:
 __bsd_syscall64:
+__bsd_syscall8:
 	movl	4(%esp), %eax
-	pushl	28(%esp)
-	pushl	28(%esp)
-	pushl	28(%esp)
-	pushl	28(%esp)
-	pushl	28(%esp)
-	pushl	28(%esp)
+	pushl	36(%esp)
+	pushl	36(%esp)
+	pushl	36(%esp)
+	pushl	36(%esp)
+	pushl	36(%esp)
+	pushl	36(%esp)
+	pushl	36(%esp)
+	pushl	36(%esp)
 	pushl	$0
+	/* OpenBSD 6.x and later do not set edx for a call with one result,
+	 * and the child of fork gets the parent's edx. A zero edx gives
+	 * __bsd_call2 a known second result. */
+	xorl	%edx, %edx
 .Lbsd_trap:
 	int	$0x80
 	jc	1f
-	addl	$28, %esp
+	addl	$36, %esp
 	ret
-1:	addl	$28, %esp
+1:	addl	$36, %esp
 	movl	%eax, 4(%esp)
 	jmp	__bsd_error
 	.size	__bsd_syscall, . - __bsd_syscall
 	.size	__bsd_syscall64, . - __bsd_syscall64
+	.size	__bsd_syscall8, . - __bsd_syscall8
 
 #include "bsd-asm-pinsyscalls.h"
 
