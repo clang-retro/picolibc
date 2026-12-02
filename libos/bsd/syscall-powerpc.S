@@ -42,14 +42,23 @@
  * the summary-overflow bit of cr0 and puts the error in r3.
  */
 
+/*
+ * __bsd_syscall8 is the same code with eight argument words (a to h), for
+ * the calls that have a 64-bit argument and more than six words on a
+ * 32-bit CPU (mmap) or seven arguments on x86-64.
+ */
+
 	.text
 	.p2align 2
 	.globl	__bsd_syscall
 	.type	__bsd_syscall, @function
 	.globl	__bsd_syscall64
 	.type	__bsd_syscall64, @function
+	.globl	__bsd_syscall8
+	.type	__bsd_syscall8, @function
 __bsd_syscall:
 __bsd_syscall64:
+__bsd_syscall8:
 	mr	0, 3
 	mr	3, 4
 	mr	4, 5
@@ -57,12 +66,15 @@ __bsd_syscall64:
 	mr	6, 7
 	mr	7, 8
 	mr	8, 9
+	mr	9, 10
+	lwz	10, 8(1)
 .Lbsd_trap:
 	sc
 	bnslr
 	b	__bsd_error
 	.size	__bsd_syscall, . - __bsd_syscall
 	.size	__bsd_syscall64, . - __bsd_syscall64
+	.size	__bsd_syscall8, . - __bsd_syscall8
 
 #include "bsd-asm-pinsyscalls.h"
 

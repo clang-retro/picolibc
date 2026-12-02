@@ -1,12 +1,13 @@
 # The UNIX layer (libos/unix)
 
 The UNIX layer adds the UNIX 98 system interfaces to the picolibc
-sysroots for classic UNIX systems. At this time, the IRIX and Solaris
-layers use it.
+sysroots for classic UNIX systems. At this time, the IRIX, Solaris,
+FreeBSD, NetBSD and OpenBSD layers use it.
 
 ## Files
 
-The layer has three groups of files.
+The layer has three groups of files in `libos/unix`. The BSD system
+calls are in `libos/bsd`.
 
 | Files | Contents |
 |---|---|
@@ -39,6 +40,52 @@ layouts.
 On Solaris 11 and illumos, some old calls (for example `open` and
 `chmod`) are not available. `svr4_at()` gives 1 on these systems. Then
 the code uses the `*at` calls.
+
+### The BSD files
+
+The files `libos/bsd/bsd-*.c` have the same calls as the SVR4 files,
+for FreeBSD, NetBSD and OpenBSD.
+
+| File | Contents |
+|---|---|
+| `bsd-unix.h`, `bsd-unix.c` | The call macros, the release tests, the kernel time and signal set layouts, `sysctl`, the change of open flags. |
+| `bsd-sig.c` | `sigaction`, `sigprocmask`, `sigpending`, `sigsuspend`, `sigaltstack`, `sigqueue`. |
+| `bsd-proc.c` | `fork`, `execve`, `waitpid`, `wait3`, `waitid`, `pipe`, `dup`, user and group IDs, resource limits, `uname`, `gethostname`. |
+| `bsd-file.c` | `fcntl`, `dup2`, `chmod`, `chown`, `link`, `mknod`, `pread`, `pwrite`, `truncate`, `readv`, `poll`, `utimes`, `statvfs`, the directory read hooks, `__unix_getcwd`. |
+| `bsd-tty.c` | `termios.h` through `TIOCGETA` and `TIOCSETA`, `ptsname`, `unlockpt`. |
+| `bsd-mem.c` | `mmap`, `munmap`, `mprotect`, `msync`, `mlock`. The thread stack hooks. |
+| `bsd-time.c` | `alarm`, `getitimer`, `setitimer`, the sleep hook. |
+| `bsd-ipc.c` | System V message queues, semaphores and shared memory. |
+
+A BSD kernel sends `SIGSYS` for a call that it does not have. Thus the
+code does not try a call to find out if the kernel has it. The code
+selects each call number and each kernel structure from the release
+of the kernel:
+
+- FreeBSD: `kern.osreldate` in `__fbsd_rel`. The macro is `FB(rel)`.
+- NetBSD: `kern.osrevision` in `__nbsd_rev`. The macro is
+  `NB(major, minor)`. The start code reads the value.
+- OpenBSD: `kern.osrevision` in `__obsd_rev`, and `__obsd_era`. The
+  macro is `OB(yyyymm)`.
+
+Some calls have a 64-bit argument. On a 32-bit CPU this argument uses
+two words. Thus `__bsd_syscall8` takes eight argument words.
+`struct bsd_args` and `bsd_arg64` put the words in the correct order
+and alignment.
+
+Signal handlers:
+
+- FreeBSD and OpenBSD: the kernel supplies the return code. The handler
+  returns.
+- NetBSD 2.0 and later: the layer uses `__sigaction_sigtramp` (340)
+  with version 2. The handler wrapper calls `setcontext` with the
+  context from the kernel when the handler returns.
+- NetBSD before 2.0: the layer uses the old `__sigaction14` (291).
+
+OpenBSD 6.4 and later stops a program when the stack of a thread is not
+`MAP_STACK` memory. Thus the thread stacks come from `mmap` with
+`MAP_STACK`. OpenBSD 7.5 and later also needs the address of the trap
+for each call number. `bsd-asm-pinsyscalls.h` lists all the numbers.
 
 ### The generic files
 
@@ -81,8 +128,8 @@ thread switch occurs only when a thread waits (for example in
 `sched_yield`). A thread that waits in a system call (for example
 `read`) stops all threads.
 
-Each thread has its own stack from `__unix_stack_alloc`. On IRIX and
-Solaris, the stack comes from `mmap`. If `mmap` fails, the stack comes
+Each thread has its own stack from `__unix_stack_alloc`. The stack
+comes from `mmap`. If `mmap` fails, the stack comes
 from `malloc`.
 
 ## Limits
@@ -98,10 +145,20 @@ from `malloc`.
   message.
 - `fattach` and `fdetach` return `ENOSYS`.
 - On IRIX, `mlock`, `mlockall` and the related calls return `ENOSYS`.
-- `getpriority` and `setpriority` operate on the current process only.
+- `getpriority` and `setpriority` operate on the current process only
+  on IRIX and Solaris.
+- On the BSDs, `getmsg`, `putmsg` and the other STREAMS calls return
+  `ENOSYS`. `isastream` gives 0 for an open file.
+- On the BSDs, `waitid` uses `wait4`. `WNOWAIT` gives `EINVAL`.
+- `statvfs` and `fstatvfs` return `ENOSYS` on FreeBSD before 5.0,
+  NetBSD before 3.0 and OpenBSD before 5.5.
+- On old releases that do not have the new IPC structures, `IPC_STAT`
+  and `IPC_SET` return `ENOSYS`. `IPC_RMID` operates.
 
 ## Tests
 
 The unix-sdk repository has the test program `examples/posixtest.c`.
 The IRIX and Solaris test scripts of unix-sdk run it in qemu-irix,
-qemu-solaris and qemu-solarisx86.
+qemu-solaris and qemu-solarisx86. The BSD test scripts of unix-sdk run
+it on the real kernels in QEMU: FreeBSD 14.4 and NetBSD 10.1 (x86-64),
+and the OpenBSD 3.4, 5.5 and 8.0 installer kernels (32-bit x86).

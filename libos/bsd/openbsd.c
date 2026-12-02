@@ -50,6 +50,10 @@
 /* The newest era until __obsd_init has asked the kernel. */
 int __obsd_era = 4;
 
+/* The kernel's kern.osrevision, or a new value until __obsd_init has
+ * asked the kernel. */
+int __obsd_rev = 299912;
+
 /* Ask the kernel for kern.osrevision and set __obsd_era from it. A kernel
  * that does not answer is taken to be a current one. */
 void
@@ -63,6 +67,7 @@ __obsd_init(void)
     errno = e;
     if (r < 0)
         return;
+    __obsd_rev = rev;
     if (rev < __OBSD_REV_3_6)
         __obsd_era = 0;
     else if (rev < __OBSD_REV_5_5)
@@ -84,6 +89,7 @@ long __guard_local __attribute__((section(".openbsd.randomdata"), visibility("hi
  * standard error and stop the program. */
 void __stack_smash_handler(const char func[], int damaged) __attribute__((noreturn));
 
+/* Write a message and stop the program when the stack protector finds damage. */
 void
 __stack_smash_handler(const char func[], int damaged)
 {

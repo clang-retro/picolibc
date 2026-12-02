@@ -51,6 +51,7 @@
 #define BSD_O_EXCL     0x0800
 #define BSD_O_NOCTTY   0x8000
 
+/* Open a file. Change the flags to the kernel values. */
 int
 open(const char *path, int flags, ...)
 {
@@ -79,24 +80,28 @@ open(const char *path, int flags, ...)
     return (int)__bsd_call(__BSD_SYS_open, path, f, mode);
 }
 
+/* Close a file descriptor. */
 int
 close(int fd)
 {
     return (int)__bsd_call(__BSD_SYS_close, fd, 0, 0);
 }
 
+/* Read from a file descriptor. */
 ssize_t
 read(int fd, void *buf, size_t n)
 {
     return __bsd_call(__BSD_SYS_read, fd, buf, n);
 }
 
+/* Write to a file descriptor. */
 ssize_t
 write(int fd, const void *buf, size_t n)
 {
     return __bsd_call(__BSD_SYS_write, fd, buf, n);
 }
 
+/* Move the file offset. The result is 64 bits. */
 off_t
 lseek(int fd, off_t off, int whence)
 {
@@ -141,78 +146,64 @@ lseek(int fd, off_t off, int whence)
     return (off_t)r;
 }
 
+/* Remove a file. */
 int
 unlink(const char *path)
 {
     return (int)__bsd_call(__BSD_SYS_unlink, path, 0, 0);
 }
 
+/* Remove a directory. */
 int
 rmdir(const char *path)
 {
     return (int)__bsd_call(__BSD_SYS_rmdir, path, 0, 0);
 }
 
+/* Make a directory. */
 int
 mkdir(const char *path, mode_t mode)
 {
     return (int)__bsd_call(__BSD_SYS_mkdir, path, mode, 0);
 }
 
+/* Change the name of a file. */
 int
 rename(const char *from, const char *to)
 {
     return (int)__bsd_call(__BSD_SYS_rename, from, to, 0);
 }
 
+/* Change the current directory. */
 int
 chdir(const char *path)
 {
     return (int)__bsd_call(__BSD_SYS_chdir, path, 0, 0);
 }
 
+/* Examine the access permissions of a file. */
 int
 access(const char *path, int mode)
 {
     return (int)__bsd_call(__BSD_SYS_access, path, mode, 0);
 }
 
+/* Return the process ID. */
 pid_t
 getpid(void)
 {
     return (pid_t)__bsd_call(__BSD_SYS_getpid, 0, 0, 0);
 }
 
-/* BSD signal numbers, where they differ from picolibc's. */
-static int
-bsd_signal(int sig)
-{
-    switch (sig) {
-    case SIGBUS:
-        return 10;
-    case SIGUSR1:
-        return 30;
-    case SIGUSR2:
-        return 31;
-    case SIGCHLD:
-        return 20;
-    case SIGSTOP:
-        return 17;
-    case SIGTSTP:
-        return 18;
-    case SIGCONT:
-        return 19;
-    default:
-        return sig;
-    }
-}
-
+/* Send a signal to a process or a process group. The signal numbers of
+ * picolibc are the BSD numbers. */
 int
 kill(pid_t pid, int sig)
 {
-    return (int)__bsd_call(__BSD_SYS_kill, pid, bsd_signal(sig), 0);
+    return (int)__bsd_call(__BSD_SYS_kill, pid, sig, 0);
 }
 
+/* Get the time of day in the kernel form for this release, and change it to struct timeval. */
 int
 gettimeofday(struct timeval * restrict tv, void * restrict tz)
 {
@@ -253,6 +244,7 @@ gettimeofday(struct timeval * restrict tv, void * restrict tz)
     return 0;
 }
 
+/* Stop the process with the exit status. */
 void
 _exit(int status)
 {
@@ -264,6 +256,7 @@ _exit(int status)
 extern char  _end[];
 static char *cur_brk;
 
+/* Move the end of the heap with the break call. */
 void *
 sbrk(ptrdiff_t incr)
 {

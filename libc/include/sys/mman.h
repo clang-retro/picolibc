@@ -69,6 +69,9 @@ typedef __off_t off_t;
 #if __GNU_VISIBLE
 #define MAP_ANON MAP_ANONYMOUS
 #endif
+#if __BSD_VISIBLE
+#define MAP_STACK 0x040 /* memory for a stack (OpenBSD needs it) */
+#endif
 
 /*
  * Error return value from mmap().

@@ -43,35 +43,47 @@
  * error in d0.
  */
 
+/*
+ * __bsd_syscall8 is the same code with eight argument words (a to h), for
+ * the calls that have a 64-bit argument and more than six words on a
+ * 32-bit CPU (mmap) or seven arguments on x86-64.
+ */
+
 	.text
 	.p2align 2
 	.globl	__bsd_syscall
 	.type	__bsd_syscall, @function
 	.globl	__bsd_syscall64
 	.type	__bsd_syscall64, @function
+	.globl	__bsd_syscall8
+	.type	__bsd_syscall8, @function
 __bsd_syscall:
 __bsd_syscall64:
+__bsd_syscall8:
 	move.l	(4,%sp), %d0
-	/* Copy the six arguments below the return address, and put a word
-	 * for a return address below them. */
-	move.l	(28,%sp), -(%sp)
-	move.l	(28,%sp), -(%sp)
-	move.l	(28,%sp), -(%sp)
-	move.l	(28,%sp), -(%sp)
-	move.l	(28,%sp), -(%sp)
-	move.l	(28,%sp), -(%sp)
+	/* Copy the eight argument words below the return address, and put
+	 * a word for a return address below them. */
+	move.l	(36,%sp), -(%sp)
+	move.l	(36,%sp), -(%sp)
+	move.l	(36,%sp), -(%sp)
+	move.l	(36,%sp), -(%sp)
+	move.l	(36,%sp), -(%sp)
+	move.l	(36,%sp), -(%sp)
+	move.l	(36,%sp), -(%sp)
+	move.l	(36,%sp), -(%sp)
 	clr.l	-(%sp)
 .Lbsd_trap:
 	trap	#0
 	bcs	.Lerror
-	lea	(28,%sp), %sp
+	lea	(36,%sp), %sp
 	rts
 .Lerror:
-	lea	(28,%sp), %sp
+	lea	(36,%sp), %sp
 	move.l	%d0, (4,%sp)
 	bra	__bsd_error
 	.size	__bsd_syscall, . - __bsd_syscall
 	.size	__bsd_syscall64, . - __bsd_syscall64
+	.size	__bsd_syscall8, . - __bsd_syscall8
 
 #include "bsd-asm-pinsyscalls.h"
 
