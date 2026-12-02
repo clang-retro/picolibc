@@ -928,6 +928,45 @@ struct _complex {
 #if !defined(_COMPLEX_H) && !defined(cabs)
 #define cabs(__z) hypot((__z).x, (__z).y)
 #endif
+
+/* DOS compilers: the error handler of the math functions. The math
+   functions of this library set errno and the floating-point status, but
+   do not call matherr. A program can define matherr; the library has a
+   default matherr that returns 0. C++ uses the name struct _exception,
+   because struct exception would hide std::exception. */
+#define _DOMAIN    1 /* argument domain error */
+#define _SING      2 /* argument singularity */
+#define _OVERFLOW  3 /* overflow range error */
+#define _UNDERFLOW 4 /* underflow range error */
+#define _TLOSS     5 /* total loss of precision */
+#define _PLOSS     6 /* partial loss of precision */
+#define DOMAIN     _DOMAIN
+#define SING       _SING
+#define OVERFLOW   _OVERFLOW
+#define UNDERFLOW  _UNDERFLOW
+#define TLOSS      _TLOSS
+#define PLOSS      _PLOSS
+
+struct _exception {
+    int    type;   /* the error type, _DOMAIN to _PLOSS */
+    char  *name;   /* the name of the function */
+    double arg1;   /* the first argument */
+    double arg2;   /* the second argument */
+    double retval; /* the value that the function returns */
+};
+#ifndef __cplusplus
+struct exception {
+    int    type;
+    char  *name;
+    double arg1;
+    double arg2;
+    double retval;
+};
+int matherr(struct exception *__e) __picolibc_export;
+#else
+int matherr(struct _exception *__e) __picolibc_export;
+#endif
+int _matherr(struct _exception *__e) __picolibc_export;
 #endif
 
 _END_STD_C

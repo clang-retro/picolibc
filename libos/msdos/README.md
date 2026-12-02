@@ -284,6 +284,9 @@ These files have the other DOS functions of Microsoft C and Turbo C:
 - `stack.c`: `stackavail`. The low end of the stack is
   `__msdos_stack_low` (the end of the BSS in `crt0.S`). On Windows, the
   low end is the word at DGROUP:000Ah.
+- `matherr.c` and `_matherr.c`: the default `matherr` and `_matherr`.
+  They return 0. `<math.h>` declares them and `struct exception`, for
+  programs of the DOS compilers. The math functions do not call them.
 - `nearstring.c` and `dosstdlib.c`: the extensions of `<string.h>` and
   `<stdlib.h>`. `onexit` uses `on_exit`.
 - `fp87.c` and `fp87s.S`: `_control87`, `_clear87`, `_status87` and

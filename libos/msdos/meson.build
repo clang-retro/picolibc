@@ -169,6 +169,8 @@ srcs_os_msdos = [
   'execvpe.c',
   'find.c',
   'ftime.c',
+  'matherr.c',
+  '_matherr.c',
   'fnsplit.c',
   'spawn.c',
   'stack.c',
