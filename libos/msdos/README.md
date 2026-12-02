@@ -227,6 +227,15 @@ and Turbo C with the same names:
   `_bios_timeofday` call INT 13h, 11h, 16h, 12h, 17h, 14h and 1Ah with
   `int86`. The Turbo C names (`biosdisk`, `bioskey` and the others) are
   inline functions that call them.
+- `<xms.h>` (`xms.c`, `farcall.S`): a client of XMS 2.0 and 3.0. INT 2Fh
+  functions 4300h and 4310h find the driver. `__msdos_farcall` calls its
+  entry point with a far call. The functions allocate, lock, unlock,
+  resize and free extended memory blocks, move data (also odd lengths),
+  and control the A20 line, the HMA and the UMBs. A 16-bit program uses
+  the 16-bit functions, so a block has at most 65535 KiB.
+- `<ems.h>` (`ems.c`): a client of EMS 3.2 and 4.0 through INT 67h. The
+  device name `EMMXXXX0` at the segment of the INT 67h vector shows that
+  a manager is installed.
 - `<alloc.h>` (`alloc.c`): `farmalloc`, `farcalloc`, `farrealloc` and
   `farfree` are inline functions on the far heap (`_fmalloc`), for blocks
   of at most 0xFFE0 bytes. `coreleft` gives the room left in the heap of
@@ -357,6 +366,13 @@ address: the VGA memory is at `(char *)0xA0000`, and `MK_FP(seg, off)` of
   interrupts with `__dpmi_regs`, DOS memory, physical address mapping
   (for a linear frame buffer or the registers of a PCI card), memory
   locks and interrupt vectors.
+- **`<xms.h>` and `<ems.h>`** are the ones of 16-bit DOS. `xms.c` calls
+  the driver with function 0301h (`__dpmi_simulate_real_mode_procedure_retf`)
+  and copies data through the transfer buffer. With XMS 3.0 it uses the
+  32-bit functions (88h, 89h, 8Eh and 8Fh). `ems.c` calls INT 67h with
+  function 0300h. DOS/32A takes all extended memory at startup unless the
+  program sets a limit (`DOS32A=/EXTMEM:KIB`, or the limit in the ID32
+  block of the stub).
 - **`<i86.h>`** has `int386`, `int386x`, `intdos`, `intdosx` and
   `segread`, as in Open Watcom (`int86` is a name for `int386`).
   **`<dos.h>`** has the I/O ports (also `inportl` and `outportl`),

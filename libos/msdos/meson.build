@@ -97,6 +97,8 @@ if host_machine.cpu_family() == 'x86'
     'utime.c',
     'waitpid.c',
     'write.c',
+    'ems.c',
+    'xms.c',
     'dpmi' / 'atomic.c',
     'dpmi' / 'dpmi.c',
     'dpmi' / 'emutls.c',
@@ -129,7 +131,8 @@ if host_machine.cpu_family() == 'x86'
   if really_install
     install_headers(['dpmi/include/dos.h', 'dpmi/include/dpmi.h', 'dpmi/include/i86.h',
                      'dpmi/include/pthread.h',
-                     '../../libc/machine/i8086/conio.h', '../../libc/machine/i8086/io.h'],
+                     '../../libc/machine/i8086/conio.h', '../../libc/machine/i8086/io.h',
+                     '../../libc/machine/i8086/ems.h', '../../libc/machine/i8086/xms.h'],
                     install_dir: include_dir)
   endif
 
@@ -241,6 +244,9 @@ srcs_os_msdos = [
   'dllframe.c',
   'dllframesize.c',
   'write.c',
+  'ems.c',
+  'farcall.S',
+  'xms.c',
   'chmod.c',
   'dirent.c',
   'link.c',

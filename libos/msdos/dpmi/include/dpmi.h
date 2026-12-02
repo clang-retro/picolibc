@@ -100,6 +100,11 @@ int                   __dpmi_simulate_real_mode_interrupt(int vector, __dpmi_reg
 /* The same as __dpmi_simulate_real_mode_interrupt. */
 int                   __dpmi_int(int vector, __dpmi_regs *regs);
 
+/* Calls the real-mode far procedure at regs->x.cs:regs->x.ip (0301h).
+ * The procedure must return with RETF. regs->x.ss and regs->x.sp 0 use a
+ * stack of the host. Gives 0, or -1 on an error. */
+int                   __dpmi_simulate_real_mode_procedure_retf(__dpmi_regs *regs);
+
 /* Allocates paragraphs paragraphs of DOS memory (below 1 MB). Gives its
  * real-mode segment, and its selector in *selector, or -1 on an error.
  * The memory is also at the linear address segment * 16. */

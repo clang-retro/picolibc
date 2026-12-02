@@ -127,6 +127,8 @@ extern uint16_t __msdos_psp_sel;
 #define __DPMI_TB_SIZE 4096
 extern uint16_t __dpmi_tb_seg;
 extern char    *__dpmi_tb;
+/* Allocates the transfer buffer the first time. Gives 0, or -1. */
+int             __dpmi_tb_alloc(void);
 #endif
 
 /* Open PATH with the FLAGS of open, the DOS sharing mode SHARE and the

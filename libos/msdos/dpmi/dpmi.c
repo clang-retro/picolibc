@@ -67,6 +67,15 @@ __dpmi_int(int vector, __dpmi_regs *regs)
     return __dpmi_simulate_real_mode_interrupt(vector, regs);
 }
 
+/* Calls a real-mode far procedure with the registers of *regs (0301h).
+ * The procedure returns with RETF. No words are copied from the stack. */
+int
+__dpmi_simulate_real_mode_procedure_retf(__dpmi_regs *regs)
+{
+    struct __msdos_regs r = { .ax = 0x0301, .bx = 0, .cx = 0, .di = (uintptr_t)regs };
+    return call(&r);
+}
+
 /* Allocates DOS memory (0100h). Gives the segment, or -1. */
 int
 __dpmi_allocate_dos_memory(int paragraphs, int *selector)

@@ -47,8 +47,8 @@ uint16_t __dpmi_tb_seg;
 char    *__dpmi_tb;
 
 /* Allocates the transfer buffer the first time. Gives 0, or -1. */
-static int
-transfer_buffer(void)
+int
+__dpmi_tb_alloc(void)
 {
     if (__dpmi_tb)
         return 0;
@@ -68,7 +68,7 @@ truename(struct __msdos_regs *r)
     const char *path = (const char *)(uintptr_t)r->si;
     char       *full = (char *)(uintptr_t)r->di;
     size_t      n = strlen(path) + 1;
-    if (n > __DPMI_TB_SIZE - 128 || transfer_buffer() < 0) {
+    if (n > __DPMI_TB_SIZE - 128 || __dpmi_tb_alloc() < 0) {
         r->ax = 0x03; /* path not found */
         return 1;
     }
