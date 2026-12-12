@@ -67,8 +67,8 @@ now(int64_t *sec, long *nsec)
         return __os9_error(err);
     unsigned long t = r.d0, d = r.d1;
     unsigned      rate = r.d3 >> 16, tick = r.d3 & 0xFFFF;
-    *sec = (int64_t)days_from_civil(d >> 16, (d >> 8) & 0xFF, d & 0xFF) * 86400 +
-           ((t >> 16) & 0xFF) * 3600 + ((t >> 8) & 0xFF) * 60 + (t & 0xFF);
+    *sec = (int64_t)days_from_civil(d >> 16, (d >> 8) & 0xFF, d & 0xFF) * 86400
+        + ((t >> 16) & 0xFF) * 3600 + ((t >> 8) & 0xFF) * 60 + (t & 0xFF);
     *nsec = (rate && tick < rate) ? (long)((uint64_t)tick * 1000000000 / rate) : 0;
     return 0;
 }
@@ -77,7 +77,7 @@ now(int64_t *sec, long *nsec)
  * Returns the time of day.
  */
 int
-gettimeofday(struct timeval *restrict tv, void *restrict tz)
+gettimeofday(struct timeval * restrict tv, void * restrict tz)
 {
     (void)tz;
     int64_t sec;
@@ -143,7 +143,8 @@ nanosleep(const struct timespec *req, struct timespec *rem)
         errno = EINVAL;
         return -1;
     }
-    uint64_t units = (uint64_t)req->tv_sec * 256 + ((uint64_t)req->tv_nsec * 256 + 999999999) / 1000000000;
+    uint64_t units
+        = (uint64_t)req->tv_sec * 256 + ((uint64_t)req->tv_nsec * 256 + 999999999) / 1000000000;
     if (units == 0)
         return 0;
     if (units > 0x7fffffff)

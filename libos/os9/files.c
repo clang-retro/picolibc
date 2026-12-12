@@ -61,10 +61,9 @@ rmdir(const char *path)
     int               err = __OS9_CALL(I_Open, r);
     if (err)
         return __os9_error(err);
-    int fd = (unsigned short)r.d0;
+    int               fd = (unsigned short)r.d0;
     /* SS_Attr: d2 holds the new attributes, without the directory bit. */
-    struct __os9_regs s = { .d0 = fd, .d1 = 0x1C,
-                            .d2 = OS9_ATTR_OREAD | OS9_ATTR_OWRITE };
+    struct __os9_regs s = { .d0 = fd, .d1 = 0x1C, .d2 = OS9_ATTR_OREAD | OS9_ATTR_OWRITE };
     err = __OS9_CALL(I_SetStt, s);
     struct __os9_regs c = { .d0 = fd };
     __OS9_CALL(I_Close, c);

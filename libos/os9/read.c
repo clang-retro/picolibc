@@ -52,7 +52,7 @@ read(int fd, void *buf, size_t count)
     if (count > 0x7fffffff)
         count = 0x7fffffff;
     struct __os9_regs r = { .d0 = fd, .d1 = count, .a0 = buf };
-    int err = (f & __OS9_FD_TTY) ? __OS9_CALL(I_ReadLn, r) : __OS9_CALL(I_Read, r);
+    int               err = (f & __OS9_FD_TTY) ? __OS9_CALL(I_ReadLn, r) : __OS9_CALL(I_Read, r);
     if (err == E_EOF)
         return 0;
     if (err)

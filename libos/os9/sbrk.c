@@ -58,7 +58,7 @@
  * a6, so the address of an undefined weak variable is not NULL: a weak
  * definition is necessary.)
  */
-long _heapsize __attribute__((weak)) = 0;
+long         _heapsize __attribute__((weak)) = 0;
 
 static char *heap_base, *heap_brk, *heap_end;
 
@@ -122,8 +122,7 @@ take_heap(unsigned long min)
 void *
 sbrk(ptrdiff_t incr)
 {
-    if (!heap_base &&
-        take_heap(incr > 0 ? (unsigned long)incr + BLOCK_SLACK : BLOCK_SLACK) < 0)
+    if (!heap_base && take_heap(incr > 0 ? (unsigned long)incr + BLOCK_SLACK : BLOCK_SLACK) < 0)
         return (void *)-1;
     if (incr < 0 ? -incr > heap_brk - heap_base : incr > heap_end - heap_brk) {
         errno = ENOMEM;

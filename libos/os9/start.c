@@ -48,7 +48,7 @@ extern char **environ;
 extern int    main(int, char **, char **);
 void          __os9_start(void) __attribute__((noreturn));
 
-static char *empty_env[1];
+static char  *empty_env[1];
 
 /*
  * Splits the n bytes at s into words at blanks, with "..." and '...'
