@@ -146,6 +146,8 @@ option('win32-emutls', type: 'boolean', value: false,
        description: 'With os-win32: build with -femulated-tls, for DLLs that LoadLibrary loads on Windows before Vista (no TLS directory).')
 option('os-tos', type: 'boolean', value: false,
        description: 'Include libos/tos in libc: Atari TOS (GEMDOS) startup code and system calls (m68k).')
+option('os-os9', type: 'boolean', value: false,
+       description: 'Include libos/os9 in libc: OS-9/68K and CD-RTOS (Philips CD-i) startup code and system calls (m68k).')
 option('os-irix', type: 'boolean', value: false,
        description: 'Include libos/irix in libc: SGI IRIX startup code and system calls for static programs (MIPS o32, n32 and 64).')
 option('os-solaris', type: 'boolean', value: false,

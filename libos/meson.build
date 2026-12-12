@@ -70,6 +70,10 @@ if get_option('os-tos')
   subdir('tos')
 endif
 
+if get_option('os-os9')
+  subdir('os9')
+endif
+
 if get_option('os-irix')
   subdir('irix')
 endif

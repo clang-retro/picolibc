@@ -47,6 +47,13 @@ documentation](https://github.com/picolibc/picolibc/tree/main/doc).
 
     GEMDOS startup code, memory, files, directories and time.
 
+-   :material-alpha-o-box: **[OS-9 and the Philips CD-i](os9.md)**
+
+    ---
+
+    Startup code for reentrant program modules, memory, files,
+    directories and time on OS-9/68K and CD-RTOS.
+
 -   :material-alpha-i-box: **[SGI IRIX](irix.md)**
 
     ---

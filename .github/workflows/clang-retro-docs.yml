@@ -40,6 +40,7 @@ jobs:
             libos/win32
             libos/amigaos
             libos/tos
+            libos/os9
             libos
           persist-credentials: false
       - uses: actions/setup-python@v7

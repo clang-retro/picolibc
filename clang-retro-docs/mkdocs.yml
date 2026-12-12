@@ -23,6 +23,7 @@ extra:
       libos/msdos/README.md: msdos.md
       libos/amigaos/README.md: amigaos.md
       libos/tos/README.md: tos.md
+      libos/os9/README.md: os9.md
       libos/win32/README.md: win32.md
       libos/irix/README.md: irix.md
 
@@ -33,6 +34,7 @@ nav:
   - 32-bit Windows: win32.md
   - AmigaOS: amigaos.md
   - Atari TOS: tos.md
+  - OS-9 and the Philips CD-i: os9.md
   - SGI IRIX: irix.md
   - Building: building.md
   - API reference: api/index.html
