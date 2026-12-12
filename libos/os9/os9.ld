@@ -18,6 +18,11 @@
 
 ENTRY(_start)
 
+/* The link addresses of the module and of the data area. libunwind takes
+   their run-time addresses to relocate the unwind tables. */
+PROVIDE_HIDDEN (__os9_module_base = 0x10000000);
+PROVIDE_HIDDEN (__os9_data_base = 0);
+
 SECTIONS
 {
 	. = 0x10000000 + 0x48;
@@ -58,6 +63,21 @@ SECTIONS
 		KEEP (*(SORT_BY_INIT_PRIORITY(.fini_array.*) SORT_BY_INIT_PRIORITY(.dtors.*)))
 		KEEP (*(.fini_array .dtors))
 		PROVIDE_HIDDEN (__fini_array_end = .);
+		/* The C++ exception tables hold absolute addresses of code and
+		   data, which the kernel relocates, so they are data too. */
+		*(.gcc_except_table .gcc_except_table.*)
+		. = ALIGN(2);
+	}
+
+	/* The unwind tables of C++ exceptions, in the data area for the
+	   same reason. libunwind finds them through these symbols. */
+	.eh_frame : ALIGN(4) {
+		PROVIDE_HIDDEN (__eh_frame_start = .);
+		KEEP (*(.eh_frame))
+		PROVIDE_HIDDEN (__eh_frame_end = .);
+		/* No index (--eh-frame-hdr): libunwind scans the section. */
+		PROVIDE_HIDDEN (__eh_frame_hdr_start = .);
+		PROVIDE_HIDDEN (__eh_frame_hdr_end = .);
 		. = ALIGN(2);
 	}
 
