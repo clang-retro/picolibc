@@ -46,3 +46,11 @@ installs the sysroot.
 - Time: `gettimeofday`, `clock_gettime`, `nanosleep` and `getpid` use
   `F$Time`, `F$Sleep` and `F$ID`.
 - Signals are those of the fallback library: `raise` works.
+- `os9.ld` puts the C++ exception tables (`.eh_frame` and
+  `.gcc_except_table`) in the data area, because they hold absolute
+  addresses. libunwind relocates `.eh_frame` when a program first
+  throws an exception. The script also defines `__os9_module_base` and
+  `__os9_data_base`, the link addresses of the module and of the data
+  area.
+- `crt0.S` calls `__os9_start` through a range thunk if the code is
+  larger than 32K.

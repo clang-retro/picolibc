@@ -65,7 +65,7 @@ _start:
 	move.l	%a3,(__os9_module-0x8000,%a6)
 	move.l	%a5,(__os9_params-0x8000,%a6)
 	move.l	%d5,(__os9_param_size-0x8000,%a6)
-	jsr	(__os9_start,%pc)	/* does not return */
+	jsr	(__os9_start@PLT,%pc)	/* does not return; a thunk if it is far */
 	.size	_start,.-_start
 
 	.section .bss.__os9_start_regs,"aw",@nobits
