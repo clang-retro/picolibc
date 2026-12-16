@@ -50,6 +50,16 @@ fstat(int fd, struct stat *statbuf)
      */
     ret = syscall(LINUX_SYS_statx, fd, "", LINUX_AT_EMPTY_PATH | LINUX_AT_STATX_SYNC_AS_STAT,
                   LINUX_STATX_BASIC_STATS, &statxbuf);
+#ifdef LINUX_HAS_KSTAT
+    if (ret < 0 && errno == ENOSYS) {
+        struct __kernel_stat kstatbuf;
+
+        ret = syscall(LINUX_SYS_fstat, fd, &kstatbuf);
+        if (ret < 0)
+            return ret;
+        return _kstatbuf(statbuf, &kstatbuf);
+    }
+#endif
     if (ret < 0)
         return ret;
     return _statbuf(statbuf, &statxbuf);

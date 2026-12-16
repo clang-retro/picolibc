@@ -53,3 +53,27 @@ _statbuf(struct stat *statbuf, const struct __kernel_statx *statxbuf)
     SIMPLE_MAP_STATX_TIMESTAMP(&statbuf->st_ctim, &statxbuf->stx_ctime);
     return 0;
 }
+
+#ifdef LINUX_HAS_KSTAT
+int
+_kstatbuf(struct stat *statbuf, const struct __kernel_stat *kstatbuf)
+{
+    statbuf->st_dev = (dev_t)kstatbuf->st_dev;
+    statbuf->st_ino = (ino_t)kstatbuf->st_ino;
+    statbuf->st_mode = kstatbuf->st_mode;
+    statbuf->st_nlink = kstatbuf->st_nlink;
+    statbuf->st_uid = kstatbuf->st_uid;
+    statbuf->st_gid = kstatbuf->st_gid;
+    statbuf->st_rdev = (dev_t)kstatbuf->st_rdev;
+    statbuf->st_size = (off_t)kstatbuf->st_size;
+    statbuf->st_blksize = kstatbuf->st_blksize;
+    statbuf->st_blocks = kstatbuf->st_blocks;
+    statbuf->st_atim.tv_sec = (time_t)kstatbuf->st_atime_sec;
+    statbuf->st_atim.tv_nsec = (long)kstatbuf->st_atime_nsec;
+    statbuf->st_mtim.tv_sec = (time_t)kstatbuf->st_mtime_sec;
+    statbuf->st_mtim.tv_nsec = (long)kstatbuf->st_mtime_nsec;
+    statbuf->st_ctim.tv_sec = (time_t)kstatbuf->st_ctime_sec;
+    statbuf->st_ctim.tv_nsec = (long)kstatbuf->st_ctime_nsec;
+    return 0;
+}
+#endif

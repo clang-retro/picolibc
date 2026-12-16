@@ -44,4 +44,15 @@
 
 int _statbuf(struct stat *statbuf, const struct __kernel_statx *statxbuf);
 
+/*
+ * An architecture can give the struct stat of its kernel. Then stat, lstat
+ * and fstat use the old system calls when the kernel has no statx (before
+ * Linux 4.11).
+ */
+#if __has_include(<linux/linux-kstat-struct.h>)
+#include <linux/linux-kstat-struct.h>
+#include <errno.h>
+int _kstatbuf(struct stat *statbuf, const struct __kernel_stat *kstatbuf);
+#endif
+
 #endif /* _LOCAL_STATX_H_ */

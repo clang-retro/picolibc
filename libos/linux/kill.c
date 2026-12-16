@@ -38,6 +38,8 @@
 int
 kill(pid_t pid, int sig)
 {
-    sig = _signal_to_linux(sig);
+    /* Signal 0 checks the process only: it is 0 on Linux too. */
+    if (sig != 0)
+        sig = _signal_to_linux(sig);
     return syscall(LINUX_SYS_kill, pid, sig);
 }

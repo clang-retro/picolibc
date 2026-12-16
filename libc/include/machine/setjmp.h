@@ -378,6 +378,10 @@ _BEGIN_STD_C
 #endif
 
 #ifdef __ia64
+/* 64-bit words: the preserved general, branch and application registers,
+   and f2-f5 and f16-f31 as exponent and significand pairs (61 words).
+   libc/machine/ia64/setjmp.S gives the layout. */
+#define _JBTYPE long
 #define _JBLEN 64
 #endif
 
