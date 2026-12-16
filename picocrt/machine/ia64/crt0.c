@@ -41,11 +41,11 @@
  * program with no arguments.
  */
 
+void _cstart(void *orig_sp);
+
 #ifdef CRT0_LINUX
 char **environ;
 char **__argv;
-
-void   _cstart(void *orig_sp);
 
 /** Find argc, argv and the environment, and start the program. */
 void
@@ -59,8 +59,6 @@ _cstart(void *orig_sp)
     __start((int)argc, argv);
 }
 #else
-void   _cstart(void *orig_sp);
-
 /** Start the program with no arguments. */
 void
 _cstart(void *orig_sp)
