@@ -114,4 +114,8 @@ if get_option('os-win32')
   subdir('win32')
 endif
 
+if get_option('os-xbox')
+  subdir('xbox')
+endif
+
 subdir('dummyhost')
