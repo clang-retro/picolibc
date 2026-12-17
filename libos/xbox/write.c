@@ -73,8 +73,8 @@ write(int fd, const void *buf, size_t count)
     struct __xbox_io_status iosb;
     /* An offset of -1 writes at the end of the file. */
     int64_t                 end = -1;
-    __xbox_status           s = NtWriteFile(f->handle, NULL, NULL, NULL, &iosb, buf, count,
-                                            (f->flags & __XBOX_FD_APPEND) ? &end : NULL);
+    int64_t                *offset = (f->flags & __XBOX_FD_APPEND) ? &end : NULL;
+    __xbox_status           s = NtWriteFile(f->handle, NULL, NULL, NULL, &iosb, buf, count, offset);
     if (!__XBOX_SUCCESS(s))
         return __xbox_error(s);
     return (ssize_t)iosb.information;
