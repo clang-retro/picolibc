@@ -47,11 +47,11 @@
 #define DLL_PROCESS_DETACH 0
 #define DLL_PROCESS_ATTACH 1
 
-void                __main(void);
-void                __call_exitprocs(int code, void *param);
+void                        __main(void);
+void                        __call_exitprocs(int code, void *param);
 
-extern __win32_bool __WIN32_WINAPI __attribute__((__weak__))
-DllMain(__win32_handle module, __win32_dword reason, void *reserved);
+extern __win32_bool         __WIN32_WINAPI __attribute__((__weak__))
+                            DllMain(__win32_handle module, __win32_dword reason, void *reserved);
 
 __win32_bool __WIN32_WINAPI DllMainCRTStartup(__win32_handle module, __win32_dword reason,
                                               void *reserved);
