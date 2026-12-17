@@ -33,15 +33,22 @@
 # OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
+# Windows (libos/win32) uses COFF objects. The assembly string routines use
+# ELF directives, and tls.c is for ELF TLS, so Windows uses only setjmp.S
+# and the generic C string functions.
 srcs_machine = [
-  'memcpy.S',
-  'memset.S',
   'setjmp.S',
-  'strcmp.S',
-  'strlen.c',
-  'strncpy.c',
-  'tls.c',
 ]
+if not get_option('os-win32')
+  srcs_machine += [
+    'memcpy.S',
+    'memset.S',
+    'strcmp.S',
+    'strlen.c',
+    'strncpy.c',
+    'tls.c',
+  ]
+endif
 
 subdir('machine')
 
