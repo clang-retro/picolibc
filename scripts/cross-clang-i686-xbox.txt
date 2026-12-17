@@ -1,0 +1,20 @@
+# The original Xbox (2001): a Pentium III class CPU with SSE, with the
+# Xbox kernel (xboxkrnl.exe) for the libos/xbox layer, built with the
+# clang-retro LLVM toolchain (https://github.com/clang-retro/llvm).
+# Programs are i686 PE programs in the MinGW style, which the xbox-sdk
+# converts to XBE programs. -fno-auto-import keeps the library from
+# needing the mingw-w64 runtime's pseudo relocations.
+[binaries]
+c = ['clang', '--target=i686-pc-windows-gnu', '-march=pentium3', '-nostdlib', '-nostdlibinc', '-fno-auto-import']
+ar = 'llvm-ar'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'windows'
+cpu_family = 'x86'
+cpu = 'i686'
+endian = 'little'
+
+[properties]
+skip_sanity_check = true

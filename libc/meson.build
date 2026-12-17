@@ -90,6 +90,7 @@ src_cpart += get_variable('src_os_nextstep', [])
 src_cpart += get_variable('src_os_aix', [])
 src_cpart += get_variable('src_os_os2', [])
 src_cpart += get_variable('src_os_win32', [])
+src_cpart += get_variable('src_os_xbox', [])
 
 subdir('include')
 
