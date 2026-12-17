@@ -93,7 +93,7 @@ ___w64_mingwthr_remove_key_dtor(__win32_dword key)
 #define DLL_PROCESS_DETACH 0
 #define DLL_THREAD_DETACH  3
 
-static void __attribute__((__stdcall__))
+static void __WIN32_WINAPI
 run_key_dtors(void *module, __win32_dword reason, void *reserved)
 {
     (void)module;
@@ -112,6 +112,6 @@ run_key_dtors(void *module, __win32_dword reason, void *reserved)
     }
 }
 
-static void(__attribute__((__stdcall__)) * const key_dtor_callback)(void *, __win32_dword, void *)
+static void(__WIN32_WINAPI * const key_dtor_callback)(void *, __win32_dword, void *)
     __attribute__((__section__(".CRT$XLD"), __used__))
     = run_key_dtors;

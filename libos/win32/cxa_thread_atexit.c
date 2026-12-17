@@ -86,7 +86,7 @@ __cxa_thread_atexit(void (*dtor)(void *), void *obj, void *dso)
 
 #define DLL_THREAD_DETACH 3
 
-static void __attribute__((__stdcall__))
+static void __WIN32_WINAPI
 thread_detach(void *module, __win32_dword reason, void *reserved)
 {
     (void)module;
@@ -97,7 +97,6 @@ thread_detach(void *module, __win32_dword reason, void *reserved)
 
 /* Before the TlsAlloc key destructors in .CRT$XLD, which std::
  * notify_all_at_thread_exit and the like use. */
-static void(__attribute__((__stdcall__)) * const thread_dtor_callback)(void *, __win32_dword,
-                                                                       void *)
+static void(__WIN32_WINAPI * const thread_dtor_callback)(void *, __win32_dword, void *)
     __attribute__((__section__(".CRT$XLC"), __used__))
     = thread_detach;

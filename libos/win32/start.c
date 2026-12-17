@@ -39,12 +39,23 @@
 
 extern char **environ;
 
-extern int    main(int, char **, char **);
-extern int __attribute__((__stdcall__, __weak__))
-     WinMain(__win32_handle instance, __win32_handle prev, char *cmdline, int show);
+#ifdef _WIN32_WCE
+/* On Windows CE, WinMain gets the command line as a wide string. A program
+ * has main or WinMain. */
+extern int __attribute__((__weak__)) main(int, char **, char **);
+extern int                           __WIN32_WINAPI __attribute__((__weak__))
+     WinMain(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show);
 void __main(void);
-void mainCRTStartup(void);
-void WinMainCRTStartup(void);
+void mainCRTStartup(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show);
+void WinMainCRTStartup(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show);
+#else
+extern int main(int, char **, char **);
+extern int __WIN32_WINAPI __attribute__((__weak__))
+           WinMain(__win32_handle instance, __win32_handle prev, char *cmdline, int show);
+void       __main(void);
+void       mainCRTStartup(void);
+void       WinMainCRTStartup(void);
+#endif
 
 /*
  * Split a command line into words the way the Microsoft C library does.
@@ -169,6 +180,36 @@ __win32_init_args(int *argcp, char ***argvp)
 #define ENTRY __attribute__((__used__))
 #endif
 
+#ifdef _WIN32_WCE
+/*
+ * The entry point of Windows CE programs. Windows CE has one subsystem for
+ * all programs, and gives the entry point the arguments of WinMain: the
+ * command line has no program name. The entry point calls main when the
+ * program has it, and WinMain if not.
+ */
+ENTRY void
+mainCRTStartup(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show)
+{
+    __wince_set_entry_args(cmdline, show);
+    __win32_init();
+    if (main || !WinMain) {
+        int    argc;
+        char **argv;
+        __win32_init_args(&argc, &argv);
+        __main();
+        exit(main(argc, argv, environ));
+    }
+    __main();
+    exit(WinMain(instance, prev, cmdline ? cmdline : (wchar_t *)L"", show));
+}
+
+/* The same entry point, by the name of GUI programs. */
+ENTRY void
+WinMainCRTStartup(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show)
+{
+    mainCRTStartup(instance, prev, cmdline, show);
+}
+#else
 /* The entry point of console programs. */
 ENTRY void
 mainCRTStartup(void)
@@ -213,3 +254,4 @@ WinMainCRTStartup(void)
     __main();
     exit(WinMain(GetModuleHandleA(NULL), NULL, cmd, show));
 }
+#endif /* _WIN32_WCE */

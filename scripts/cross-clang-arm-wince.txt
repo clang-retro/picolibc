@@ -1,0 +1,20 @@
+# Windows CE 5.0 and later on ARM (ARMv4T and later), built with the
+# clang-retro LLVM toolchain (https://github.com/clang-retro/llvm) for the
+# libos/win32 layer. The library calls only coredll.dll. Windows CE has no
+# native TLS, so the build uses emulated TLS (the default of the target),
+# and -fno-auto-import keeps the library from needing the mingw-w64
+# runtime's pseudo relocations.
+[binaries]
+c = ['clang', '--target=armv4t-pc-wince5.0-gnu', '-nostdlib', '-nostdlibinc', '-fno-auto-import']
+ar = 'llvm-ar'
+nm = 'llvm-nm'
+strip = 'llvm-strip'
+
+[host_machine]
+system = 'windows'
+cpu_family = 'arm'
+cpu = 'armv4t'
+endian = 'little'
+
+[properties]
+skip_sanity_check = true

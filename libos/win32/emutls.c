@@ -166,7 +166,7 @@ __emutls_get_address(struct __emutls_control *control)
 
 /* Frees the objects of the calling thread when it ends, or when the
  * module is unloaded or the program exits. */
-static void __attribute__((__stdcall__))
+static void __WIN32_WINAPI
 emutls_detach(void *module, __win32_dword reason, void *reserved)
 {
     (void)module;
@@ -186,6 +186,6 @@ emutls_detach(void *module, __win32_dword reason, void *reserved)
 
 /* After the thread_local destructors (.CRT$XLC) and the TlsAlloc key
  * destructors (.CRT$XLD), which can still use thread-local variables. */
-static void(__attribute__((__stdcall__)) * const emutls_callback)(void *, __win32_dword, void *)
+static void(__WIN32_WINAPI * const emutls_callback)(void *, __win32_dword, void *)
     __attribute__((__section__(".CRT$XLY"), __used__))
     = emutls_detach;

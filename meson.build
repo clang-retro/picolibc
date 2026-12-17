@@ -377,8 +377,10 @@ endif
 
 # The emulated TLS build of libos/win32: thread-local variables go
 # through __emutls_get_address (libos/win32/emutls.c), and the modules
-# have no TLS directory.
-if get_option('os-win32') and get_option('win32-emutls')
+# have no TLS directory. Windows CE has no TLS directory, so its build is
+# always the emulated TLS build.
+win32_wince = get_option('os-win32') and cc.get_define('_WIN32_WCE') != ''
+if get_option('os-win32') and (get_option('win32-emutls') or win32_wince)
   c_args += ['-femulated-tls', '-D__WIN32_EMUTLS']
 endif
 

@@ -47,16 +47,16 @@
 #define DLL_PROCESS_DETACH 0
 #define DLL_PROCESS_ATTACH 1
 
-void __main(void);
-void __call_exitprocs(int code, void *param);
+void                        __main(void);
+void                        __call_exitprocs(int code, void *param);
 
-extern __win32_bool __attribute__((__stdcall__, __weak__))
-DllMain(__win32_handle module, __win32_dword reason, void *reserved);
+extern __win32_bool         __WIN32_WINAPI __attribute__((__weak__))
+                            DllMain(__win32_handle module, __win32_dword reason, void *reserved);
 
-__win32_bool __attribute__((__stdcall__)) DllMainCRTStartup(__win32_handle module,
-                                                            __win32_dword reason, void *reserved);
+__win32_bool __WIN32_WINAPI DllMainCRTStartup(__win32_handle module, __win32_dword reason,
+                                              void *reserved);
 
-int                                       __win32_in_dll;
+int                         __win32_in_dll;
 
 /* The entry point: sets up the library and runs the constructors, then
  * DllMain, then the atexit functions and destructors at unload. Windows
@@ -64,7 +64,7 @@ int                                       __win32_in_dll;
  * TLS build has no TLS directory, so there this runs them for the
  * threads that start and end: thread_local destructors and the
  * destructors of TlsAlloc keys need them. */
-__win32_bool __attribute__((__stdcall__, __used__))
+__win32_bool                __WIN32_WINAPI __attribute__((__used__))
 DllMainCRTStartup(__win32_handle module, __win32_dword reason, void *reserved)
 {
     if (reason == DLL_PROCESS_ATTACH) {
