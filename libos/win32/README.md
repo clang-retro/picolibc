@@ -122,13 +122,14 @@ the builtins on the link line, thus the linker uses this one.
 
 ## Windows CE
 
-The same layer builds for Windows CE on ARM, x86 and MIPS
-(`armv4t-pc-wince*-gnu`, `i686-pc-wince*-gnu` and `mipsel-pc-wince*-gnu`). Programs
+The same layer builds for Windows CE on ARM, x86, MIPS and SuperH
+(`armv4t-pc-wince*-gnu`, `i686-pc-wince*-gnu`, `mipsel-pc-wince*-gnu`,
+`sh3-pc-wince*-gnu` and `sh4-pc-wince*-gnu`). Programs
 import only `coredll.dll`. `wince.c` supplies the ANSI and NT calls that
 CE does not have (for example `CreateFileA`, `GetCurrentDirectoryA` and
 `GetStdHandle`), and `local-win32.h` maps those names to the `__wince_*`
 functions. CE has no current directory, so the library keeps one. CE
-builds always use emulated TLS. On ARM and MIPS, Windows uses only
+builds always use emulated TLS. On ARM, MIPS and SuperH, Windows uses only
 `setjmp.S` from `libc/machine`, because the other assembly files use ELF
 directives. Use `scripts/cross-clang-arm-wince.txt`. The wince-sdk
 repository builds the full sysroot.

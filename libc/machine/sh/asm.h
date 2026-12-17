@@ -14,7 +14,10 @@ THIS SOFTWARE IS PROVIDED ``AS IS'' AND WITHOUT ANY EXPRESS OR
 IMPLIED WARRANTIES, INCLUDING, WITHOUT LIMITATION, THE IMPLIED
 WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
  */
-#ifdef __STDC__
+#if defined(_WIN32)
+/* Windows CE: C names have no prefix. */
+# define _C_LABEL(x)    x
+#elif defined(__STDC__)
 # define _C_LABEL(x)    _ ## x
 #else
 # define _C_LABEL(x)    _/**/x
