@@ -29,4 +29,9 @@ SUCH DAMAGE.
 #ifndef _SYS_FCNTL_H_
 #define _SYS_FCNTL_H_
 #include <sys/_default_fcntl.h>
+
+/* Windows (libos/win32) has text and binary modes. */
+#ifdef _WIN32
+#include <sys/_win32_fcntl.h>
+#endif
 #endif
