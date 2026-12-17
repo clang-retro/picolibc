@@ -66,7 +66,7 @@ struct thunk_ex {
 
 /* Runs the start routine of a _beginthreadex thread, then the thread end
  * work. The result is the exit code of the thread. */
-static __win32_dword __stdcall
+static __win32_dword __WIN32_WINAPI
 run_ex(void *data)
 {
     struct thunk_ex t = *(struct thunk_ex *)data;
@@ -117,7 +117,7 @@ struct thunk {
 
 /* Runs the start routine of a _beginthread thread, then the thread end
  * work. */
-static __win32_dword __stdcall
+static __win32_dword __WIN32_WINAPI
 run(void *data)
 {
     struct thunk t = *(struct thunk *)data;

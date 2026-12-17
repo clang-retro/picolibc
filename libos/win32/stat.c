@@ -105,6 +105,11 @@ drive(const char *full)
 static int
 is_root(const char *full)
 {
+#ifdef _WIN32_WCE
+    /* Windows CE has one root, "\". */
+    if ((full[0] == '\\' || full[0] == '/') && full[1] == '\0')
+        return 1;
+#endif
     if (isalpha((unsigned char)full[0]) && full[1] == ':')
         return (full[2] == '\\' || full[2] == '/') && full[3] == '\0';
     if ((full[0] == '\\' || full[0] == '/') && (full[1] == '\\' || full[1] == '/')) {

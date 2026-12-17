@@ -50,7 +50,65 @@
  * unless a comment says the function is looked up at run time.
  */
 
+#ifdef _WIN32_WCE
+/*
+ * Windows CE: everything comes from coredll.dll, through the thunks of its
+ * import library. WINAPI is __cdecl on x86 and the only convention on ARM
+ * and MIPS. coredll.dll has only the wide forms of the functions with
+ * names, and no console, current directory, environment or standard
+ * handles: wince.c has the functions below in their place.
+ */
+#define __WIN32_API
+#define __WIN32_WINAPI
+#define Beep                    __wince_Beep
+#define CreateDirectoryA        __wince_CreateDirectoryA
+#define CreateFileA             __wince_CreateFileA
+#define CreatePipe              __wince_CreatePipe
+#define CreateProcessA          __wince_CreateProcessA
+#define DeleteFileA             __wince_DeleteFileA
+#define DuplicateHandle         __wince_DuplicateHandle
+#define ExitProcess             __wince_ExitProcess
+#define FindFirstFileA          __wince_FindFirstFileA
+#define FindNextFileA           __wince_FindNextFileA
+#define GetCommandLineA         __wince_GetCommandLineA
+#define GetConsoleMode          __wince_GetConsoleMode
+#define GetCurrentDirectoryA    __wince_GetCurrentDirectoryA
+#define GetCurrentProcess       __wince_GetCurrentProcess
+#define GetCurrentProcessId     __wince_GetCurrentProcessId
+#define GetCurrentThreadId      __wince_GetCurrentThreadId
+#define GetDiskFreeSpaceA       __wince_GetDiskFreeSpaceA
+#define GetEnvironmentStrings   __wince_GetEnvironmentStrings
+#define GetFileAttributesA      __wince_GetFileAttributesA
+#define GetFileType             __wince_GetFileType
+#define GetFullPathNameA        __wince_GetFullPathNameA
+#define GetLogicalDrives        __wince_GetLogicalDrives
+#define GetModuleFileNameA      __wince_GetModuleFileNameA
+#define GetModuleHandleA        __wince_GetModuleHandleA
+#define GetProcAddress          __wince_GetProcAddress
+#define GetStartupInfoA         __wince_GetStartupInfoA
+#define GetStdHandle            __wince_GetStdHandle
+#define GetVersion              __wince_GetVersion
+#define LoadLibraryA            __wince_LoadLibraryA
+#define LockFile                __wince_LockFile
+#define MoveFileA               __wince_MoveFileA
+#define PeekConsoleInputA       __wince_PeekConsoleInputA
+#define ReadConsoleA            __wince_ReadConsoleA
+#define ReadConsoleInputA       __wince_ReadConsoleInputA
+#define RemoveDirectoryA        __wince_RemoveDirectoryA
+#define SetConsoleMode          __wince_SetConsoleMode
+#define SetCurrentDirectoryA    __wince_SetCurrentDirectoryA
+#define SetEnvironmentVariableA __wince_SetEnvironmentVariableA
+#define SetFileAttributesA      __wince_SetFileAttributesA
+#define SetStdHandle            __wince_SetStdHandle
+#define UnlockFile              __wince_UnlockFile
+#define WriteConsoleA           __wince_WriteConsoleA
+/* Keeps the arguments that Windows CE gives to the entry point (start.c). */
+void __wince_set_entry_args(const wchar_t *cmdline, int show);
+#else
 #define __WIN32_API __attribute__((__dllimport__, __stdcall__))
+/* The calling convention of Win32 callbacks (WINAPI). */
+#define __WIN32_WINAPI __attribute__((__stdcall__))
+#endif
 
 typedef void         *__win32_handle;
 typedef unsigned long __win32_dword;
@@ -176,7 +234,7 @@ __WIN32_API int WideCharToMultiByte(unsigned int codepage, __win32_dword flags, 
                                     int nwide, char *multi, int nmulti, const char *defchar,
                                     __win32_bool *useddef);
 __WIN32_API __win32_handle CreateThread(void *security, __win32_dword                  stack,
-                                        __win32_dword(__stdcall *start)(void *), void *arg,
+                                        __win32_dword(__WIN32_WINAPI *start)(void *), void *arg,
                                         __win32_dword flags, __win32_dword *id);
 __WIN32_API void           ExitThread(__win32_dword status) __attribute__((__noreturn__));
 __WIN32_API __win32_bool ReadFile(__win32_handle h, void *buf, __win32_dword n, __win32_dword *done,

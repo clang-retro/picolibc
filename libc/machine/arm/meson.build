@@ -32,27 +32,34 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
 # OF THE POSSIBILITY OF SUCH DAMAGE.
 #
+# Windows CE uses COFF objects. The assembly string routines use ELF
+# directives, so Windows CE uses only setjmp.S and the generic C string
+# functions. The TLS and interrupt files are for bare-metal targets.
 srcs_machine = [
   'setjmp.S',
-  'strcmp.S',
-  'strcpy.S',
-  'aeabi_memset.c',
-  'bzero.c',
-  'interrupt.c',
-  'memchr.c',
-  'memchr.S',
-  'memcmp.c',
-  'memcpy.c',
-  'memcpy.S',
-  'memmove.c',
-  'memset.c',
-  'memset.S',
-  'read_tp.S',
-  'set_tls.c',
-  'strlen.c',
-  'strlen.S',
-  'tls.c',
 ]
+if not win32_wince
+  srcs_machine += [
+    'strcmp.S',
+    'strcpy.S',
+    'aeabi_memset.c',
+    'bzero.c',
+    'interrupt.c',
+    'memchr.c',
+    'memchr.S',
+    'memcmp.c',
+    'memcpy.c',
+    'memcpy.S',
+    'memmove.c',
+    'memset.c',
+    'memset.S',
+    'read_tp.S',
+    'set_tls.c',
+    'strlen.c',
+    'strlen.S',
+    'tls.c',
+  ]
+endif
 
 subdir('machine')
 subdir('sys')

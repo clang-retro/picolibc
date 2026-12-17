@@ -52,7 +52,7 @@ getpid(void)
 
 int _getpid(void) __attribute__((__alias__("getpid")));
 
-typedef unsigned char(__attribute__((__stdcall__)) * rtl_gen_random_t)(void *, unsigned long);
+typedef unsigned char(__WIN32_WINAPI * rtl_gen_random_t)(void *, unsigned long);
 
 static uint64_t
 mix(uint64_t x)

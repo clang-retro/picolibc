@@ -40,33 +40,7 @@
 
 #ifdef _WIN32
 
-/* Text and binary modes of the Windows C library. A file opened with
- * neither gets the mode in _fmode, which starts as O_TEXT. */
-#define _FTEXT       0x10000
-#define _FBINARY     0x20000
-#define O_TEXT       _FTEXT
-#define O_BINARY     _FBINARY
-#define _O_TEXT      O_TEXT
-#define _O_BINARY    O_BINARY
-#define O_NOINHERIT  _FNOINHERIT
-#define _O_NOINHERIT O_NOINHERIT
-#define _O_RDONLY    O_RDONLY
-#define _O_WRONLY    O_WRONLY
-#define _O_RDWR      O_RDWR
-#define _O_APPEND    O_APPEND
-#define _O_CREAT     O_CREAT
-#define _O_TRUNC     O_TRUNC
-#define _O_EXCL      O_EXCL
-
-_BEGIN_STD_C
-
-extern int _fmode;
-
-/* Set a descriptor to O_TEXT or O_BINARY. Returns the previous mode, or -1. */
-int        setmode(int fd, int mode);
-int        _setmode(int fd, int mode);
-
-_END_STD_C
+#include <sys/_win32_fcntl.h>
 
 #elif defined(__MSDOS__)
 

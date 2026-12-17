@@ -50,7 +50,6 @@ srcs_os_win32 = [
   'fd.c',
   'files.c',
   'findfile.c',
-  'fpu.c',
   'init.c',
   'keydtor.c',
   'lock.c',
@@ -73,6 +72,16 @@ srcs_os_win32 = [
   'utime.c',
   'write.c',
 ]
+
+# The x87 control word functions (_control87 and the others).
+if host_cpu_family in ['x86', 'x86_64']
+  srcs_os_win32 += ['fpu.c']
+endif
+
+# Windows CE: the functions that coredll.dll does not have.
+if win32_wince
+  srcs_os_win32 += ['wince.c']
+endif
 
 srcs_os_win32_fallback = [
   'fpathconf.c',

@@ -41,6 +41,7 @@ inc_sys_headers_all = [
   'config.h',
   'custom_file.h',
   '_default_fcntl.h',
+  '_win32_fcntl.h',
   'dirent.h',
   'dir.h',
   'errno.h',
