@@ -44,8 +44,8 @@
  * starts or ends; the linker sorts .CRT$XL* sections by name.
  */
 
-typedef void(__WIN32_WINAPI
-             * __win32_tls_callback)(void *module, __win32_dword reason, void *reserved);
+typedef void(__WIN32_WINAPI *__win32_tls_callback)(void *module, __win32_dword reason,
+                                                   void *reserved);
 
 /* The emulated TLS build (-Dwin32-emutls=true) keeps thread-local
  * variables in emutls.c, so its modules have no TLS directory, which

@@ -113,5 +113,4 @@ run_key_dtors(void *module, __win32_dword reason, void *reserved)
 }
 
 static void(__WIN32_WINAPI * const key_dtor_callback)(void *, __win32_dword, void *)
-    __attribute__((__section__(".CRT$XLD"), __used__))
-    = run_key_dtors;
+    __attribute__((__section__(".CRT$XLD"), __used__)) = run_key_dtors;

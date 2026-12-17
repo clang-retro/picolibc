@@ -43,15 +43,15 @@ extern char **environ;
 /* On Windows CE, WinMain gets the command line as a wide string. A program
  * has main or WinMain. */
 extern int __attribute__((__weak__)) main(int, char **, char **);
-extern int __WIN32_WINAPI __attribute__((__weak__))
-     WinMain(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show);
+extern int                           __WIN32_WINAPI __attribute__((__weak__))
+WinMain(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show);
 void __main(void);
 void mainCRTStartup(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show);
 void WinMainCRTStartup(__win32_handle instance, __win32_handle prev, wchar_t *cmdline, int show);
 #else
-extern int    main(int, char **, char **);
+extern int main(int, char **, char **);
 extern int __WIN32_WINAPI __attribute__((__weak__))
-     WinMain(__win32_handle instance, __win32_handle prev, char *cmdline, int show);
+WinMain(__win32_handle instance, __win32_handle prev, char *cmdline, int show);
 void __main(void);
 void mainCRTStartup(void);
 void WinMainCRTStartup(void);

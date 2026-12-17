@@ -56,8 +56,7 @@ unlink(const char *path)
     return __win32_error(error);
 }
 
-typedef __win32_bool(__WIN32_WINAPI * move_file_ex_t)(const char *, const char *,
-                                                                    __win32_dword);
+typedef __win32_bool(__WIN32_WINAPI *move_file_ex_t)(const char *, const char *, __win32_dword);
 
 /* rename() replaces an existing file, as in POSIX. MoveFileExA does that
  * on Windows NT; Windows 9x has only MoveFileA, so the old file is

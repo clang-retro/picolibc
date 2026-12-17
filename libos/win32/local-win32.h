@@ -105,7 +105,7 @@
 /* Keeps the arguments that Windows CE gives to the entry point (start.c). */
 void __wince_set_entry_args(const wchar_t *cmdline, int show);
 #else
-#define __WIN32_API __attribute__((__dllimport__, __stdcall__))
+#define __WIN32_API    __attribute__((__dllimport__, __stdcall__))
 /* The calling convention of Win32 callbacks (WINAPI). */
 #define __WIN32_WINAPI __attribute__((__stdcall__))
 #endif
@@ -233,7 +233,7 @@ __WIN32_API __win32_dword  GetVersion(void);
 __WIN32_API int WideCharToMultiByte(unsigned int codepage, __win32_dword flags, const wchar_t *wide,
                                     int nwide, char *multi, int nmulti, const char *defchar,
                                     __win32_bool *useddef);
-__WIN32_API __win32_handle CreateThread(void *security, __win32_dword                  stack,
+__WIN32_API __win32_handle CreateThread(void *security, __win32_dword                       stack,
                                         __win32_dword(__WIN32_WINAPI *start)(void *), void *arg,
                                         __win32_dword flags, __win32_dword *id);
 __WIN32_API void           ExitThread(__win32_dword status) __attribute__((__noreturn__));
@@ -324,12 +324,12 @@ __WIN32_API void          EnterCriticalSection(struct __win32_critical_section *
 __WIN32_API void          LeaveCriticalSection(struct __win32_critical_section *cs);
 __WIN32_API void          DeleteCriticalSection(struct __win32_critical_section *cs);
 
-__WIN32_API __win32_bool  CreateProcessA(const char *application, char *command_line,
-                                         struct __win32_security_attributes *process_security,
-                                         struct __win32_security_attributes *thread_security,
-                                         __win32_bool inherit, __win32_dword flags, void *env,
-                                         const char *directory, struct __win32_startup_info *startup,
-                                         struct __win32_process_info *info);
+__WIN32_API __win32_bool CreateProcessA(const char *application, char *command_line,
+                                        struct __win32_security_attributes *process_security,
+                                        struct __win32_security_attributes *thread_security,
+                                        __win32_bool inherit, __win32_dword flags, void *env,
+                                        const char *directory, struct __win32_startup_info *startup,
+                                        struct __win32_process_info *info);
 __WIN32_API __win32_dword WaitForSingleObject(__win32_handle h, __win32_dword ms);
 __WIN32_API __win32_bool  GetExitCodeProcess(__win32_handle h, __win32_dword *status);
 

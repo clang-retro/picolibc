@@ -49,14 +49,14 @@
 #include <strings.h>
 #include <wchar.h>
 
-#define MAX_PATH                     260
-#define ERROR_FILENAME_EXCED_RANGE   206
-#define ERROR_PATH_NOT_FOUND         3
-#define ERROR_INVALID_PARAMETER      87
-#define VER_PLATFORM_WIN32_CE        3
+#define MAX_PATH                   260
+#define ERROR_FILENAME_EXCED_RANGE 206
+#define ERROR_PATH_NOT_FOUND       3
+#define ERROR_INVALID_PARAMETER    87
+#define VER_PLATFORM_WIN32_CE      3
 
 /* GetCurrentProcess() of Windows CE: SH_CURPROC plus SYS_HANDLE_BASE. */
-#define WINCE_CURRENT_PROCESS        ((__win32_handle)(uintptr_t)0x42)
+#define WINCE_CURRENT_PROCESS ((__win32_handle)(uintptr_t)0x42)
 
 /* The Windows CE forms of the structures, with wide names. */
 struct find_data_w {
@@ -96,8 +96,8 @@ __WIN32_API __win32_bool   GetDiskFreeSpaceExW(const wchar_t *root, uint64_t *av
 __WIN32_API __win32_bool   GetStdioPathW(__win32_dword id, wchar_t *path, __win32_dword *size);
 
 /* The arguments of the entry point, from start.c. */
-static const wchar_t *entry_cmdline = L"";
-static int            entry_show = __WIN32_SW_SHOWDEFAULT;
+static const wchar_t      *entry_cmdline = L"";
+static int                 entry_show = __WIN32_SW_SHOWDEFAULT;
 
 /* Keeps the command line and the show state that Windows CE gives to the
  * entry point of a program. */
@@ -247,9 +247,8 @@ full_wide(const char *name, wchar_t *out)
 
 /* CreateFileW with a name relative to the current directory. */
 static __win32_handle
-__wince_CreateFileW(const wchar_t *name, __win32_dword access, __win32_dword share,
-                    void *security, __win32_dword disposition, __win32_dword flags,
-                    __win32_handle template_file)
+__wince_CreateFileW(const wchar_t *name, __win32_dword access, __win32_dword share, void *security,
+                    __win32_dword disposition, __win32_dword flags, __win32_handle template_file)
 {
     wchar_t full[MAX_PATH];
     if (!full_path(name, full))
@@ -490,10 +489,10 @@ __wince_GetStdHandle(__win32_dword which)
         __win32_dword size = sizeof(path);
         std_opened |= (unsigned char)(1 << i);
         if (GetStdioPathW((__win32_dword)i, path, &size) && path[0]) {
-            __win32_handle h = CreateFileW(
-                path, i == 0 ? __WIN32_GENERIC_READ : __WIN32_GENERIC_WRITE,
-                __WIN32_FILE_SHARE_READ | __WIN32_FILE_SHARE_WRITE, NULL,
-                i == 0 ? __WIN32_OPEN_EXISTING : __WIN32_OPEN_ALWAYS, 0, NULL);
+            __win32_handle h
+                = CreateFileW(path, i == 0 ? __WIN32_GENERIC_READ : __WIN32_GENERIC_WRITE,
+                              __WIN32_FILE_SHARE_READ | __WIN32_FILE_SHARE_WRITE, NULL,
+                              i == 0 ? __WIN32_OPEN_EXISTING : __WIN32_OPEN_ALWAYS, 0, NULL);
             if (h != __WIN32_INVALID_HANDLE)
                 std_handles[i] = h;
         }
@@ -601,8 +600,8 @@ __wince_CreateProcessA(const char *application, char *command_line,
         SetLastError(ERROR_FILENAME_EXCED_RANGE);
         return 0;
     }
-    return CreateProcessW(app_arg, command_line ? args : NULL, NULL, NULL, 0, flags & 0xffff,
-                          NULL, NULL, NULL, info);
+    return CreateProcessW(app_arg, command_line ? args : NULL, NULL, NULL, 0, flags & 0xffff, NULL,
+                          NULL, NULL, info);
 }
 
 /* GetModuleHandleA: GetModuleHandleW. kernel32.dll is coredll.dll, which has
@@ -839,8 +838,8 @@ __win32_bool __wince_ReadConsoleInputA(__win32_handle h, void *buf, __win32_dwor
                                        __win32_dword *done);
 __win32_bool __wince_PeekConsoleInputA(__win32_handle h, void *buf, __win32_dword n,
                                        __win32_dword *done);
-__win32_bool __wince_ReadConsoleA(__win32_handle h, void *buf, __win32_dword n,
-                                  __win32_dword *done, void *reserved);
+__win32_bool __wince_ReadConsoleA(__win32_handle h, void *buf, __win32_dword n, __win32_dword *done,
+                                  void *reserved);
 __win32_bool __wince_WriteConsoleA(__win32_handle h, const void *buf, __win32_dword n,
                                    __win32_dword *done, void *reserved);
 

@@ -97,7 +97,5 @@ thread_detach(void *module, __win32_dword reason, void *reserved)
 
 /* Before the TlsAlloc key destructors in .CRT$XLD, which std::
  * notify_all_at_thread_exit and the like use. */
-static void(__WIN32_WINAPI * const thread_dtor_callback)(void *, __win32_dword,
-                                                                       void *)
-    __attribute__((__section__(".CRT$XLC"), __used__))
-    = thread_detach;
+static void(__WIN32_WINAPI * const thread_dtor_callback)(void *, __win32_dword, void *)
+    __attribute__((__section__(".CRT$XLC"), __used__)) = thread_detach;

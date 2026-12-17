@@ -51,9 +51,9 @@
 /* From libc/stdio/sflags.c */
 int __stdio_flags(const char *mode, int *optr);
 
-typedef __win32_handle(__WIN32_WINAPI *create_file_w_t)(const wchar_t *, __win32_dword, __win32_dword,
-                                                   void *, __win32_dword, __win32_dword,
-                                                   __win32_handle);
+typedef __win32_handle(__WIN32_WINAPI *create_file_w_t)(const wchar_t *, __win32_dword,
+                                                        __win32_dword, void *, __win32_dword,
+                                                        __win32_dword, __win32_handle);
 typedef __win32_dword(__WIN32_WINAPI *get_file_attributes_w_t)(const wchar_t *);
 
 static create_file_w_t         create_file_w;
