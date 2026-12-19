@@ -33,9 +33,9 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* Descriptors that are not DOS handles. DOS gives handles below 256. A
- * library that makes other descriptors, such as the sockets of a network
- * stack, gives them numbers from __MSDOS_FDOPS_BASE up and sets
+/* Descriptors that are not DOS handles. A library that makes other
+ * descriptors, such as the sockets of a network stack, gives them numbers
+ * from __MSDOS_FDOPS_BASE to 255 and sets
  * __msdos_fdops. Then read, write, close, fcntl, ioctl, fstat and isatty
  * send these descriptors to its functions. A function that is null fails
  * with EBADF (ENOTTY for ioctl). */
@@ -60,12 +60,18 @@ struct __msdos_fdops {
     int     (*fstat)(int fd, struct stat *st);
 };
 
-#define __MSDOS_FDOPS_BASE 0x400
+/* DOS gives the lowest free handle, and a program has at most 20 unless
+ * it asks DOS for more (INT 21h function 67h); FILES= in CONFIG.SYS is
+ * at most 255. Thus the handles of a program stay below this base. Up to
+ * 0xc0 + 63 is FD_SETSIZE (256), so select takes these descriptors. */
+#define __MSDOS_FDOPS_BASE 0xc0
+#define __MSDOS_FDOPS_END  0x100
 
 extern const struct __msdos_fdops *__msdos_fdops;
 
 /* True if fd is one of the descriptors of __msdos_fdops. */
-#define __MSDOS_FDOPS_FD(fd) (__msdos_fdops != 0 && (fd) >= __MSDOS_FDOPS_BASE)
+#define __MSDOS_FDOPS_FD(fd)                                                       \
+    (__msdos_fdops != 0 && (fd) >= __MSDOS_FDOPS_BASE && (fd) < __MSDOS_FDOPS_END)
 
 _END_STD_C
 

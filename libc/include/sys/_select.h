@@ -46,6 +46,10 @@ _BEGIN_STD_C
 #ifndef FD_SETSIZE
 #if defined(__rtems__)
 #define FD_SETSIZE 256
+#elif defined(__MSDOS__)
+/* DOS handles are below 0xc0, and other descriptors, such as sockets,
+ * are from 0xc0 up (__MSDOS_FDOPS_BASE in <sys/fdops.h>). */
+#define FD_SETSIZE 256
 #else
 #define FD_SETSIZE 64
 #endif
