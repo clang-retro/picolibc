@@ -66,6 +66,13 @@ seek_back(int fd, uint16_t n)
 ssize_t
 read(int fd, void *buf, size_t count)
 {
+    if (__MSDOS_FDOPS_FD(fd)) {
+        if (!__msdos_fdops->read) {
+            errno = EBADF;
+            return -1;
+        }
+        return __msdos_fdops->read(fd, buf, count);
+    }
     int flags = __msdos_fdflags(fd);
 #ifdef __WINDOWS__
     if (__win16_console_read && __WIN16_CONSOLE_FD(fd))

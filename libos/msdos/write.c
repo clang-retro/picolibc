@@ -63,8 +63,16 @@ write(int fd, const void *buf, size_t count)
 {
     const char *p = buf;
     size_t      n;
-    int         flags = __msdos_fdflags(fd);
+    int         flags;
 
+    if (__MSDOS_FDOPS_FD(fd)) {
+        if (!__msdos_fdops->write) {
+            errno = EBADF;
+            return -1;
+        }
+        return __msdos_fdops->write(fd, buf, count);
+    }
+    flags = __msdos_fdflags(fd);
 #ifdef __WINDOWS__
     if (__win16_console_write && __WIN16_CONSOLE_FD(fd))
         return __win16_console_write(fd, buf, count);

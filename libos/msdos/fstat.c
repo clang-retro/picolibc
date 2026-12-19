@@ -41,6 +41,13 @@
 int
 fstat(int fd, struct stat *st)
 {
+    if (__MSDOS_FDOPS_FD(fd)) {
+        if (!__msdos_fdops->fstat) {
+            errno = EBADF;
+            return -1;
+        }
+        return __msdos_fdops->fstat(fd, st);
+    }
     int dev = __msdos_isdevice(fd);
     if (dev < 0)
         return -1;

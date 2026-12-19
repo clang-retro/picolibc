@@ -35,6 +35,7 @@
 
 inc_sys_headers_machine = [
   'fcntl.h',
+  'fdops.h',
 ]
 
 if really_install
