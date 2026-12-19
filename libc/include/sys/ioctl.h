@@ -41,7 +41,14 @@
 
 _BEGIN_STD_C
 
+#if defined(__MSDOS__) && defined(__I86__)
+/* 16-bit DOS: the DOS ioctl of <io.h> (INT 21h function 44h), whose
+ * request is an int; the descriptors of <sys/fdops.h>, such as sockets,
+ * take the requests of their library. */
+int ioctl(int fd, int op, ...);
+#else
 int ioctl(int fd, unsigned long op, void *param);
+#endif
 
 #define TIOCGWINSZ (('T' << 8) | 1)
 #define TIOCSWINSZ (('T' << 8) | 2)

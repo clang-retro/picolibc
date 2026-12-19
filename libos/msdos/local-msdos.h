@@ -42,6 +42,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/types.h>
+/* Both targets: the i386 build does not have the i8086 machine headers. */
+#include "../../libc/machine/i8086/sys/fdops.h"
 
 #ifdef __DPMI__
 /* 32-bit DOS: flat protected mode under a DPMI DOS extender (DOS/32A).

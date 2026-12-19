@@ -39,6 +39,10 @@
 off_t
 lseek(int fd, off_t offset, int whence)
 {
+    if (__MSDOS_FDOPS_FD(fd)) {
+        errno = ESPIPE;
+        return -1;
+    }
     if (whence < 0 || whence > 2 || offset > 0x7fffffffL || offset < -0x80000000LL) {
         errno = EINVAL;
         return -1;

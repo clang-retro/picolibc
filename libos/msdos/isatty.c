@@ -41,6 +41,10 @@
 int
 isatty(int fd)
 {
+    if (__MSDOS_FDOPS_FD(fd)) {
+        errno = ENOTTY;
+        return 0;
+    }
 #ifdef __WINDOWS__
     if (__win16_console_write && __WIN16_CONSOLE_FD(fd))
         return 1;

@@ -66,6 +66,7 @@ if host_machine.cpu_family() == 'x86'
     'execve.c',
     'execvpe.c',
     'fdflags.c',
+  'fdops.c',
     'fork.c',
     'fstat.c',
     'getcwd.c',
@@ -138,6 +139,7 @@ if host_machine.cpu_family() == 'x86'
                      '../../libc/machine/i8086/ems.h', '../../libc/machine/i8086/xms.h',
                      '../../libc/machine/i8086/process.h'],
                     install_dir: include_dir)
+    install_headers('../../libc/machine/i8086/sys/fdops.h', install_dir: include_dir / 'sys')
   endif
 
   foreach params : targets
@@ -196,6 +198,7 @@ srcs_os_msdos = [
   'farheap.c',
   'farstring.c',
   'fdflags.c',
+  'fdops.c',
   'execve.c',
   'fork.c',
   'fp87.c',

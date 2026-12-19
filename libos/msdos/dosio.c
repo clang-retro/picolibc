@@ -324,6 +324,17 @@ ioctl(int fd, int func, ...)
 {
     va_list ap;
     va_start(ap, func);
+    if (__MSDOS_FDOPS_FD(fd)) {
+        /* A descriptor of __msdos_fdops: func is its request, and the
+         * argument is a pointer. */
+        void *arg = va_arg(ap, void *);
+        va_end(ap);
+        if (!__msdos_fdops->ioctl) {
+            errno = ENOTTY;
+            return -1;
+        }
+        return __msdos_fdops->ioctl(fd, (unsigned)func, arg);
+    }
     struct __msdos_regs r = { .ax = (uint16_t)(0x4400 | (func & 0xff)), .bx = (uint16_t)fd };
     switch (func) {
     case 0:

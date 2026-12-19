@@ -39,6 +39,13 @@
 int
 close(int fd)
 {
+    if (__MSDOS_FDOPS_FD(fd)) {
+        if (!__msdos_fdops->close) {
+            errno = EBADF;
+            return -1;
+        }
+        return __msdos_fdops->close(fd);
+    }
     struct __msdos_regs r = { .ax = 0x3e00, .bx = (uint16_t)fd };
     if (__msdos_int21(&r))
         return __msdos_error(r.ax);
