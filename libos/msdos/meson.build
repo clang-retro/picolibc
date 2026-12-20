@@ -39,6 +39,37 @@ has_os_library = true
 has_os_posix = true
 has_os_fileio = true
 
+# The XSI calls of the UNIX layer that use only POSIX calls. 16-bit and
+# 32-bit DOS share them with IRIX, Solaris and the BSDs.
+srcs_os_msdos_unix = [
+  'unix-crypt.c',
+  'unix-ftw.c',
+  'unix-glob.c',
+  'unix-nls.c',
+  'unix-regex.c',
+  'unix-syslog.c',
+  'unix-wordexp.c',
+  'unix-xsi.c',
+]
+src_os_msdos_unix = []
+foreach f : srcs_os_msdos_unix
+  src_os_msdos_unix += files('..' / 'unix' / f)
+endforeach
+
+# The headers of these calls.
+if really_install
+  install_headers(['../unix/include/fmtmsg.h', '../unix/include/ftw.h',
+                   '../unix/include/nl_types.h', '../unix/include/re_comp.h',
+                   '../unix/include/regexp.h', '../unix/include/syslog.h',
+                   '../unix/include/utmpx.h', '../unix/include/varargs.h'],
+                  install_dir: include_dir)
+  install_headers('../unix/include/sys/utsname.h', install_dir: include_dir / 'sys')
+  # The stubs of dlopen and the others are in unix-xsi.c.
+  if not enable_libdl
+    install_headers('../../libc/include/dlfcn.h', install_dir: include_dir)
+  endif
+endif
+
 if host_machine.cpu_family() == 'x86'
   # 32-bit DOS (i386-pc-msdos): flat protected mode under the DOS/32A
   # extender. The DOS calls are the ones of 16-bit DOS, with 32-bit
@@ -69,10 +100,12 @@ if host_machine.cpu_family() == 'x86'
   'fdops.c',
     'fork.c',
     'fstat.c',
+    'ftime.c',
     'getcwd.c',
     'getentropy.c',
     'getpass.c',
     'getpid.c',
+    'ids.c',
     'gettimeofday.c',
     'getuid.c',
     'isatty.c',
@@ -97,7 +130,8 @@ if host_machine.cpu_family() == 'x86'
     'tcsetattr.c',
     'times.c',
     'truncate.c',
-    'unlink.c',
+    'uname.c',
+  'unlink.c',
     'utime.c',
     'waitpid.c',
     'write.c',
@@ -127,7 +161,7 @@ if host_machine.cpu_family() == 'x86'
 
   srcs_libos += srcs_os_msdos + srcs_os_msdos_fallback
 
-  src_os_msdos = files(srcs_os_msdos)
+  src_os_msdos = files(srcs_os_msdos) + src_os_msdos_unix
   foreach f : srcs_os_msdos_fallback
     src_os_msdos += files('..' / 'fallback' / f)
   endforeach
@@ -208,6 +242,7 @@ srcs_os_msdos = [
   'getentropy.c',
   'getpass.c',
   'getpid.c',
+  'ids.c',
   'gettimeofday.c',
   'getuid.c',
   'halloc.c',
@@ -242,6 +277,7 @@ srcs_os_msdos = [
   'tcsetattr.c',
   'dostime.c',
   'times.c',
+  'uname.c',
   'unlink.c',
   'waitpid.c',
   'wep.c',
@@ -287,7 +323,7 @@ foreach func : ['printf', 'fprintf', 'sprintf', 'snprintf', 'asprintf',
   endforeach
 endforeach
 
-src_os_msdos = files(srcs_os_msdos + srcs_os_msdos_iovariant)
+src_os_msdos = files(srcs_os_msdos + srcs_os_msdos_iovariant) + src_os_msdos_unix
 foreach f : srcs_os_msdos_fallback
   src_os_msdos += files('..' / 'fallback' / f)
 endforeach

@@ -35,6 +35,7 @@
 
 #include "local-msdos.h"
 #include <time.h>
+#include <unistd.h>
 
 /* DOS has no sleep call; wait on the clock. */
 int
@@ -58,4 +59,13 @@ nanosleep(const struct timespec *req, struct timespec *rem)
         rem->tv_nsec = 0;
     }
     return 0;
+}
+
+/* Wait for usec microseconds. On 32-bit DOS, the thread code has its own
+ * usleep, which lets the other threads run. */
+int
+usleep(useconds_t usec)
+{
+    struct timespec t = { (time_t)(usec / 1000000UL), (long)(usec % 1000000UL) * 1000L };
+    return nanosleep(&t, NULL);
 }

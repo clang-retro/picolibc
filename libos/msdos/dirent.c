@@ -192,3 +192,20 @@ fdopendir(int fd)
     errno = ENOSYS;
     return NULL;
 }
+
+/* The position of the next entry: the number of entries read. */
+long
+telldir(DIR *d)
+{
+    return (long)d->offset;
+}
+
+/* Go to a position from telldir. DOS cannot go back in a search, so
+ * start the search again and skip the entries before pos. */
+void
+seekdir(DIR *d, long pos)
+{
+    rewinddir(d);
+    while ((long)d->offset < pos && readdir(d) != NULL)
+        ;
+}

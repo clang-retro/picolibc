@@ -115,6 +115,9 @@ use INT 21h. DOS error codes become `errno` values in `error.c`.
   whose CPU and timer share one crystal, mostly gives the moment the
   program started, which an attacker who knows it well can guess.
 - Signals, `raise` and `sysconf` come from `libos/fallback`.
+- The UNIX 98 (XSI) calls, for example `ftw`, `glob`, `wordexp`, `uname`,
+  `syslog` and the user and process IDs, are described in
+  [doc/msdos-posix.md](../../doc/msdos-posix.md).
 - `halloc(n, size)` and `hfree` (`halloc.c`, declared in `<malloc.h>`
   for every model but tiny) allocate zeroed blocks of up to 1 MiB with
   INT 21h function 48h, last fit, and free them with function 49h. DOS
