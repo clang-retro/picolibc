@@ -36,7 +36,7 @@
 /*
  * The thread switch of the 32-bit DOS library (thread.c).
  *
- * void __dpmi_switch(void **save_sp, void *new_sp): pushes the registers
+ * void __msdos_switch(void **save_sp, void *new_sp): pushes the registers
  * that a C function must keep (EBP, EBX, ESI, EDI), writes the stack
  * pointer to *save_sp, loads new_sp, pops the registers of the other
  * thread and returns on its stack.
@@ -44,8 +44,8 @@
 
 	.text
 
-	.globl	__dpmi_switch
-__dpmi_switch:
+	.globl	__msdos_switch
+__msdos_switch:
 	movl	4(%esp), %eax
 	movl	8(%esp), %edx
 	pushl	%ebp

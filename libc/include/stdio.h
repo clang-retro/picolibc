@@ -322,7 +322,8 @@ int vsscanf(const char *__buf, const char *__fmt, __gnuc_va_list ap)
 
 char *fgets(char *__str, int __size, FILE *__stream) __nonnull((3)) __picolibc_export;
 #if defined(_PICOLIBC_USE_DEPRECATED_GETS) || (defined(__I86__) && __MISC_VISIBLE) \
-    || (defined(__PICOLIBC_UNIX_LAYER) && __XSI_VISIBLE && __XSI_VISIBLE < 700)
+    || ((defined(__PICOLIBC_UNIX_LAYER) || defined(__MSDOS__) || defined(__I86__)) \
+        && __XSI_VISIBLE && __XSI_VISIBLE < 700)
 /* DOS compilers have gets. It does not know the size of str: use
    fgets. */
 char *gets(char *str) __picolibc_export;

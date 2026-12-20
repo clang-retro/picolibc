@@ -36,6 +36,10 @@
 #include "local-msdos.h"
 #include <unistd.h>
 
+/* The read of the console without ICANON (termios.c). It returns -2 for
+ * a file that it does not read. tcsetattr sets it. */
+ssize_t (*__msdos_tty_read)(int fd, void *buf, size_t count);
+
 static ssize_t
 dos_read(int fd, void *buf, size_t count)
 {
@@ -72,6 +76,11 @@ read(int fd, void *buf, size_t count)
             return -1;
         }
         return __msdos_fdops->read(fd, buf, count);
+    }
+    if (__msdos_tty_read) {
+        ssize_t got = __msdos_tty_read(fd, buf, count);
+        if (got != -2)
+            return got;
     }
     int flags = __msdos_fdflags(fd);
 #ifdef __WINDOWS__

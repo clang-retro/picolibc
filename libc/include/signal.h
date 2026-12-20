@@ -279,7 +279,7 @@ int sigdelset(sigset_t *, const int) __nonnull((1)) __picolibc_export;
 static __inline int
 __sigdelset(sigset_t *what, int sig)
 {
-    *what &= ~(sigset_t)1 << sig;
+    *what &= ~((sigset_t)1 << sig);
     return 0;
 }
 
@@ -344,8 +344,9 @@ int sigwaitinfo(const sigset_t *, siginfo_t *) __picolibc_export;
 int str2sig(const char * __restrict, int * __restrict) __picolibc_export;
 #endif
 
-#if defined(__PICOLIBC_UNIX_LAYER) && (__XSI_VISIBLE >= 4 || __BSD_VISIBLE)
-/* The old System V and BSD signal calls (libos/unix only). */
+#if (defined(__PICOLIBC_UNIX_LAYER) || defined(__MSDOS__) || defined(__I86__)) \
+    && (__XSI_VISIBLE >= 4 || __BSD_VISIBLE)
+/* The old System V and BSD signal calls (libos/unix and DOS). */
 #define SIG_HOLD ((_sig_func_ptr)2) /* sigset: block the signal */
 
 struct sigstack {
@@ -366,6 +367,11 @@ int           sigstack(struct sigstack *, struct sigstack *) __picolibc_export;
 #if defined(_POSIX_THREADS) && __POSIX_VISIBLE >= 199506
 struct __pthread;
 int pthread_kill(struct __pthread *, int) __picolibc_export;
+int pthread_sigmask(int, const sigset_t * __restrict, sigset_t * __restrict) __picolibc_export;
+#elif (defined(__MSDOS__) || defined(__I86__)) && __POSIX_VISIBLE >= 199506
+/* The threads of DOS (libos/msdos/thread.c). */
+struct __msdos_thread;
+int pthread_kill(struct __msdos_thread *, int) __picolibc_export;
 int pthread_sigmask(int, const sigset_t * __restrict, sigset_t * __restrict) __picolibc_export;
 #endif
 

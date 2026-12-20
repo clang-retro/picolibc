@@ -47,8 +47,8 @@
 #include <unistd.h>
 
 /*
- * ftok, shm_open, POSIX message queues and asynchronous I/O for all the
- * UNIX layers. They use only files.
+ * ftok, shm_open and POSIX message queues for all the UNIX layers. They
+ * use only files.
  */
 
 /* Make an IPC key from the inode of path and id. */
@@ -384,103 +384,4 @@ mq_receive(mqd_t q, char *msg, size_t len, unsigned *prio)
 fail:
     mq_lock(q, F_UNLCK);
     return -1;
-}
-
-/* Do one asynchronous operation at once and keep its result in cb. */
-static int
-aio_do(struct aiocb *cb, int op)
-{
-    ssize_t r;
-    if (op == LIO_READ)
-        r = pread(cb->aio_fildes, (void *)cb->aio_buf, cb->aio_nbytes, cb->aio_offset);
-    else if (op == LIO_WRITE)
-        r = pwrite(cb->aio_fildes, (const void *)cb->aio_buf, cb->aio_nbytes, cb->aio_offset);
-    else
-        r = 0;
-    cb->__aio_return = r;
-    cb->__aio_error = r < 0 ? errno : 0;
-    if (cb->aio_sigevent.sigev_notify == SIGEV_SIGNAL)
-        raise(cb->aio_sigevent.sigev_signo);
-    return 0;
-}
-
-/* Start an asynchronous read. The read is complete when the call
- * returns. */
-int
-aio_read(struct aiocb *cb)
-{
-    return aio_do(cb, LIO_READ);
-}
-
-/* Start an asynchronous write. The write is complete when the call
- * returns. */
-int
-aio_write(struct aiocb *cb)
-{
-    return aio_do(cb, LIO_WRITE);
-}
-
-/* Return the errno value of an operation, or 0. */
-int
-aio_error(const struct aiocb *cb)
-{
-    return cb->__aio_error;
-}
-
-/* Return the result of an operation. */
-ssize_t
-aio_return(struct aiocb *cb)
-{
-    return cb->__aio_return;
-}
-
-/* Cancel operations. All operations are always complete. */
-int
-aio_cancel(int fd, struct aiocb *cb)
-{
-    (void)fd;
-    (void)cb;
-    return AIO_ALLDONE;
-}
-
-/* Write the changed data of a file to the disk. */
-int
-aio_fsync(int op, struct aiocb *cb)
-{
-    int r = op == O_SYNC ? fsync(cb->aio_fildes) : fdatasync(cb->aio_fildes);
-    cb->__aio_return = r;
-    cb->__aio_error = r < 0 ? errno : 0;
-    return 0;
-}
-
-/* Wait for operations. All operations are always complete. */
-int
-aio_suspend(const struct aiocb * const list[], int n, const struct timespec *timeout)
-{
-    (void)list;
-    (void)n;
-    (void)timeout;
-    return 0;
-}
-
-/* Do a list of operations. */
-int
-lio_listio(int mode, struct aiocb * restrict const list[restrict], int n,
-           struct sigevent * restrict ev)
-{
-    int i, failed = 0;
-    for (i = 0; i < n; i++) {
-        if (!list[i])
-            continue;
-        aio_do(list[i], list[i]->aio_lio_opcode);
-        if (list[i]->__aio_error)
-            failed = 1;
-    }
-    if (mode == LIO_NOWAIT && ev && ev->sigev_notify == SIGEV_SIGNAL)
-        raise(ev->sigev_signo);
-    if (failed) {
-        errno = EIO;
-        return -1;
-    }
-    return 0;
 }

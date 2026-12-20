@@ -84,6 +84,14 @@
 #define CTX_START 24
 #define CTX_SP    48
 #define CTX_PC    56
+#elif defined(__I86__)
+/* 16-bit DOS, two bytes for each register: si, di, bp, ds, sp, ss, ip,
+   cs. With far data, CTX_START holds a far pointer in si (offset) and di
+   (segment). */
+#define CTX_START 0
+#define CTX_BP    4
+#define CTX_SP    8
+#define CTX_PC    12
 #else
 #error "libos/unix: no context switch for this CPU"
 #endif

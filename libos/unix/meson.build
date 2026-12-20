@@ -37,6 +37,7 @@
 # files hold the system calls that IRIX and Solaris share.
 
 srcs_os_unix = [
+  'unix-aio.c',
   'unix-context.S',
   'unix-crypt.c',
   'unix-dirent.c',
@@ -53,8 +54,10 @@ srcs_os_unix = [
   'unix-syslog.c',
   'unix-termios.c',
   'unix-time.c',
+  'unix-timer.c',
   'unix-ucontext.c',
   'unix-wordexp.c',
+  'unix-xsi.c',
 ]
 
 if get_option('os-irix') or get_option('os-solaris')
@@ -87,6 +90,7 @@ install_headers(
   'include/ucontext.h',
   'include/ulimit.h',
   'include/utmpx.h',
+  'include/varargs.h',
   install_dir: include_dir)
 
 install_headers(
@@ -98,7 +102,7 @@ install_headers(
   'include/sys/utsname.h',
   install_dir: include_dir / 'sys')
 
-# The stubs of dlopen and the others are in unix-misc.c.
+# The stubs of dlopen and the others are in unix-xsi.c.
 if not enable_libdl
   install_headers('../../libc/include/dlfcn.h', install_dir: include_dir)
 endif

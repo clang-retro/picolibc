@@ -33,19 +33,49 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "local-msdos.h"
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <termios.h>
-#include <unistd.h>
+/*
+ * void __msdos_switch(void **save_sp, void *new_sp): the thread switch of
+ * 16-bit DOS (thread.c). Pushes BP, SI and DI, saves the stack pointer in
+ * *save_sp, loads new_sp, pops DI, SI and BP of that thread and returns to
+ * it. With near data, a stack pointer is SP; with far data, it is SS:SP,
+ * so each thread can have its stack in its own segment. In the far-code
+ * models it is a far function.
+ */
 
-/* DOS has no terminal settings. */
-int
-tcsetattr(int fd, int act, const struct termios *t)
-{
-    (void)fd;
-    (void)act;
-    (void)t;
-    errno = ENOTTY;
-    return -1;
-}
+#if defined(__MEDIUM__) || defined(__LARGE__) || defined(__HUGE__)
+#define ARG(n)	(10 + (n))(%bp)
+#define RETURN	lretw
+#else
+#define ARG(n)	(8 + (n))(%bp)
+#define RETURN	retw
+#endif
+#if defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
+#define FAR_DATA 1
+#endif
+
+	.text
+	.globl	___msdos_switch
+___msdos_switch:
+	pushw	%bp
+	pushw	%si
+	pushw	%di
+	movw	%sp, %bp
+#ifdef FAR_DATA
+	lesw	ARG(0), %bx		/* save_sp */
+	movw	%sp, %es:(%bx)
+	movw	%ss, %es:2(%bx)
+	movw	ARG(4), %ax		/* new_sp: offset, then segment */
+	movw	ARG(6), %dx
+	cli
+	movw	%dx, %ss
+	movw	%ax, %sp
+	sti
+#else
+	movw	ARG(0), %bx		/* save_sp */
+	movw	%sp, (%bx)
+	movw	ARG(2), %sp		/* new_sp */
+#endif
+	popw	%di
+	popw	%si
+	popw	%bp
+	RETURN

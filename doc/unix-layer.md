@@ -2,7 +2,8 @@
 
 The UNIX layer adds the UNIX 98 system interfaces to the picolibc
 sysroots for classic UNIX systems. At this time, the IRIX, Solaris,
-FreeBSD, NetBSD and OpenBSD layers use it.
+FreeBSD, NetBSD and OpenBSD layers use it. The DOS layer uses some of
+the generic files (refer to [msdos-posix.md](msdos-posix.md)).
 
 ## Files
 
@@ -95,12 +96,15 @@ for each call number. `bsd-asm-pinsyscalls.h` lists all the numbers.
 | `unix-sem.c` | `semaphore.h`. Named semaphores use files. `__unix_ipc_path` makes the file names for named semaphores, `shm_open` and `mqueue.h`. |
 | `unix-ucontext.c`, `unix-context.S`, `context.h` | `getcontext`, `setcontext`, `makecontext`, `swapcontext`. The thread switch uses these. |
 | `unix-signal.c` | `signal`, `raise`, `killpg`, the System V signal calls, `sigwait` and the related calls. |
-| `unix-time.c` | `clock_gettime`, `nanosleep`, `usleep`, `ualarm`, `ftime`, `timer_create` and the related calls. |
+| `unix-time.c` | `clock_gettime`, `nanosleep`, `usleep` and `ftime`. |
+| `unix-timer.c` | `ualarm`, `timer_create` and the related calls, over `setitimer`. The DOS layer also uses this file. |
 | `unix-dirent.c` | `opendir`, `readdir`, `seekdir`, `telldir` and the related calls. |
 | `unix-getcwd.c` | `getcwd` and `getwd`. |
 | `unix-termios.c` | The `cfget*speed` and `cfset*speed` calls. |
-| `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`, `aio.h`. |
+| `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`. |
+| `unix-aio.c` | `aio.h`. The DOS layer also uses this file. |
 | `unix-misc.c` | `fork` with the `pthread_atfork` handlers, `select`, `lockf`, `realpath`, `ttyname` and other calls. |
+| `unix-xsi.c` | `tempnam`, `getw`, `putw`, `insque`, `remque`, `confstr`, `initstate`, `setstate`, `ctermid`, `cuserid` and the `dlopen` stubs. These calls use no system call of their own. The DOS layer also uses this file. |
 | `unix-ftw.c`, `unix-glob.c`, `unix-wordexp.c` | `ftw`, `nftw`, `glob`, `wordexp`. |
 | `unix-regex.c` | `regexp.h`, `re_comp.h`, `regcmp` and `regex`. |
 | `unix-syslog.c` | `syslog.h`. |

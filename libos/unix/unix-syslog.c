@@ -37,6 +37,7 @@
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <syslog.h>
 #include <time.h>
@@ -53,12 +54,20 @@ static int         log_opt;
 static int         log_mask = 0xff;
 static int         log_fd = -1;
 
-/* Open the console for the log. */
+/* Open the console for the log. DOS has no system console apart from the
+ * screen of the program, so on DOS the log is the file that the SYSLOG
+ * environment variable names. With no SYSLOG, the messages are lost. */
 static void
 log_open(void)
 {
     if (log_fd < 0) {
+#ifdef __MSDOS__
+        const char *path = getenv("SYSLOG");
+        if (path && *path)
+            log_fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0666);
+#else
         log_fd = open("/dev/console", O_WRONLY | O_NOCTTY | O_NONBLOCK);
+#endif
         if (log_fd >= 0)
             fcntl(log_fd, F_SETFD, FD_CLOEXEC);
     }

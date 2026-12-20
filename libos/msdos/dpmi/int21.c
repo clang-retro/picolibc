@@ -89,13 +89,51 @@ truename(struct __msdos_regs *r)
     return 0;
 }
 
-/* Calls DOS with *r (see local-msdos.h). */
+volatile unsigned char __msdos_sig_check;
+volatile unsigned      __msdos_sig_count;
+void                   (*__msdos_sig_poller)(void);
+
+/* INT 21h function 5Bh (create a new file), which DOS/32A does not
+ * translate: DS:DX is the path, which goes to real mode in the transfer
+ * buffer. */
+static int
+create_new(struct __msdos_regs *r)
+{
+    const char *path = (const char *)(uintptr_t)r->dx;
+    size_t      n = strlen(path) + 1;
+    if (n > __DPMI_TB_SIZE || __dpmi_tb_alloc() < 0) {
+        r->ax = 0x03; /* path not found */
+        return 1;
+    }
+    memcpy(__dpmi_tb, path, n);
+    __dpmi_regs rm = { 0 };
+    rm.x.ax = (uint16_t)r->ax;
+    rm.x.cx = (uint16_t)r->cx;
+    rm.x.ds = __dpmi_tb_seg;
+    rm.x.dx = 0;
+    if (__dpmi_int(0x21, &rm) < 0) {
+        r->ax = 0x01; /* invalid function */
+        return 1;
+    }
+    r->ax = rm.x.ax;
+    return rm.x.flags & 1;
+}
+
+/* Calls DOS with *r (see local-msdos.h). Then delivers the signals that
+ * wait, if there are any. */
 int
 __msdos_int21(struct __msdos_regs *r)
 {
+    int c;
     if (((r->ax >> 8) & 0xff) == 0x60)
-        return truename(r);
-    return __msdos_int21_pm(r);
+        c = truename(r);
+    else if (((r->ax >> 8) & 0xff) == 0x5b)
+        c = create_new(r);
+    else
+        c = __msdos_int21_pm(r);
+    if (__msdos_sig_check && __msdos_sig_poller)
+        __msdos_sig_poller();
+    return c;
 }
 
 /* Copies n bytes from seg:off: real-mode memory is at its linear address,

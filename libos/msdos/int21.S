@@ -57,12 +57,13 @@
 
 	.text
 
-/* int __msdos_int21(struct __msdos_regs *r)
+/* int __msdos_int21_raw(struct __msdos_regs *r): the call of __msdos_int21
+ * (int21c.c), which then delivers the signals.
  *
  * struct __msdos_regs: ax 0, bx 2, cx 4, dx 6, si 8, di 10, ds 12, es 14.
  * Locals: -6(%bp) the caller's DS, -10(%bp) r (offset, then segment). */
-	.globl	___msdos_int21
-___msdos_int21:
+	.globl	___msdos_int21_raw
+___msdos_int21_raw:
 	pushw	%bp
 	movw	%sp, %bp
 	pushw	%si

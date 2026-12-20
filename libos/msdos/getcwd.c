@@ -34,6 +34,7 @@
  */
 
 #include "local-msdos.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -73,4 +74,11 @@ getcwd(char *buf, size_t size)
     }
     memcpy(buf, path, len);
     return buf;
+}
+
+/* The old name of getcwd. buf has room for PATH_MAX bytes. */
+char *
+getwd(char *buf)
+{
+    return getcwd(buf, PATH_MAX);
 }
