@@ -63,7 +63,7 @@
 
 #undef va_start
 #if (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L) || defined(__cplusplus)
-#define va_alist     ...
+#define va_alist ...
 #define va_dcl
 #define va_start(ap) __builtin_c23_va_start(ap)
 #elif defined(__i386__) || defined(__I86__) || defined(__m68k__)
