@@ -96,6 +96,14 @@ struct __pthread {
     int                       policy;
     struct sched_param        param;
     const void               *tsd[PTHREAD_KEYS_MAX];
+    struct pt_dtor           *dtors; /* the C++ thread_local destructors, last first */
+};
+
+/* A destructor of a C++ thread_local object (__cxa_thread_atexit_impl). */
+struct pt_dtor {
+    struct pt_dtor *next;
+    void            (*fn)(void *);
+    void           *obj;
 };
 
 /* The thread that called main. It uses the stack of the process. */
@@ -387,7 +395,54 @@ __pt_sleep_until(const struct timespec *abstime)
     return 0;
 }
 
-/* Run the cleanup handlers and the key destructors, then end the thread. */
+/* Calls the C++ thread_local destructors of thread t, the last one
+   registered first. A destructor can register more. */
+static void
+pt_run_dtors(struct __pthread *t)
+{
+    struct pt_dtor *d;
+    while ((d = t->dtors) != NULL) {
+        t->dtors = d->next;
+        d->fn(d->obj);
+        free(d);
+    }
+}
+
+/* Calls the main thread's thread_local destructors when the program
+   ends. */
+static void
+pt_main_dtors(void)
+{
+    pt_run_dtors(&pt_main);
+}
+
+int __cxa_thread_atexit_impl(void (*fn)(void *), void *obj, void *dso);
+
+/* Registers the destructor of a C++ thread_local object of the current
+   thread (libc++abi's __cxa_thread_atexit calls it). It runs when the
+   thread ends, before the key destructors, or when the program ends for
+   the main thread. Returns 0, or -1 if there is no memory. */
+int
+__cxa_thread_atexit_impl(void (*fn)(void *), void *obj, void *dso)
+{
+    static int      registered;
+    struct pt_dtor *d = malloc(sizeof *d);
+    (void)dso;
+    if (!d)
+        return -1;
+    if (pt_current == &pt_main && !registered) {
+        registered = 1;
+        atexit(pt_main_dtors);
+    }
+    d->fn = fn;
+    d->obj = obj;
+    d->next = pt_current->dtors;
+    pt_current->dtors = d;
+    return 0;
+}
+
+/* Run the cleanup handlers, the thread_local destructors and the key
+   destructors, then end the thread. */
 __noreturn static void
 pt_exit(void *value)
 {
@@ -399,6 +454,7 @@ pt_exit(void *value)
         self->cleanup = c->__next;
         c->__routine(c->__arg);
     }
+    pt_run_dtors(self);
     for (iter = 0; iter < PTHREAD_DESTRUCTOR_ITERATIONS; iter++) {
         again = 0;
         for (k = 0; k < PTHREAD_KEYS_MAX; k++) {

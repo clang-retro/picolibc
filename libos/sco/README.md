@@ -57,9 +57,17 @@ clang --target=i386-pc-sco --sysroot=<sysroot> hello.c
   differ: `ENOTEMPTY` is 93 or 145 and `ELOOP` 90 or 150 (`error.c`).
 - Files: `open`, `read`, `write`, `lseek`, `close`, `stat`, `lstat`,
   `fstat`, `isatty` (with the `TCGETA` ioctl), `unlink`, `rename`, `mkdir`,
-  `rmdir`, `chdir`, `access`.
+  `rmdir`, `chdir`, `access`, `link`, `chmod`, `utimes` (whole seconds,
+  with `utime`), `fcntl`.
+- Directories: `opendir`, `readdir` and the related calls of the UNIX
+  layer (`../unix/unix-dirent.c`), with `getdents` (`dir.c`).
+- The other file calls (`symlink`, `readlink`, `truncate`, `ftruncate`,
+  `fchmod`, `getcwd`, `realpath`, `statvfs`) fail with `ENOSYS`: the two
+  systems number them differently.
 - `sbrk` grows the heap from the end of the bss with `brk`.
-- `getpid`, `kill`, `gettimeofday`, `_exit`. Signals are those of the
+- `getpid`, `kill`, `gettimeofday`, `_exit`. `clock_gettime` has
+  `CLOCK_REALTIME` and `CLOCK_MONOTONIC`, which does not go back when the
+  date is set back. Signals are those of the
   fallback library: `raise` works.
 
 ## Limits

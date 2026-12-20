@@ -67,7 +67,9 @@ clang --target=i386-ibm-aixps2 --sysroot=<sysroot> hello.c
   `TCGETA` ioctl), `unlink`, `rename`, `mkdir`, `rmdir`, `chdir`,
   `access`.
 - `sbrk` grows the heap from the end of the bss with `brk`.
-- `getpid`, `kill`, `gettimeofday` (to the microsecond), `_exit`. Signals
+- `getpid`, `kill`, `gettimeofday` (to the microsecond), `_exit`.
+  `clock_gettime` has `CLOCK_REALTIME` and `CLOCK_MONOTONIC`, which does
+  not go back when the date is set back. Signals
   are those of the fallback library: `raise` works.
 
 ## Limits

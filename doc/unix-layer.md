@@ -92,14 +92,17 @@ for each call number. `bsd-asm-pinsyscalls.h` lists all the numbers.
 
 | File | Contents |
 |---|---|
-| `unix-pthread.c` | User-mode threads, mutexes, condition variables, read-write locks, keys, cancellation, `pthread_atfork`, `sched.h`. |
+| `unix-pthread.c` | User-mode threads, mutexes, condition variables, read-write locks, keys, cancellation, `pthread_atfork`, `sched.h`, and `__cxa_thread_atexit_impl` for the destructors of C++ `thread_local` objects. |
 | `unix-sem.c` | `semaphore.h`. Named semaphores use files. `__unix_ipc_path` makes the file names for named semaphores, `shm_open` and `mqueue.h`. |
 | `unix-ucontext.c`, `unix-context.S`, `context.h` | `getcontext`, `setcontext`, `makecontext`, `swapcontext`. The thread switch uses these. |
 | `unix-signal.c` | `signal`, `raise`, `killpg`, the System V signal calls, `sigwait` and the related calls. |
 | `unix-time.c` | `clock_gettime`, `nanosleep`, `usleep` and `ftime`. |
 | `unix-timer.c` | `ualarm`, `timer_create` and the related calls, over `setitimer`. The DOS layer also uses this file. |
-| `unix-dirent.c` | `opendir`, `readdir`, `seekdir`, `telldir` and the related calls. |
+| `unix-dirent.c`, `unix-dirent.h` | `opendir`, `readdir`, `seekdir`, `telldir` and the related calls. The SCO layer also uses these files. |
 | `unix-getcwd.c` | `getcwd` and `getwd`. |
+| `unix-getentropy.c` | `getentropy`, from `/dev/urandom` or `/dev/random`. `arc4random` gets its seed here. |
+| `unix-emutls.c` | `__emutls_get_address`: thread-local variables for clang's emulated TLS, a copy for each thread. The DOS, SCO and AIX layers also use this file (one copy for the one thread when there are no threads). |
+| `unix-atomic.c` | The `__atomic_*` calls for the operations that the CPU cannot do in one instruction (64-bit values on a 386 or i486, all sizes on SPARC V8). The threads are cooperative, thus plain operations are atomic. The DOS, SCO and AIX layers also use this file. |
 | `unix-termios.c` | The `cfget*speed` and `cfset*speed` calls. |
 | `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`. |
 | `unix-aio.c` | `aio.h`. The DOS layer also uses this file. |

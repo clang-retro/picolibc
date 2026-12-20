@@ -38,11 +38,14 @@
 
 srcs_os_unix = [
   'unix-aio.c',
+  'unix-atomic.c',
   'unix-context.S',
   'unix-crypt.c',
   'unix-dirent.c',
+  'unix-emutls.c',
   'unix-ftw.c',
   'unix-getcwd.c',
+  'unix-getentropy.c',
   'unix-glob.c',
   'unix-ipc.c',
   'unix-misc.c',

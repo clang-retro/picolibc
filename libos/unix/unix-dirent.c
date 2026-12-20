@@ -33,8 +33,11 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "local-unix.h"
+#define _GNU_SOURCE
+#define _DEFAULT_SOURCE
+#include "unix-dirent.h"
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
@@ -120,7 +123,12 @@ static int
 dir_fill(DIR *dir)
 {
     ssize_t n;
+    int     e = errno;
+    /* The position is for telldir only. A kernel that cannot seek in a
+     * directory must not leave its error in errno: the caller of readdir
+     * reads errno to tell the end from an error. */
     dir->base = (long)lseek(dir->fd, 0, SEEK_CUR);
+    errno = e;
     n = __unix_getdents(dir->fd, dir->buf, sizeof(dir->buf));
     if (n <= 0)
         return (int)n;

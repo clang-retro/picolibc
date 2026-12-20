@@ -48,14 +48,28 @@ srcs_os_aixps2 = [
   'syscall-i386.S',
 ]
 
-# Signals and sysconf come from the fallback library.
+# Signals, clock_gettime, sysconf and the file calls that the system
+# cannot do (they fail with ENOSYS) come from the fallback library.
 srcs_os_aixps2_fallback = [
+  'chmod.c',
+  'clock_gettime.c',
+  'fchmod.c',
   'fpathconf.c',
+  'ftruncate.c',
+  'getcwd.c',
+  'link.c',
+  'nodirent.c',
   'pathconf.c',
   'raise.c',
+  'readlink.c',
+  'realpath.c',
   'signal.c',
   'sigprocmask.c',
+  'statvfs.c',
+  'symlink.c',
   'sysconf.c',
+  'truncate.c',
+  'utimes.c',
 ]
 
 srcs_libos += srcs_os_aixps2 + srcs_os_aixps2_fallback
@@ -64,6 +78,11 @@ src_os_aixps2 = files(srcs_os_aixps2)
 foreach f : srcs_os_aixps2_fallback
   src_os_aixps2 += files('..' / 'fallback' / f)
 endforeach
+
+# Atomic operations and thread-local variables for the one thread, from
+# the UNIX layer.
+src_os_aixps2 += files('..' / 'unix' / 'unix-atomic.c',
+                    '..' / 'unix' / 'unix-emutls.c')
 
 foreach params : targets
   target = params['name']

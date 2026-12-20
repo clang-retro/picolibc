@@ -698,6 +698,32 @@ __unix_getdents(int fd, char *buf, size_t n)
 #endif
 }
 
+/* The DT_ value of picolibc's dirent.h for the BSD kernel's DT_ value t
+ * (DT_FIFO 1, DT_CHR 2, DT_DIR 4, DT_BLK 6, DT_REG 8, DT_LNK 10, DT_SOCK
+ * 12). The values of the two are not the same. */
+static unsigned char
+dt_from_bsd(unsigned char t)
+{
+    switch (t) {
+    case 1:
+        return DT_FIFO;
+    case 2:
+        return DT_CHR;
+    case 4:
+        return DT_DIR;
+    case 6:
+        return DT_BLK;
+    case 8:
+        return DT_REG;
+    case 10:
+        return DT_LNK;
+    case 12:
+        return DT_SOCK;
+    default:
+        return DT_UNKNOWN;
+    }
+}
+
 /* Decode the raw directory entry at rec into *d. Return the size of the
  * raw entry. */
 size_t
@@ -744,7 +770,7 @@ __unix_dirent(const char *rec, struct dirent *d)
     if (namlen >= sizeof(d->d_name))
         namlen = sizeof(d->d_name) - 1;
     d->d_ino = (ino_t)ino64;
-    d->d_type = type; /* The DT_ values are the same. */
+    d->d_type = dt_from_bsd(type);
     memcpy(d->d_name, name, namlen);
     d->d_name[namlen] = '\0';
     return reclen;

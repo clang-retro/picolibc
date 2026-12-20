@@ -41,6 +41,7 @@ has_os_posix = true
 has_os_fileio = true
 
 srcs_os_sco = [
+  'dir.c',
   'error.c',
   'files.c',
   'start.c',
@@ -48,14 +49,24 @@ srcs_os_sco = [
   'syscall-i386.S',
 ]
 
-# Signals and sysconf come from the fallback library.
+# Signals, clock_gettime, sysconf and the file calls that the system
+# cannot do (they fail with ENOSYS) come from the fallback library.
 srcs_os_sco_fallback = [
+  'clock_gettime.c',
+  'fchmod.c',
   'fpathconf.c',
+  'ftruncate.c',
+  'getcwd.c',
   'pathconf.c',
   'raise.c',
+  'readlink.c',
+  'realpath.c',
   'signal.c',
   'sigprocmask.c',
+  'statvfs.c',
+  'symlink.c',
   'sysconf.c',
+  'truncate.c',
 ]
 
 srcs_libos += srcs_os_sco + srcs_os_sco_fallback
@@ -64,6 +75,12 @@ src_os_sco = files(srcs_os_sco)
 foreach f : srcs_os_sco_fallback
   src_os_sco += files('..' / 'fallback' / f)
 endforeach
+
+# Atomic operations, thread-local variables for the one thread and the
+# directory streams, from the UNIX layer.
+src_os_sco += files('..' / 'unix' / 'unix-atomic.c',
+                    '..' / 'unix' / 'unix-dirent.c',
+                    '..' / 'unix' / 'unix-emutls.c')
 
 foreach params : targets
   target = params['name']
