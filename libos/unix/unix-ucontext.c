@@ -89,6 +89,7 @@ __unix_swapcontext_finish(ucontext_t *oucp, const ucontext_t *ucp)
     __unix_ctx_load(&ucp->uc_mcontext, 0);
 }
 
+#if !defined(__I86__)
 /* Write a value of one machine word into a register slot. The n32 ABI
  * of MIPS keeps 64-bit registers, so the slot holds the 64-bit
  * sign-extended value. */
@@ -103,6 +104,54 @@ ctx_set(ucontext_t *ucp, int offset, uintptr_t value)
     memcpy(slot, &value, sizeof(value));
 #endif
 }
+#else
+/* Writes the 16-bit word v into the register slot at offset. */
+static void
+ctx_set16(ucontext_t *ucp, int offset, uint16_t v)
+{
+    memcpy((char *)&ucp->uc_mcontext + offset, &v, sizeof(v));
+}
+
+/* The segment and the offset of a pointer. In the huge model a cast to
+ * an integer gives the linear address, so these go through __far. */
+#define SEG_OF(p) ((uint16_t)((uint32_t)(void __far *)(p) >> 16))
+#define OFF_OF(p) ((uint16_t)(uint32_t)(void __far *)(p))
+
+/*
+ * 16-bit DOS: set the registers that start a context from makecontext.
+ * SS:SP keeps the segment of ss_sp, so that pointers to the stack and to
+ * ss_sp compare as the same object. With far data, if the stack does
+ * not fit after the offset of ss_sp, the segment starts at ss_sp. With
+ * near data the segment is DGROUP.
+ */
+static void
+i86_start_regs(ucontext_t *ucp)
+{
+    char    *base = ucp->uc_stack.ss_sp;
+    uint16_t seg = SEG_OF(base), off = OFF_OF(base);
+    uint32_t top = (uint32_t)off + ucp->uc_stack.ss_size;
+#if defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
+    if (top > 0xfff0) {
+        seg += off >> 4;
+        top = (uint32_t)(off & 15) + ucp->uc_stack.ss_size;
+    }
+#endif
+    off = top > 0xfff0 ? 0xfff0 : (uint16_t)top;
+#if defined(__MEDIUM__) || defined(__LARGE__) || defined(__HUGE__)
+    uint32_t pc = (uint32_t)__unix_ctx_start;
+#else
+    uint16_t pc = (uint16_t)(uintptr_t)__unix_ctx_start;
+#endif
+    /* No frame pointer (bp). */
+    ctx_set16(ucp, CTX_BP, 0);
+    ctx_set16(ucp, CTX_SP, off & ~15u);
+    ctx_set16(ucp, CTX_SP + 2, seg);
+    memcpy((char *)&ucp->uc_mcontext + CTX_PC, &pc, sizeof(pc));
+    /* The ucontext_t pointer in si, or with far data in di:si. */
+    ctx_set16(ucp, CTX_START, OFF_OF(ucp));
+    ctx_set16(ucp, CTX_START + 2, SEG_OF(ucp));
+}
+#endif
 
 /*
  * Change ucp (from getcontext) so that it calls func with argc int
@@ -133,7 +182,11 @@ makecontext(ucontext_t *ucp, void (*func)(void), int argc, ...)
     if (__unix_ctx_save(&ucp->uc_mcontext) != 0)
         return;
 
-    sp = (uintptr_t)ucp->uc_stack.ss_sp + ucp->uc_stack.ss_size;
+#if defined(__I86__)
+    (void)sp;
+    i86_start_regs(ucp);
+#else
+    sp = (uintptr_t)((char *)ucp->uc_stack.ss_sp + ucp->uc_stack.ss_size);
     sp &= ~(uintptr_t)15;
 #if defined(__sparc__)
     /* A register save area (64 bytes), the hidden argument and six
@@ -165,6 +218,7 @@ makecontext(ucontext_t *ucp, void (*func)(void), int argc, ...)
     ctx_set(ucp, CTX_PC, (uintptr_t)__unix_ctx_start);
 #endif
     ctx_set(ucp, CTX_START, (uintptr_t)ucp);
+#endif
 }
 
 /* The type of a function with n int arguments. */

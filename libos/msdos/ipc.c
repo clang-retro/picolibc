@@ -56,9 +56,7 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
-#ifdef __DPMI__
 #include <pthread.h>
-#endif
 
 /*
  * Waiting.
@@ -72,13 +70,10 @@ ipc_wait(unsigned sigs)
     /* Function 0Bh lets DOS see Ctrl-C and delivers the signals. */
     struct __msdos_regs r = { .ax = 0x0b00 };
     __msdos_int21(&r);
-#ifdef __DPMI__
-    /* Let the other threads run. */
+    /* Let the other threads run, or give the time slice to the host.
+       The calls that wait are cancellation points. */
     sched_yield();
-#else
-    /* INT 2Fh function 1680h gives the time slice to Windows or DOSBox. */
-    __asm__ volatile("int $0x2f" : : "a"(0x1680) : "memory", "cc");
-#endif
+    pthread_testcancel();
     if (sigs != __msdos_sig_count) {
         errno = EINTR;
         return -1;

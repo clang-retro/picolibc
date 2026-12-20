@@ -431,16 +431,6 @@ brk(void *addr)
         return -1;
     return sbrk((char *)addr - now) == (void *)-1 ? -1 : 0;
 }
-
-/* fork always fails on DOS, so the handlers never run. */
-int
-pthread_atfork(void (*prepare)(void), void (*parent)(void), void (*child)(void))
-{
-    (void)prepare;
-    (void)parent;
-    (void)child;
-    return 0;
-}
 #endif
 
 /*

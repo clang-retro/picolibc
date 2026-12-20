@@ -367,10 +367,10 @@ int           sigstack(struct sigstack *, struct sigstack *) __picolibc_export;
 struct __pthread;
 int pthread_kill(struct __pthread *, int) __picolibc_export;
 int pthread_sigmask(int, const sigset_t * __restrict, sigset_t * __restrict) __picolibc_export;
-#elif defined(__MSDOS__) && defined(__i386__) && __POSIX_VISIBLE >= 199506
-/* The threads of 32-bit DOS (libos/msdos/dpmi). */
-struct __dpmi_thread;
-int pthread_kill(struct __dpmi_thread *, int) __picolibc_export;
+#elif defined(__MSDOS__) && __POSIX_VISIBLE >= 199506
+/* The threads of DOS (libos/msdos/thread.c). */
+struct __msdos_thread;
+int pthread_kill(struct __msdos_thread *, int) __picolibc_export;
 int pthread_sigmask(int, const sigset_t * __restrict, sigset_t * __restrict) __picolibc_export;
 #endif
 

@@ -37,8 +37,23 @@
 #include <time.h>
 #include <unistd.h>
 
-/* DOS has no sleep call; wait on the clock. A signal handler ends the
- * wait with EINTR, and *rem is the time that was left. */
+/* The thread switch of thread.c, which pthread_create sets. */
+void (*__msdos_yield_hook)(void);
+
+/* Give the time to the other threads, or (with no threads) the rest of the
+ * time slice to Windows, OS/2 or DOSBox (INT 2Fh function 1680h). */
+static void
+sleep_idle(void)
+{
+    if (__msdos_yield_hook)
+        __msdos_yield_hook();
+    else
+        __asm__ volatile("int $0x2f" : : "a"(0x1680) : "memory", "cc");
+}
+
+/* DOS has no sleep call; wait on the clock, while the other threads run.
+ * A signal handler ends the wait with EINTR, and *rem is the time that
+ * was left. */
 int
 nanosleep(const struct timespec *req, struct timespec *rem)
 {
@@ -63,6 +78,8 @@ nanosleep(const struct timespec *req, struct timespec *rem)
             errno = EINTR;
             return -1;
         }
+        if (now < end)
+            sleep_idle();
     } while (now < end);
     if (rem) {
         rem->tv_sec = 0;
@@ -71,8 +88,7 @@ nanosleep(const struct timespec *req, struct timespec *rem)
     return 0;
 }
 
-/* Wait for usec microseconds. On 32-bit DOS, the thread code has its own
- * usleep, which lets the other threads run. */
+/* Wait for usec microseconds. */
 int
 usleep(useconds_t usec)
 {

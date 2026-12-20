@@ -105,6 +105,9 @@ extern volatile unsigned      __msdos_sig_count;
 /* Set __msdos_sig_poller (sigcore.c). */
 void                          __msdos_sig_init(void);
 
+/* The thread switch (thread.c) that the sleep calls use, or NULL. */
+extern void (*__msdos_yield_hook)(void);
+
 /* The read of the console without ICANON (termios.c), or NULL. */
 extern ssize_t                (*__msdos_tty_read)(int fd, void *buf, size_t count);
 

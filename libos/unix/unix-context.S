@@ -700,6 +700,113 @@ __unix_ctx_start:
 	illegal
 	.size	__unix_ctx_start, . - __unix_ctx_start
 
+#elif defined(__I86__)
+
+	/* 16-bit DOS. The C names have an underscore at the start. The
+	 * argument pointers are near (2 bytes) or, with far data, far
+	 * (4 bytes). With far code, the return addresses are far and the
+	 * calls to C go through the segment of the function. */
+#if defined(__MEDIUM__) || defined(__LARGE__) || defined(__HUGE__)
+#define RA	4	/* the size of a return address */
+#define RETURN	lretw
+#define JUMP(f)	ljmpw $f@SEG, $f
+#define CALL(f)	lcallw $f@SEG, $f
+#else
+#define RA	2
+#define RETURN	retw
+#define JUMP(f)	jmp f
+#define CALL(f)	callw f
+#endif
+#if defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
+#define LOADPTR(off)	lesw off(%bp), %bx
+#else
+#define LOADPTR(off)	movw off(%bp), %bx; pushw %ds; popw %es
 #endif
 
+	.text
+
+	/* Saves si, di, bp, ds, the stack pointer of the caller (after
+	 * the return) and the return address in the mcontext_t of the
+	 * first argument. Changes ax, bx and es. */
+	.macro	SAVE16
+	pushw	%bp
+	movw	%sp, %bp
+	LOADPTR(2 + RA)
+	movw	%si, %es:0(%bx)
+	movw	%di, %es:2(%bx)
+	movw	0(%bp), %ax
+	movw	%ax, %es:CTX_BP(%bx)
+	movw	%ds, %es:6(%bx)
+	leaw	2 + RA(%bp), %ax
+	movw	%ax, %es:CTX_SP(%bx)
+	movw	%ss, %es:CTX_SP + 2(%bx)
+	movw	2(%bp), %ax
+	movw	%ax, %es:CTX_PC(%bx)
+#if RA == 4
+	movw	4(%bp), %ax
+#else
+	movw	%cs, %ax
+#endif
+	movw	%ax, %es:CTX_PC + 2(%bx)
+	popw	%bp
+	.endm
+
+	.globl	___unix_ctx_save
+___unix_ctx_save:
+	SAVE16
+	xorw	%ax, %ax
+	RETURN
+
+	/* Loads the registers and continues at the saved address, with
+	 * the return value val in ax. */
+	.globl	___unix_ctx_load
+___unix_ctx_load:
+	movw	%sp, %bp
+	LOADPTR(RA)
+#if defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
+	movw	RA + 4(%bp), %ax
+#else
+	movw	RA + 2(%bp), %ax
+#endif
+	movw	%es:0(%bx), %si
+	movw	%es:2(%bx), %di
+	movw	%es:CTX_BP(%bx), %bp
+	movw	%es:CTX_SP(%bx), %cx
+	movw	%es:CTX_SP + 2(%bx), %dx
+	cli
+	movw	%dx, %ss
+	movw	%cx, %sp
+	sti
+#if RA == 4
+	pushw	%es:CTX_PC + 2(%bx)
+#endif
+	pushw	%es:CTX_PC(%bx)
+	movw	%es:6(%bx), %ds
+	RETURN
+
+	.globl	_getcontext
+_getcontext:
+	SAVE16
+	JUMP(___unix_getcontext_mask)
+
+	.globl	_swapcontext
+_swapcontext:
+	SAVE16
+	JUMP(___unix_swapcontext_finish)
+
+	/* The ucontext_t pointer is in si, or with far data in di:si. */
+	.globl	___unix_ctx_start
+___unix_ctx_start:
+#if defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
+	pushw	%di
+#endif
+	pushw	%si
+	CALL(___unix_ctx_main)
+1:	hlt
+	jmp	1b
+
+#endif
+
+#ifndef __I86__
 	.section .note.GNU-stack,"",@progbits
+#endif

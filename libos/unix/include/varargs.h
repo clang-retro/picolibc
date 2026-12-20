@@ -42,18 +42,36 @@
  *
  *     int f(va_alist) va_dcl { va_list ap; va_start(ap); ... va_end(ap); }
  *
- * The function has no named parameters. C23 and C++ permit this: then
- * va_alist becomes "..." and va_start takes one argument. The old form
- * with named parameters before va_alist is not possible. Use <stdarg.h>
- * for new code.
+ * In C23 and C++ a function can have no named parameters: va_alist
+ * becomes "..." and va_start takes one argument. Named parameters before
+ * va_alist are then not possible.
+ *
+ * Before C23, on the CPUs that put all arguments on the stack in order
+ * (i386, i8086, m68k), va_alist is a named int parameter, as in the old
+ * UNIX compilers, and the arguments start at its address. Named
+ * parameters before va_alist are then possible:
+ *
+ *     int f(fmt, va_alist) char *fmt; va_dcl { ... }
+ *
+ * Call such a function from another source file: in the file with the
+ * definition, clang gives the call only the named parameters.
+ *
+ * Use <stdarg.h> for new code.
  */
 
 #include <stdarg.h>
 
-#define va_alist ...
-#define va_dcl
-
 #undef va_start
+#if (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L) || defined(__cplusplus)
+#define va_alist     ...
+#define va_dcl
 #define va_start(ap) __builtin_c23_va_start(ap)
+#elif defined(__i386__) || defined(__I86__) || defined(__m68k__)
+#define va_alist     __va_alist
+#define va_dcl       int __va_alist;
+#define va_start(ap) ((ap) = (va_list)(void *)&__va_alist)
+#else
+#error "<varargs.h> needs C23 or C++ on this CPU: use <stdarg.h>"
+#endif
 
 #endif /* _VARARGS_H_ */

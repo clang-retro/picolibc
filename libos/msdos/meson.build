@@ -62,7 +62,8 @@ endforeach
 
 # The headers of these calls.
 if really_install
-  install_headers(['../unix/include/aio.h', '../unix/include/fmtmsg.h', '../unix/include/ftw.h',
+  install_headers(['../../libc/machine/i8086/pthread.h',
+                   '../unix/include/aio.h', '../unix/include/fmtmsg.h', '../unix/include/ftw.h',
                    '../unix/include/mqueue.h', '../unix/include/semaphore.h',
                    '../unix/include/stropts.h', '../unix/include/ucontext.h',
                    '../unix/include/nl_types.h', '../unix/include/re_comp.h',
@@ -124,6 +125,7 @@ if host_machine.cpu_family() == 'x86'
     'lseek.c',
     'lstat.c',
     'mman.c',
+    'nanosleep.c',
     'mkdir.c',
     'open.c',
     'pipe.c',
@@ -155,14 +157,15 @@ if host_machine.cpu_family() == 'x86'
     'dpmi' / 'int21.S',
     'dpmi' / 'int21.c',
     'dpmi' / 'sigint.S',
-    # getcontext and the others of the UNIX layer, which has i386 code.
+    # getcontext and the others of the UNIX layer, which has the code for
+    # each CPU.
     '..' / 'unix' / 'unix-context.S',
     '..' / 'unix' / 'unix-ucontext.c',
     'dpmi' / 'int386.S',
     'dpmi' / 'int386.c',
     'dpmi' / 'start.c',
     'dpmi' / 'switch.S',
-    'dpmi' / 'thread.c',
+    'thread.c',
   ]
 
   srcs_os_msdos_fallback = [
@@ -180,7 +183,6 @@ if host_machine.cpu_family() == 'x86'
 
   if really_install
     install_headers(['dpmi/include/dos.h', 'dpmi/include/dpmi.h', 'dpmi/include/i86.h',
-                     'dpmi/include/pthread.h',
                      '../../libc/machine/i8086/conio.h', '../../libc/machine/i8086/io.h',
                      '../../libc/machine/i8086/ems.h', '../../libc/machine/i8086/xms.h',
                      '../../libc/machine/i8086/process.h'],
@@ -276,6 +278,10 @@ srcs_os_msdos = [
   'dosvect.c',
   'chainintr.S',
   'nanosleep.c',
+  'switch.S',
+  'thread.c',
+  '..' / 'unix' / 'unix-context.S',
+  '..' / 'unix' / 'unix-ucontext.c',
   'nearheap.c',
   'nearheapsize.c',
   'nearstring.c',

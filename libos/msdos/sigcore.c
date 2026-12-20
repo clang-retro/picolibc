@@ -50,10 +50,9 @@
 #include <signal.h>
 #include <string.h>
 #include <unistd.h>
+#include <pthread.h>
 #ifdef __DPMI__
 #include <dpmi.h>
-#include <pthread.h>
-#include <sched.h>
 #endif
 
 #define SIG_BIT(s) ((sigset_t)1 << (s))
@@ -299,14 +298,12 @@ sigprocmask(int how, const sigset_t * restrict set, sigset_t * restrict old)
     return 0;
 }
 
-#ifdef __DPMI__
 /* The signal mask is the same for all threads. */
 int
 pthread_sigmask(int how, const sigset_t * restrict set, sigset_t * restrict old)
 {
     return sigprocmask(how, set, old) < 0 ? errno : 0;
 }
-#endif
 
 /* The signals that are blocked and pending. */
 int
@@ -318,17 +315,12 @@ sigpending(sigset_t *set)
     return 0;
 }
 
-/* Give the processor to other work while a call waits. */
+/* Give the processor to the other threads while a call waits. With no
+ * other thread, sched_yield gives the time slice to the host. */
 static void
 sig_idle(void)
 {
-#ifdef __DPMI__
     sched_yield();
-#else
-    /* Give the rest of the time slice to Windows, OS/2 or DOSBox (INT 2Fh
-     * function 1680h). DOS ignores it. */
-    __asm__ volatile("int $0x2f" : : "a"(0x1680) : "memory", "cc");
-#endif
 }
 
 /* Wait for a signal with the mask set to *mask. Returns -1 with EINTR
@@ -407,7 +399,6 @@ sigqueue(pid_t pid, int sig, const union sigval value)
     return sig_send(pid, sig, SI_QUEUE, value);
 }
 
-#ifdef __DPMI__
 /* Send sig to a thread. All threads share one signal state, so this is
  * the same as raise. */
 int
@@ -416,7 +407,6 @@ pthread_kill(pthread_t thread, int sig)
     (void)thread;
     return kill(getpid(), sig) < 0 ? errno : 0;
 }
-#endif
 
 /* Set and get the alternate signal stack. The handlers run on the stack
  * of the program, so the stack is kept but not used. */
