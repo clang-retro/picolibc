@@ -84,6 +84,9 @@ __cpm_parse_name(struct __cpm_fcb *fcb, const char *path, int wild)
         fcb->dr = (uint8_t)(d - 'A' + 1);
         p += 2;
     }
+    /* CP/M has no directories: "b:/name.typ" is "b:name.typ". */
+    if (*p == '/' || *p == '\\')
+        p++;
     if (*p == '\0' || *p == '.')
         goto bad;
     if (fill(fcb->name, sizeof(fcb->name), &p, wild) < 0)
@@ -121,4 +124,41 @@ __cpm_device_name(const char *path)
         if (strcasecmp(path, devices[i].name) == 0)
             return devices[i].dev;
     return __CPM_DEV_NONE;
+}
+
+/* The drive of a path that names only a drive: "", ".", "B:", "B:.",
+ * "B:/" or "B:\" (and "/" or "\", the root of the current drive). CP/M has
+ * no directories, so these are the only directories. Returns 1 to 16 for
+ * A: to P:, 0 for the current drive, or -1 for a path that is not a
+ * drive. */
+int
+__cpm_drive_path(const char *path)
+{
+    int drive = 0;
+    if (path[0] && path[1] == ':') {
+        char d = (char)toupper((unsigned char)path[0]);
+        if (d < 'A' || d > 'P')
+            return -1;
+        drive = d - 'A' + 1;
+        path += 2;
+    }
+    if (path[0] == '.' || path[0] == '/' || path[0] == '\\')
+        path++;
+    return path[0] == '\0' ? drive : -1;
+}
+
+/* Write the name in an FCB (or a directory entry) as "NAME.TYP" to out,
+ * which holds 13 bytes. The attribute bits (bit 7) are taken off. */
+void
+__cpm_fcb_name(char *out, const char *name)
+{
+    int n = 0;
+    for (int i = 0; i < 11; i++) {
+        char c = (char)(name[i] & 0x7f);
+        if (i == 8 && c != ' ')
+            out[n++] = '.';
+        if (c != ' ')
+            out[n++] = c;
+    }
+    out[n] = '\0';
 }
