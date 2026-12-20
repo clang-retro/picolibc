@@ -41,7 +41,7 @@ unsigned char __os2_fd_flags[__OS2_MAX_FD];
 char          __os2_fd_pending[__OS2_MAX_FD];
 
 /* The mode for open() calls that give neither O_TEXT nor O_BINARY. */
-int _fmode = O_TEXT;
+int           _fmode = O_TEXT;
 
 unsigned char
 __os2_mode_flags(int flags)

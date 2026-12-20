@@ -33,7 +33,6 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #include "local-cpm86.h"
 #include <unistd.h>
 

@@ -197,18 +197,18 @@ __os2_ret DosQueryFSInfo(__os2_word, __os2_word, void *, __os2_word);
 #define __OS2_ERROR_TIMEOUT        640
 /* The mutex semaphore in *h, made on first use (lock.c). */
 unsigned long __os2_mutex_of(volatile unsigned long *h);
-#define __os2_pipe(r, w, n)            DosCreatePipe(r, w, n)
-#define __os2_getfhstate(h, s)         DosQueryFHState(h, s)
-#define __os2_setfhstate(h, s)         DosSetFHState(h, s)
-#define __os2_cwait(s, w, r, p, i)     DosWaitChild(s, w, r, p, i)
-#define __os2_delete(p)                DosDelete(p)
-#define __os2_move(f, t)               DosMove(f, t)
-#define __os2_mkdir(p)                 DosCreateDir(p, 0)
-#define __os2_rmdir(p)                 DosDeleteDir(p)
-#define __os2_chdir(p)                 DosSetCurrentDir(p)
-#define __os2_seek(h, d, m, p)         DosSetFilePtr(h, d, m, p)
-#define __os2_htype(h, t, a)           DosQueryHType(h, t, a)
-#define __os2_pathinfo(p, b)           DosQueryPathInfo(p, 1, b, sizeof(*(b)))
+#define __os2_pipe(r, w, n)        DosCreatePipe(r, w, n)
+#define __os2_getfhstate(h, s)     DosQueryFHState(h, s)
+#define __os2_setfhstate(h, s)     DosSetFHState(h, s)
+#define __os2_cwait(s, w, r, p, i) DosWaitChild(s, w, r, p, i)
+#define __os2_delete(p)            DosDelete(p)
+#define __os2_move(f, t)           DosMove(f, t)
+#define __os2_mkdir(p)             DosCreateDir(p, 0)
+#define __os2_rmdir(p)             DosDeleteDir(p)
+#define __os2_chdir(p)             DosSetCurrentDir(p)
+#define __os2_seek(h, d, m, p)     DosSetFilePtr(h, d, m, p)
+#define __os2_htype(h, t, a)       DosQueryHType(h, t, a)
+#define __os2_pathinfo(p, b)       DosQueryPathInfo(p, 1, b, sizeof(*(b)))
 /* The full name of a path (FIL_QUERYFULLNAME). */
 #define __os2_fullname(p, b, n)        DosQueryPathInfo(p, 5, b, n)
 #define __os2_setpathinfo(p, b)        DosSetPathInfo(p, 1, b, sizeof(*(b)), 0)
@@ -300,7 +300,7 @@ __os2_ret __OS2_API DosSetFileMode(__os2_psz, __os2_word, unsigned long);
 #define __OS2_MAX_IO ((__os2_word) - 1 > 0x7fffffffUL ? 0x7fffffffUL : 0xfff0u)
 
 /* Per-handle flags kept by the C library. */
-#define __OS2_MAX_FD    64
+#define __OS2_MAX_FD     64
 #define __OS2_FD_APPEND  0x01
 #define __OS2_FD_BINARY  0x02 /* no CR LF translation; text is the default */
 #define __OS2_FD_EOF     0x04 /* a text read stopped at Ctrl-Z in a file */

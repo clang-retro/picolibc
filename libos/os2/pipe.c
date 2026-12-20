@@ -61,8 +61,8 @@ dup_to(int fd, __os2_handle h)
     int nfd = (int)h;
     if (nfd >= 0 && nfd < __OS2_MAX_FD)
         __os2_fd_flags[nfd] = fd >= 0 && fd < __OS2_MAX_FD
-                                  ? __os2_fd_flags[fd] & ~(__OS2_FD_EOF | __OS2_FD_PENDING)
-                                  : __OS2_FD_BINARY;
+            ? __os2_fd_flags[fd] & ~(__OS2_FD_EOF | __OS2_FD_PENDING)
+            : __OS2_FD_BINARY;
     return nfd;
 }
 
