@@ -60,10 +60,19 @@
 extern volatile unsigned __msdos_sig_count;
 /* The thread switch that the sleep calls use (nanosleep.c). */
 extern void              (*__msdos_yield_hook)(void);
+#ifndef __DPMI__
+/* The innermost SjLj function context of the running thread, for the
+   C++ unwinder (unwindtop.c). Each thread has its own list. */
+extern uintptr_t          __msdos_unwind_top;
+#endif
 
 #ifdef __DPMI__
 /* The stack of a new thread when the attributes give no size. */
 #define DEFAULT_STACK (64 * 1024)
+#elif defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
+/* 16-bit DOS with far data: each stack is a segment from the far heap. C++
+   code with exceptions, built without optimization, needs more than 8 KiB. */
+#define DEFAULT_STACK (16 * 1024)
 #else
 /* 16-bit DOS: with near data the stacks are in DGROUP with the data. */
 #define DEFAULT_STACK (8 * 1024)
@@ -101,6 +110,9 @@ struct __msdos_thread {
     jmp_buf                   exit;    /* pthread_exit jumps here */
     const void               *values[PTHREAD_KEYS_MAX];
     struct dtor              *dtors; /* the C++ thread_local destructors, last first */
+#ifndef __DPMI__
+    uintptr_t                 unwind_top; /* __msdos_unwind_top, while it does not run */
+#endif
 };
 
 /* A destructor of a C++ thread_local object (__cxa_thread_atexit_impl). */
@@ -127,7 +139,9 @@ static void                   (*key_destructor[PTHREAD_KEYS_MAX])(void *);
 static void
 idle(void)
 {
-    __asm__ volatile("int $0x2f" : : "a"(0x1680) : "memory", "cc");
+    unsigned ax = 0x1680;
+    /* AL is 0 when the host takes the call, so AX changes. */
+    __asm__ volatile("int $0x2f" : "+a"(ax) : : "memory", "cc");
 }
 
 /* Releases the stack of a thread that ended, once no thread runs on it. */
@@ -144,24 +158,59 @@ reap(void)
     }
 }
 
+/* Makes to the current thread and continues it. With from, saves the
+   state of the thread from; without, the thread from has ended. */
+static void
+switch_to(struct __msdos_thread *from, struct __msdos_thread *to)
+{
+    void *unused;
+#ifndef __DPMI__
+    if (from)
+        from->unwind_top = __msdos_unwind_top;
+    __msdos_unwind_top = to->unwind_top;
+#endif
+    current = to;
+    __msdos_switch(from ? &from->sp : &unused, to->sp);
+}
+
 /* Gives the processor to the next thread in the ring, and keeps errno.
    With no other thread, gives the time slice to the host. */
 static void
-yield(void)
+switch_next(void)
 {
     struct __msdos_thread *from = current, *to = from->next;
     int                    saved = errno;
     if (to == from) {
         idle();
     } else {
-        current = to;
-        __msdos_switch(&from->sp, to->sp);
+        switch_to(from, to);
         reap();
         if (from->cancel_async)
             pthread_testcancel();
     }
     errno = saved;
 }
+
+/* The thread switch: switch_next once pthread_create has made a thread.
+   Before that, only the current thread can run, and a program that does
+   not make threads does not link the switch and the code for the end of
+   a thread. */
+static void (*run_next)(void);
+
+/* Lets the other threads run, or gives the time slice to the host when
+   there are no other threads. */
+static void
+yield(void)
+{
+    if (run_next)
+        run_next();
+    else
+        idle();
+}
+
+/* Ends the current thread with PTHREAD_CANCELED: pthread_exit, set by
+   pthread_cancel, which alone makes a cancel request. */
+static void (*cancel_exit)(void *);
 
 /* yield for the sleep calls of nanosleep.c. The sleep calls are
    cancellation points. */
@@ -251,14 +300,12 @@ static __attribute__((noreturn)) void
 finish(void)
 {
     struct __msdos_thread *t = current, *p = t;
-    void                  *unused;
     while (p->next != t)
         p = p->next;
     p->next = t->next;
     t->done = 1;
     zombie = t;
-    current = t->next;
-    __msdos_switch(&unused, current->sp);
+    switch_to(NULL, t->next);
     __builtin_unreachable();
 }
 
@@ -603,6 +650,7 @@ pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start)(voi
     t->detached = attr && attr->__detach == PTHREAD_CREATE_DETACHED;
     t->sp = make_frame(base, size);
     __msdos_yield_hook = yield_hook;
+    run_next = switch_next;
     t->next = current->next;
     current->next = t;
     *thread = t;
@@ -686,6 +734,7 @@ pthread_cancel(pthread_t thread)
 {
     if (!known(thread) || thread->done)
         return ESRCH;
+    cancel_exit = pthread_exit;
     thread->cancel_req = 1;
     if (thread == current && thread->cancel_async)
         pthread_testcancel();
@@ -724,7 +773,7 @@ void
 pthread_testcancel(void)
 {
     if (current->cancel_req && !current->cancel_off)
-        pthread_exit(PTHREAD_CANCELED);
+        cancel_exit(PTHREAD_CANCELED);
 }
 
 /* Puts a cleanup handler on the stack of handlers of the current thread
@@ -1060,12 +1109,15 @@ cancelled(void)
     return current->cancel_req && !current->cancel_off;
 }
 
-/* Unlocks the mutex, waits for a signal or for the time abstime (when
-   not NULL), and locks the mutex again. The mutex keeps its lock count.
-   A cancellation point: a cancelled thread locks the mutex again before
-   its cleanup handlers run, as POSIX tells. */
+/* Unlocks the mutex, waits for a signal or until expired(abstime) is
+   true (when expired is not NULL), and locks the mutex again. The mutex
+   keeps its lock count. A cancellation point: a cancelled thread locks
+   the mutex again before its cleanup handlers run, as POSIX tells.
+   pthread_cond_wait gives no expired function, so that it does not link
+   the clock. */
 static int
-cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex, const struct timespec *abstime)
+cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex,
+          int (*expired)(const struct timespec *), const struct timespec *abstime)
 {
     unsigned long seq = cond->__seq;
     unsigned      count = mutex->__count;
@@ -1078,7 +1130,7 @@ cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex, const struct timespec *a
         yield();
         if (cancelled())
             break;
-        if (abstime && cond->__seq == seq && passed(abstime)) {
+        if (expired && cond->__seq == seq && expired(abstime)) {
             r = ETIMEDOUT;
             break;
         }
@@ -1229,14 +1281,14 @@ pthread_rwlock_unlock(pthread_rwlock_t *rwlock)
 int
 pthread_cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex)
 {
-    return cond_wait(cond, mutex, NULL);
+    return cond_wait(cond, mutex, NULL, NULL);
 }
 
 /* Waits for a signal, or gives ETIMEDOUT at the time abstime. */
 int
 pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *mutex, const struct timespec *abstime)
 {
-    return cond_wait(cond, mutex, abstime);
+    return cond_wait(cond, mutex, passed, abstime);
 }
 
 /* Wakes the threads that wait. A thread can wake without a signal, as

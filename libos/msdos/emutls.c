@@ -34,11 +34,17 @@
  */
 
 /*
- * Emulated thread-local variables for 32-bit DOS. clang compiles each
- * access to a thread-local variable as a call to __emutls_get_address,
- * because DOS has no thread pointer. Each thread gets its own copy of a
- * variable at its first access, through a key of pthread.h (thread.c).
- * The copies of a thread are released when the thread ends.
+ * Emulated thread-local variables for 16-bit and 32-bit DOS. clang
+ * compiles each access to a thread-local variable as a call to
+ * __emutls_get_address, because DOS has no thread pointer. Each thread
+ * gets its own copy of a variable at its first access, through a key of
+ * pthread.h (thread.c). The copies of a thread are released when the
+ * thread ends.
+ *
+ * On the i8086, the compiler gives the control block as a near pointer
+ * and takes the copy as a near pointer, in all memory models: the
+ * fields of the block are 16 bits, and the copies come from the near
+ * heap (DGROUP).
  */
 
 #define _DEFAULT_SOURCE
@@ -47,35 +53,49 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __DPMI__
+#define NEAR
+/* A word of the control block: as wide as a pointer. */
+typedef size_t word_t;
+#define new_block(size) malloc(size)
+#define free_block(p)   free(p)
+#else
+#define NEAR __near
+typedef uint16_t word_t;
+#define new_block(size) _nmalloc(size)
+#define free_block(p)   _nfree(p)
+#endif
+
 /* The control block that clang makes for each thread-local variable. */
 struct __emutls_control {
-    size_t size;  /* the size of the variable */
-    size_t align; /* its alignment */
+    word_t size;  /* the size of the variable */
+    word_t align; /* its alignment */
     union {
-        uintptr_t index; /* 0 before the first access, then the slot + 1 */
-        void     *address;
+        word_t index; /* 0 before the first access, then the slot + 1 */
+        void NEAR *address;
     } object;
-    void *value; /* the initial value, or NULL for zeros */
+    const void NEAR *value; /* the initial value, or NULL for zeros */
 };
 
 /* The copies of one thread: an array of pointers, with its size first. */
 struct copies {
-    uintptr_t size;
-    void     *data[];
+    size_t     size;
+    void NEAR *data[];
 };
 
 static pthread_key_t  key;
 static pthread_once_t once = PTHREAD_ONCE_INIT;
-static uintptr_t      next_index;
+static word_t         next_index;
 
 /* Releases the copies of a thread when it ends. */
 static void
 release(void *p)
 {
     struct copies *c = p;
-    uintptr_t      i;
+    size_t         i;
     for (i = 0; i < c->size; i++)
-        free(c->data[i]);
+        if (c->data[i])
+            free_block(c->data[i]);
     free(c);
 }
 
@@ -86,38 +106,48 @@ make_key(void)
     pthread_key_create(&key, release);
 }
 
-/* Makes a copy of the variable, with its initial value. The address is
-   aligned to the alignment of the variable. */
-static void *
-new_copy(struct __emutls_control *control)
+/* Makes a copy of the variable, with its initial value. On 32-bit DOS
+   the address is aligned to the alignment of the variable. The i8086
+   has no alignment rule, and the near heap gives even addresses. */
+static void NEAR *
+new_copy(struct __emutls_control NEAR *control)
 {
+    void NEAR *p;
+#ifdef __DPMI__
     size_t align = control->align < sizeof(void *) ? sizeof(void *) : control->align;
-    void  *p;
     if (posix_memalign(&p, align, control->size))
         abort();
+#else
+    p = new_block(control->size ? control->size : 1);
+    if (!p)
+        abort();
+#endif
     if (control->value)
-        memcpy(p, control->value, control->size);
+        memcpy((void *)p, (const void *)control->value, control->size);
     else
-        memset(p, 0, control->size);
+        memset((void *)p, 0, control->size);
     return p;
 }
 
 /* Gives the address of the current thread's copy of a variable. */
-void *
-__emutls_get_address(struct __emutls_control *control)
+void NEAR *__emutls_get_address(struct __emutls_control NEAR *control);
+
+void NEAR *
+__emutls_get_address(struct __emutls_control NEAR *control)
 {
-    uintptr_t      index = control->object.index;
+    size_t         index = control->object.index;
     struct copies *c;
     pthread_once(&once, make_key);
     if (index == 0)
         index = control->object.index = ++next_index;
     c = pthread_getspecific(key);
     if (!c || c->size < index) {
-        uintptr_t      size = index + 16;
-        struct copies *n = realloc(c, sizeof *c + size * sizeof(void *));
+        size_t         old = c ? c->size : 0;
+        size_t         size = index + 16;
+        struct copies *n = realloc(c, sizeof *n + size * sizeof(void NEAR *));
         if (!n)
             abort();
-        memset(&n->data[c ? n->size : 0], 0, (size - (c ? n->size : 0)) * sizeof(void *));
+        memset(&n->data[old], 0, (size - old) * sizeof(void NEAR *));
         n->size = size;
         c = n;
         pthread_setspecific(key, c);

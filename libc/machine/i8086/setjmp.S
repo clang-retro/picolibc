@@ -56,10 +56,12 @@
 #endif
 
 /* ES:BX = env, which is at off(%bx). */
+/* The arguments are on the stack, so they are read through SS: the stack
+   of a thread (pthread.h) is not in DGROUP in the models with far data. */
 #ifdef FAR_DATA
-#define LOAD_ENV(off)	lesw	off(%bx), %bx
+#define LOAD_ENV(off)	lesw	%ss:off(%bx), %bx
 #else
-#define LOAD_ENV(off)	movw	off(%bx), %bx; pushw %ds; popw %es
+#define LOAD_ENV(off)	movw	%ss:off(%bx), %bx; pushw %ds; popw %es
 #endif
 
 	.text
@@ -89,7 +91,7 @@ _setjmp:
 	.globl	_longjmp
 _longjmp:
 	movw	%sp, %bx
-	movw	(RA + PTR)(%bx), %ax	/* val */
+	movw	%ss:(RA + PTR)(%bx), %ax	/* val */
 	LOAD_ENV(RA)
 	testw	%ax, %ax
 	jnz	1f
