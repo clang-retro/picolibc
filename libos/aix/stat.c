@@ -59,12 +59,27 @@ __aix_stat_convert(const struct __aix_stat *a, struct stat *st)
     st->st_blocks = a->st_blocks;
 }
 
-int
-stat(const char * restrict path, struct stat * restrict st)
+/* Get the status of PATH with the statx command bits CMD. */
+static int
+aix_statx(const char *path, struct stat *st, int cmd)
 {
     struct __aix_stat a;
-    if (__aix_call(statx(path, &a, sizeof(a), __AIX_STX_NORMAL)) < 0)
+    if (__aix_call(statx(path, &a, sizeof(a), cmd)) < 0)
         return -1;
     __aix_stat_convert(&a, st);
     return 0;
+}
+
+/* Get the status of PATH. Follow a symbolic link at the end. */
+int
+stat(const char * restrict path, struct stat * restrict st)
+{
+    return aix_statx(path, st, __AIX_STX_NORMAL);
+}
+
+/* Get the status of PATH. Do not follow a symbolic link at the end. */
+int
+lstat(const char * restrict path, struct stat * restrict st)
+{
+    return aix_statx(path, st, __AIX_STX_LINK);
 }
