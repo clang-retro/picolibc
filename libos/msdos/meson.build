@@ -47,7 +47,10 @@ srcs_os_msdos_unix = [
   'unix-glob.c',
   'unix-nls.c',
   'unix-regex.c',
+  'unix-signal.c',
   'unix-syslog.c',
+  'unix-termios.c',
+  'unix-timer.c',
   'unix-wordexp.c',
   'unix-xsi.c',
 ]
@@ -60,7 +63,7 @@ endforeach
 if really_install
   install_headers(['../unix/include/fmtmsg.h', '../unix/include/ftw.h',
                    '../unix/include/nl_types.h', '../unix/include/re_comp.h',
-                   '../unix/include/regexp.h', '../unix/include/syslog.h',
+                   '../unix/include/regexp.h', '../unix/include/syslog.h', '../unix/include/ulimit.h',
                    '../unix/include/utmpx.h', '../unix/include/varargs.h'],
                   install_dir: include_dir)
   install_headers('../unix/include/sys/utsname.h', install_dir: include_dir / 'sys')
@@ -106,6 +109,7 @@ if host_machine.cpu_family() == 'x86'
     'getpass.c',
     'getpid.c',
     'ids.c',
+    'itimer.c',
     'gettimeofday.c',
     'getuid.c',
     'isatty.c',
@@ -116,18 +120,19 @@ if host_machine.cpu_family() == 'x86'
     'mkdir.c',
     'open.c',
     'pipe.c',
+    'posixcalls.c',
     'read.c',
     'realpath.c',
     'rename.c',
     'rmdir.c',
     'sbrk.c',
     'setmode.c',
+    'sigcore.c',
     'spawn.c',
     'stat.c',
     'statvfs.c',
     'system.c',
-    'tcgetattr.c',
-    'tcsetattr.c',
+    'termios.c',
     'times.c',
     'truncate.c',
     'uname.c',
@@ -142,6 +147,7 @@ if host_machine.cpu_family() == 'x86'
     'dpmi' / 'emutls.c',
     'dpmi' / 'int21.S',
     'dpmi' / 'int21.c',
+    'dpmi' / 'sigint.S',
     'dpmi' / 'int386.S',
     'dpmi' / 'int386.c',
     'dpmi' / 'start.c',
@@ -151,11 +157,7 @@ if host_machine.cpu_family() == 'x86'
 
   srcs_os_msdos_fallback = [
     'fpathconf.c',
-    'kill.c',
     'pathconf.c',
-    'raise.c',
-    'signal.c',
-    'sigprocmask.c',
     'sysconf.c',
   ]
 
@@ -243,12 +245,14 @@ srcs_os_msdos = [
   'getpass.c',
   'getpid.c',
   'ids.c',
+  'itimer.c',
   'gettimeofday.c',
   'getuid.c',
   'halloc.c',
   'heapwalk.c',
   'harderr.c',
   'int21.S',
+  'int21c.c',
   'int86.c',
   'intr.S',
   'isatty.c',
@@ -266,15 +270,16 @@ srcs_os_msdos = [
   'nearstring.c',
   'open.c',
   'pipe.c',
+  'posixcalls.c',
   'read.c',
   'rename.c',
   'rmdir.c',
   'sbrk.c',
   'setmode.c',
+  'sigcore.c',
   'start.c',
   'stat.c',
-  'tcgetattr.c',
-  'tcsetattr.c',
+  'termios.c',
   'dostime.c',
   'times.c',
   'uname.c',
@@ -300,14 +305,11 @@ srcs_os_msdos = [
   'utime.c',
 ]
 
-# Signals and sysconf come from the fallback library.
+# sysconf and pathconf come from the fallback library. The signals are in
+# sigcore.c and itimer.c, and the signal calls of the UNIX layer.
 srcs_os_msdos_fallback = [
   'fpathconf.c',
-  'kill.c',
   'pathconf.c',
-  'raise.c',
-  'signal.c',
-  'sigprocmask.c',
   'sysconf.c',
 ]
 

@@ -37,7 +37,8 @@
 #include <time.h>
 #include <unistd.h>
 
-/* DOS has no sleep call; wait on the clock. */
+/* DOS has no sleep call; wait on the clock. A signal handler ends the
+ * wait with EINTR, and *rem is the time that was left. */
 int
 nanosleep(const struct timespec *req, struct timespec *rem)
 {
@@ -48,11 +49,20 @@ nanosleep(const struct timespec *req, struct timespec *rem)
     int64_t  s;
     uint16_t c;
     __msdos_time(&s, &c);
-    int64_t end = s * 100 + c + req->tv_sec * 100 + (req->tv_nsec + 9999999L) / 10000000L;
-    int64_t now;
+    int64_t  end = s * 100 + c + req->tv_sec * 100 + (req->tv_nsec + 9999999L) / 10000000L;
+    int64_t  now;
+    unsigned sigs = __msdos_sig_count;
     do {
         __msdos_time(&s, &c);
         now = s * 100 + c;
+        if (sigs != __msdos_sig_count && now < end) {
+            if (rem) {
+                rem->tv_sec = (time_t)((end - now) / 100);
+                rem->tv_nsec = (long)((end - now) % 100) * 10000000L;
+            }
+            errno = EINTR;
+            return -1;
+        }
     } while (now < end);
     if (rem) {
         rem->tv_sec = 0;

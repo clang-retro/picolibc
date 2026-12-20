@@ -53,6 +53,7 @@ srcs_os_unix = [
   'unix-syslog.c',
   'unix-termios.c',
   'unix-time.c',
+  'unix-timer.c',
   'unix-ucontext.c',
   'unix-wordexp.c',
   'unix-xsi.c',

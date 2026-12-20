@@ -56,6 +56,9 @@
 #include <time.h>
 #include <unistd.h>
 
+/* The number of signal handlers that ran (libos/msdos/dpmi/int21.c). */
+extern volatile unsigned __msdos_sig_count;
+
 /* The stack of a new thread when the attributes give no size. */
 #define DEFAULT_STACK (64 * 1024)
 /* The smallest stack that pthread_attr_setstacksize accepts. */
@@ -682,11 +685,13 @@ sched_yield(void)
 }
 
 /* Waits for the time req. DOS has no sleep call: the threads run while
-   the clock passes. */
+   the clock passes. A signal handler ends the wait with EINTR, and *rem
+   is the time that was left. */
 int
 nanosleep(const struct timespec *req, struct timespec *rem)
 {
     struct timespec end;
+    unsigned        sigs = __msdos_sig_count;
     if (req->tv_nsec < 0 || req->tv_nsec >= 1000000000L || req->tv_sec < 0) {
         errno = EINVAL;
         return -1;
@@ -698,8 +703,25 @@ nanosleep(const struct timespec *req, struct timespec *rem)
         end.tv_nsec -= 1000000000L;
         end.tv_sec++;
     }
-    while (!passed(&end))
+    while (!passed(&end)) {
         yield();
+        if (sigs != __msdos_sig_count) {
+            if (rem) {
+                struct timespec now;
+                clock_gettime(CLOCK_REALTIME, &now);
+                rem->tv_sec = end.tv_sec - now.tv_sec;
+                rem->tv_nsec = end.tv_nsec - now.tv_nsec;
+                if (rem->tv_nsec < 0) {
+                    rem->tv_nsec += 1000000000L;
+                    rem->tv_sec--;
+                }
+                if (rem->tv_sec < 0)
+                    rem->tv_sec = rem->tv_nsec = 0;
+            }
+            errno = EINTR;
+            return -1;
+        }
+    }
     if (rem) {
         rem->tv_sec = 0;
         rem->tv_nsec = 0;

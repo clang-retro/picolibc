@@ -33,19 +33,29 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "local-msdos.h"
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <termios.h>
-#include <unistd.h>
+/* The protected-mode Ctrl-C handler (INT 23h) of 32-bit DOS. The DPMI
+ * host gives INT 23h from DOS to this handler. The handler marks SIGINT
+ * as waiting and returns with IRET, so DOS continues the call. The next
+ * DOS call of the program delivers the signal (sigcore.c).
+ *
+ * The handler runs on the stack of the host, with DS unknown. It loads
+ * the data selector of the program from __msdos_sigint_ds, which is in
+ * the code segment (the flat code and data segments have the same base). */
 
-/* DOS has no terminal settings. */
-int
-tcsetattr(int fd, int act, const struct termios *t)
-{
-    (void)fd;
-    (void)act;
-    (void)t;
-    errno = ENOTTY;
-    return -1;
-}
+	.text
+
+	.globl	__msdos_sigint_ds
+__msdos_sigint_ds:
+	.word	0
+
+	.globl	__msdos_sigint_pm
+__msdos_sigint_pm:
+	pushl	%eax
+	pushl	%ds
+	movw	%cs:__msdos_sigint_ds, %ax
+	movw	%ax, %ds
+	movb	$1, __msdos_sig_async + 2	/* SIGINT */
+	movb	$1, __msdos_sig_check
+	popl	%ds
+	popl	%eax
+	iretl

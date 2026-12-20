@@ -32,11 +32,14 @@ The DOS layer compiles these generic files of `libos/unix` (refer to
 | `unix-regex.c` | `<regexp.h>`, `re_comp`, `re_exec`, `regcmp`, `regex` |
 | `unix-crypt.c` | `crypt`, `setkey`, `encrypt` |
 | `unix-nls.c` | `catopen`, `catgets`, `catclose`, `fmtmsg`, the `utmpx` calls |
+| `unix-signal.c` | `signal`, `bsd_signal`, `raise`, `killpg`, `sighold`, `sigrelse`, `sigignore`, `sigpause`, `sigset`, `siginterrupt`, `sigstack`, `pause`, `sigtimedwait`, `sigwaitinfo`, `sigwait` |
+| `unix-timer.c` | `ualarm`, `timer_create`, `timer_delete`, `timer_settime`, `timer_gettime`, `timer_getoverrun` |
+| `unix-termios.c` | `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed` |
 | `unix-xsi.c` | `tempnam`, `getw`, `putw`, `insque`, `remque`, `wcswcs`, `confstr`, `initstate`, `setstate`, `ctermid`, `cuserid`, `ttyslot`, `grantpt`, the `dlopen` stubs |
 
 The DOS layer installs the headers of these calls: `<ftw.h>`,
 `<syslog.h>`, `<regexp.h>`, `<re_comp.h>`, `<nl_types.h>`, `<fmtmsg.h>`,
-`<utmpx.h>`, `<varargs.h>`, `<dlfcn.h>` and `<sys/utsname.h>`.
+`<utmpx.h>`, `<ulimit.h>`, `<varargs.h>`, `<dlfcn.h>` and `<sys/utsname.h>`.
 
 ## Calls of the DOS layer
 
@@ -53,8 +56,66 @@ The DOS layer installs the headers of these calls: `<ftw.h>`,
 | `ftime.c` | `ftime` | The DOS clock, to 10 ms. 32-bit DOS also has it now. |
 | `nanosleep.c` | `usleep` | 16-bit DOS: `nanosleep`. 32-bit DOS has its own `usleep`, which lets the other threads run. |
 
+| `sigcore.c` | `sigaction`, `sigprocmask`, `sigpending`, `sigsuspend`, `kill`, `sigqueue`, `sigaltstack`, `pthread_sigmask` and `pthread_kill` (32-bit) | Refer to "Signals" below. |
+| `itimer.c` | `setitimer`, `getitimer`, `alarm` | The timers count the ticks of the BIOS clock (about 55 ms). The three timers all count the real time. |
+| `termios.c` | `tcgetattr`, `tcsetattr`, `tcdrain`, `tcflow`, `tcflush`, `tcsendbreak`, `tcgetsid` | Refer to "Terminal" below. |
+| `posixcalls.c` | `pread`, `pwrite` | `lseek`, `read` or `write`, and `lseek` back to the old position. |
+| `posixcalls.c` | `fsync`, `fdatasync`, `sync` | INT 21h function 68h (DOS 3.3 and later), or the close of a copy of the handle on older DOS. `sync` uses function 0Dh. |
+| `posixcalls.c` | `lockf` | INT 21h function 5Ch. This function needs SHARE. Without SHARE, no other program can open the file at the same time, so the call succeeds. `F_LOCK` tries again each 55 ms. |
+| `posixcalls.c` | `getrlimit`, `setrlimit`, `getrusage`, `getpriority`, `setpriority`, `ulimit` | `RLIMIT_NOFILE` is `FD_SETSIZE`. The other limits are `RLIM_INFINITY`. `getrusage` gives the time since the start as user time. The priority is always 0. |
+| `posixcalls.c` | `ttyname`, `ttyname_r` | `CON` for a terminal. |
+| `posixcalls.c` | `mknod` | Makes a regular file or a directory. |
+| `posixcalls.c` | `clock_settime` | Sets the DOS clock (`CLOCK_REALTIME` only), to the second. |
+| `posixcalls.c` | `brk`, `pthread_atfork` (32-bit) | `brk` moves the end of the heap with `sbrk`. `fork` always fails, so the `pthread_atfork` handlers never run. |
+| `posixcalls.c` | `mkfifo`, `fchdir`, `chroot`, `vfork` | Fail with `ENOSYS`. |
+| `posixcalls.c` | `wait3`, `waitid` | Fail with `ECHILD`: there are no child processes. |
+| `posixcalls.c` | `ptsname`, `unlockpt` | Fail with `EINVAL`: DOS has no pseudo-terminals. |
+
 `ctermid` gives `CON`, the DOS console. `gets` is declared for
 `_XOPEN_SOURCE` values less than 700, as in UNIX 98.
+
+## Signals
+
+DOS has one process. Thus all signals come from the program itself
+(`kill`, `raise`, `sigqueue`, `abort`), from a timer (`setitimer`,
+`alarm`, `ualarm`, `timer_settime`), or from Ctrl-C (SIGINT).
+
+- A signal from the program is delivered before the call returns, if it
+  is not blocked.
+- A signal from a timer or from Ctrl-C is delivered at the next safe
+  point: after the next DOS call of the program, or in `sigsuspend`,
+  `pause`, `sigtimedwait` and the sleep calls. Each DOS call goes through
+  `__msdos_int21`, which does the check. The check costs one byte test
+  when no signal waits.
+- A program that runs in a loop with no DOS call does not get timer or
+  Ctrl-C signals until the loop makes a DOS call.
+- `nanosleep`, `usleep` and `sleep` stop with `EINTR` after a handler
+  runs. `nanosleep` gives the time that is left.
+- Ctrl-C: when SIGINT has a handler or is ignored, the library sets the
+  INT 23h handler. On 32-bit DOS, the DPMI host gives INT 23h to a
+  protected-mode handler (`dpmi/sigint.S`). The handler marks SIGINT, and
+  DOS continues its call. With `SIG_DFL`, DOS ends the program, as before.
+- The default action of SIGCHLD, SIGURG, SIGWINCH, SIGCONT and the stop
+  signals is to ignore the signal. The default action of the other
+  signals ends the program with the exit code 128 plus the signal number.
+- SIGKILL and SIGSTOP cannot be caught, blocked or ignored.
+- `sigaltstack` keeps the stack, but the handlers run on the stack of the
+  program.
+- Processor exceptions (for example a division by zero) do not make
+  signals.
+
+## Terminal
+
+The terminal is the DOS console (CON). `tcgetattr` and `tcsetattr` work
+on a descriptor that is a device, and fail with `ENOTTY` for a file.
+
+- With `ICANON` (the default), `read` gets a line from DOS, with the
+  line editing of DOS.
+- Without `ICANON`, `read` on the console takes the keys one at a time
+  (INT 21h function 07h, or 08h with `ISIG`). It obeys `ECHO`, `ICRNL`,
+  `INLCR`, `VMIN` and `VTIME`. With `ISIG`, Ctrl-C makes SIGINT.
+- `tcflush` with `TCIFLUSH` discards the keys that wait (function 0Ch).
+- The other flags are kept, but they have no effect.
 
 ## Limits
 

@@ -33,18 +33,24 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "local-msdos.h"
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <termios.h>
-#include <unistd.h>
+/* The C part of the DOS call of 16-bit DOS: int21.S makes the call, and
+ * this function then delivers the signals that wait (sigcore.c). */
 
-/* DOS has no terminal settings. */
+#include "local-msdos.h"
+
+int                    __msdos_int21_raw(struct __msdos_regs *r);
+
+volatile unsigned char __msdos_sig_check;
+volatile unsigned      __msdos_sig_count;
+void                   (*__msdos_sig_poller)(void);
+
+/* Calls DOS with *r (see local-msdos.h). Then delivers the signals that
+ * wait, if there are any. */
 int
-tcgetattr(int fd, struct termios *t)
+__msdos_int21(struct __msdos_regs *r)
 {
-    (void)fd;
-    (void)t;
-    errno = ENOTTY;
-    return -1;
+    int c = __msdos_int21_raw(r);
+    if (__msdos_sig_check && __msdos_sig_poller)
+        __msdos_sig_poller();
+    return c;
 }

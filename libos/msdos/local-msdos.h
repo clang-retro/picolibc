@@ -90,21 +90,37 @@ struct __msdos_regs {
 
 /* Call INT 21h with *r and store the result registers back. Returns the
  * carry flag: nonzero when DOS reports an error, whose code is then in ax. */
-int             __msdos_int21(struct __msdos_regs *r);
+int                           __msdos_int21(struct __msdos_regs *r);
+
+/* The signal check after each DOS call (sigcore.c). __msdos_sig_check is
+ * nonzero when a signal waits or a timer runs; then __msdos_int21 calls
+ * __msdos_sig_poller, which delivers the signals. The poller is set by
+ * the first signal call, so a program with no signals does not link the
+ * signal code. */
+extern volatile unsigned char __msdos_sig_check;
+extern void                   (*__msdos_sig_poller)(void);
+/* The number of signal handlers that ran: the sleep calls return EINTR
+ * when it changes. */
+extern volatile unsigned      __msdos_sig_count;
+/* Set __msdos_sig_poller (sigcore.c). */
+void                          __msdos_sig_init(void);
+
+/* The read of the console without ICANON (termios.c), or NULL. */
+extern ssize_t                (*__msdos_tty_read)(int fd, void *buf, size_t count);
 
 /* Copy n bytes from seg:off to dst. */
-void            __msdos_fromfar(void *dst, uint16_t seg, uint16_t off, size_t n);
+void                          __msdos_fromfar(void *dst, uint16_t seg, uint16_t off, size_t n);
 
 /* DOS memory of paras paragraphs, from dosmem.c: its segment, or 0. */
-uint16_t        __msdos_alloc_paras(uint16_t paras);
+uint16_t                      __msdos_alloc_paras(uint16_t paras);
 
 /* DOS function 48h, giving the memory after the heap back to DOS when
  * needed (dosmem.c). Returns 0 and the segment in *seg, or the DOS error
  * code and the largest free block in *seg. */
-unsigned        __msdos_allocmem(uint16_t paras, uint16_t *seg);
+unsigned                      __msdos_allocmem(uint16_t paras, uint16_t *seg);
 
 /* Give the memory after the heap back to DOS, for a child program. */
-void            __msdos_release_memory(void);
+void                          __msdos_release_memory(void);
 
 /* The file of program NAME in BUF: with .COM or .EXE when NAME has no
  * extension and, with SEARCH, from the current directory or the PATH.
