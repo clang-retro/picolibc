@@ -69,9 +69,24 @@ nanosleep(const struct timespec *req, struct timespec *rem)
     return 0;
 }
 
-/* CLOCK_MONOTONIC on 32-bit OS/2 counts the milliseconds since the system
- * started (QSV_MS_COUNT), which wrap after 49 days. 16-bit OS/2 has only
- * the clock of the day. */
+/* CLOCK_MONOTONIC counts the milliseconds since the system started, which
+ * wrap after 49 days: QSV_MS_COUNT on 32-bit OS/2, and the msecs field of
+ * the global information segment (DosGetInfoSeg) on 16-bit OS/2. */
+static int
+ms_count(unsigned long *ms)
+{
+#ifdef __i386__
+    return DosQuerySysInfo(__OS2_QSV_MS_COUNT, __OS2_QSV_MS_COUNT, ms, sizeof(*ms));
+#else
+    __os2_word global, local;
+    if (DosGetInfoSeg(&global, &local))
+        return -1;
+    /* GINFOSEG: the time in seconds, then the milliseconds. */
+    *ms = *(volatile unsigned long __far *)(((unsigned long)global << 16) | 4);
+    return 0;
+#endif
+}
+
 int
 clock_gettime(clockid_t clock_id, struct timespec *tp)
 {
@@ -86,10 +101,9 @@ clock_gettime(clockid_t clock_id, struct timespec *tp)
         tp->tv_nsec = tv.tv_usec * 1000;
         return 0;
     }
-#ifdef __i386__
     case CLOCK_MONOTONIC: {
         unsigned long ms;
-        if (DosQuerySysInfo(__OS2_QSV_MS_COUNT, __OS2_QSV_MS_COUNT, &ms, sizeof(ms))) {
+        if (ms_count(&ms)) {
             errno = EINVAL;
             return -1;
         }
@@ -97,7 +111,6 @@ clock_gettime(clockid_t clock_id, struct timespec *tp)
         tp->tv_nsec = (long)(ms % 1000) * 1000000;
         return 0;
     }
-#endif
     default:
         errno = EINVAL;
         return -1;
@@ -107,11 +120,7 @@ clock_gettime(clockid_t clock_id, struct timespec *tp)
 int
 clock_getres(clockid_t clock_id, struct timespec *res)
 {
-    if (clock_id != CLOCK_REALTIME
-#ifdef __i386__
-        && clock_id != CLOCK_MONOTONIC
-#endif
-    ) {
+    if (clock_id != CLOCK_REALTIME && clock_id != CLOCK_MONOTONIC) {
         errno = EINVAL;
         return -1;
     }
