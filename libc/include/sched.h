@@ -26,7 +26,7 @@
 
 _BEGIN_STD_C
 
-#if defined(_POSIX_PRIORITY_SCHEDULING) || defined(__MSDOS__)
+#if defined(_POSIX_PRIORITY_SCHEDULING) || defined(__MSDOS__) || defined(__I86__)
 /*
  *  XBD 13 - Set Scheduling Parameters, P1003.1b-2008, p. 1803
  */
@@ -61,7 +61,8 @@ int sched_get_priority_min(int __policy);
 int sched_rr_get_interval(pid_t __pid, struct timespec *__interval);
 #endif /* _POSIX_PRIORITY_SCHEDULING */
 
-#if defined(_POSIX_THREADS) || defined(_POSIX_PRIORITY_SCHEDULING) || defined(__MSDOS__)
+#if defined(_POSIX_THREADS) || defined(_POSIX_PRIORITY_SCHEDULING) || defined(__MSDOS__) \
+    || defined(__I86__)
 
 /*
  *  XBD 13 - Yield Processor, P1003.1b-2008, p. 1807
