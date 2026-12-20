@@ -65,10 +65,10 @@ entropy_rotl(uint32_t x, int n)
     return (x << n) | (x >> (32 - n));
 }
 
-#define ENTROPY_QR(a, b, c, d)                                                       \
-    (s[a] += s[b], s[d] = entropy_rotl(s[d] ^ s[a], 16), s[c] += s[d],               \
-     s[b] = entropy_rotl(s[b] ^ s[c], 12), s[a] += s[b],                             \
-     s[d] = entropy_rotl(s[d] ^ s[a], 8), s[c] += s[d], s[b] = entropy_rotl(s[b] ^ s[c], 7))
+#define ENTROPY_QR(a, b, c, d)                                                                \
+    (s[a] += s[b], s[d] = entropy_rotl(s[d] ^ s[a], 16), s[c] += s[d],                        \
+     s[b] = entropy_rotl(s[b] ^ s[c], 12), s[a] += s[b], s[d] = entropy_rotl(s[d] ^ s[a], 8), \
+     s[c] += s[d], s[b] = entropy_rotl(s[b] ^ s[c], 7))
 
 /* Applies the ChaCha8 permutation to the state. */
 static void
