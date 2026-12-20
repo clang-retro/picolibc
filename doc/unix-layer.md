@@ -101,7 +101,8 @@ for each call number. `bsd-asm-pinsyscalls.h` lists all the numbers.
 | `unix-dirent.c` | `opendir`, `readdir`, `seekdir`, `telldir` and the related calls. |
 | `unix-getcwd.c` | `getcwd` and `getwd`. |
 | `unix-termios.c` | The `cfget*speed` and `cfset*speed` calls. |
-| `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`, `aio.h`. |
+| `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`. |
+| `unix-aio.c` | `aio.h`. The DOS layer also uses this file. |
 | `unix-misc.c` | `fork` with the `pthread_atfork` handlers, `select`, `lockf`, `realpath`, `ttyname` and other calls. |
 | `unix-xsi.c` | `tempnam`, `getw`, `putw`, `insque`, `remque`, `confstr`, `initstate`, `setstate`, `ctermid`, `cuserid` and the `dlopen` stubs. These calls use no system call of their own. The DOS layer also uses this file. |
 | `unix-ftw.c`, `unix-glob.c`, `unix-wordexp.c` | `ftw`, `nftw`, `glob`, `wordexp`. |

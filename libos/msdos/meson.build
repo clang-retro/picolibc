@@ -42,6 +42,7 @@ has_os_fileio = true
 # The XSI calls of the UNIX layer that use only POSIX calls. 16-bit and
 # 32-bit DOS share them with IRIX, Solaris and the BSDs.
 srcs_os_msdos_unix = [
+  'unix-aio.c',
   'unix-crypt.c',
   'unix-ftw.c',
   'unix-glob.c',
@@ -61,12 +62,16 @@ endforeach
 
 # The headers of these calls.
 if really_install
-  install_headers(['../unix/include/fmtmsg.h', '../unix/include/ftw.h',
+  install_headers(['../unix/include/aio.h', '../unix/include/fmtmsg.h', '../unix/include/ftw.h',
+                   '../unix/include/mqueue.h', '../unix/include/semaphore.h',
+                   '../unix/include/stropts.h', '../unix/include/ucontext.h',
                    '../unix/include/nl_types.h', '../unix/include/re_comp.h',
                    '../unix/include/regexp.h', '../unix/include/syslog.h', '../unix/include/ulimit.h',
                    '../unix/include/utmpx.h', '../unix/include/varargs.h'],
                   install_dir: include_dir)
-  install_headers('../unix/include/sys/utsname.h', install_dir: include_dir / 'sys')
+  install_headers(['../unix/include/sys/ipc.h', '../unix/include/sys/msg.h',
+                   '../unix/include/sys/sem.h', '../unix/include/sys/shm.h',
+                   '../unix/include/sys/utsname.h'], install_dir: include_dir / 'sys')
   # The stubs of dlopen and the others are in unix-xsi.c.
   if not enable_libdl
     install_headers('../../libc/include/dlfcn.h', install_dir: include_dir)
@@ -109,6 +114,7 @@ if host_machine.cpu_family() == 'x86'
     'getpass.c',
     'getpid.c',
     'ids.c',
+    'ipc.c',
     'itimer.c',
     'gettimeofday.c',
     'getuid.c',
@@ -117,6 +123,7 @@ if host_machine.cpu_family() == 'x86'
     'link.c',
     'lseek.c',
     'lstat.c',
+    'mman.c',
     'mkdir.c',
     'open.c',
     'pipe.c',
@@ -148,6 +155,9 @@ if host_machine.cpu_family() == 'x86'
     'dpmi' / 'int21.S',
     'dpmi' / 'int21.c',
     'dpmi' / 'sigint.S',
+    # getcontext and the others of the UNIX layer, which has i386 code.
+    '..' / 'unix' / 'unix-context.S',
+    '..' / 'unix' / 'unix-ucontext.c',
     'dpmi' / 'int386.S',
     'dpmi' / 'int386.c',
     'dpmi' / 'start.c',
@@ -245,6 +255,7 @@ srcs_os_msdos = [
   'getpass.c',
   'getpid.c',
   'ids.c',
+  'ipc.c',
   'itimer.c',
   'gettimeofday.c',
   'getuid.c',
@@ -299,6 +310,7 @@ srcs_os_msdos = [
   'dirent.c',
   'link.c',
   'lstat.c',
+  'mman.c',
   'realpath.c',
   'statvfs.c',
   'truncate.c',

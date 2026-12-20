@@ -35,11 +35,15 @@ The DOS layer compiles these generic files of `libos/unix` (refer to
 | `unix-signal.c` | `signal`, `bsd_signal`, `raise`, `killpg`, `sighold`, `sigrelse`, `sigignore`, `sigpause`, `sigset`, `siginterrupt`, `sigstack`, `pause`, `sigtimedwait`, `sigwaitinfo`, `sigwait` |
 | `unix-timer.c` | `ualarm`, `timer_create`, `timer_delete`, `timer_settime`, `timer_gettime`, `timer_getoverrun` |
 | `unix-termios.c` | `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed` |
+| `unix-aio.c` | `aio_read`, `aio_write`, `aio_error`, `aio_return`, `aio_cancel`, `aio_fsync`, `aio_suspend`, `lio_listio`: each operation is complete when the call returns |
+| `unix-ucontext.c`, `unix-context.S` | `getcontext`, `setcontext`, `makecontext`, `swapcontext` (32-bit DOS) |
 | `unix-xsi.c` | `tempnam`, `getw`, `putw`, `insque`, `remque`, `wcswcs`, `confstr`, `initstate`, `setstate`, `ctermid`, `cuserid`, `ttyslot`, `grantpt`, the `dlopen` stubs |
 
 The DOS layer installs the headers of these calls: `<ftw.h>`,
 `<syslog.h>`, `<regexp.h>`, `<re_comp.h>`, `<nl_types.h>`, `<fmtmsg.h>`,
-`<utmpx.h>`, `<ulimit.h>`, `<varargs.h>`, `<dlfcn.h>` and `<sys/utsname.h>`.
+`<utmpx.h>`, `<ulimit.h>`, `<varargs.h>`, `<dlfcn.h>`, `<aio.h>`,
+`<mqueue.h>`, `<semaphore.h>`, `<stropts.h>`, `<ucontext.h>`, `<sys/ipc.h>`,
+`<sys/msg.h>`, `<sys/sem.h>`, `<sys/shm.h>` and `<sys/utsname.h>`.
 
 ## Calls of the DOS layer
 
@@ -68,6 +72,9 @@ The DOS layer installs the headers of these calls: `<ftw.h>`,
 | `posixcalls.c` | `clock_settime` | Sets the DOS clock (`CLOCK_REALTIME` only), to the second. |
 | `posixcalls.c` | `brk`, `pthread_atfork` (32-bit) | `brk` moves the end of the heap with `sbrk`. `fork` always fails, so the `pthread_atfork` handlers never run. |
 | `posixcalls.c` | `mkfifo`, `fchdir`, `chroot`, `vfork` | Fail with `ENOSYS`. |
+| `posixcalls.c` | `isastream`, `getmsg`, `getpmsg`, `putmsg`, `putpmsg`, `fattach`, `fdetach` | DOS has no STREAMS. `isastream` gives 0. The message calls fail with `ENOSTR`, and `fattach` and `fdetach` with `ENOSYS`. |
+| `ipc.c` | `ftok`, the System V calls (`msgget`, `semget`, `shmget` and the others), the POSIX semaphores and message queues | Refer to "IPC" below. |
+| `mman.c` | `mmap`, `munmap`, `msync`, `mprotect`, `mlock`, `munlock`, `mlockall`, `munlockall`, `shm_open`, `shm_unlink` | Refer to "Memory maps" below. |
 | `posixcalls.c` | `wait3`, `waitid` | Fail with `ECHILD`: there are no child processes. |
 | `posixcalls.c` | `ptsname`, `unlockpt` | Fail with `EINVAL`: DOS has no pseudo-terminals. |
 
@@ -103,6 +110,39 @@ DOS has one process. Thus all signals come from the program itself
   program.
 - Processor exceptions (for example a division by zero) do not make
   signals.
+
+## IPC
+
+DOS runs one process, so all IPC objects are in the memory of the
+program. They connect the threads of the program (32-bit DOS) and the
+signal handlers with the main program.
+
+- System V: each kind (message queues, semaphore sets, shared memory)
+  has 32 entries. `ftok` makes the key from a hash of the full path,
+  because DOS files have no inode numbers.
+- A call that must wait (`msgrcv`, `semop`, `sem_wait`, `mq_receive` and
+  the others) gives the time to the other threads, and delivers the
+  signals. It stops with `EINTR` after a signal handler runs.
+- `GETNCNT` and `GETZCNT` give 0.
+- POSIX semaphores and message queues have names of up to `NAME_MAX`
+  bytes. A named object goes away after the unlink call and the last
+  close. `mq_notify` sends the signal with `sigqueue`.
+
+## Memory maps
+
+DOS has no paging. A map is a block of memory from `malloc`:
+
+- `MAP_ANONYMOUS` gives zeroed memory.
+- A map of a file gets the bytes of the file. With `MAP_SHARED` and
+  `PROT_WRITE`, `msync` and `munmap` write the block back to the file.
+- Two `MAP_SHARED` maps of one `shm_open` object at the same offset give
+  the same block. Other maps of one file are separate copies.
+- `shm_open` makes the file `SHMxxxxx.TMP` (a hash of the name) in the
+  directory of `TMP` or `TEMP`, or in the current directory.
+- `MAP_FIXED` is accepted only inside a map that is already there.
+- `mprotect` keeps the protection but cannot enforce it. On 32-bit DOS,
+  `mlock` and `munlock` lock the memory with DPMI. The other lock calls
+  succeed.
 
 ## Terminal
 

@@ -37,6 +37,7 @@
 # files hold the system calls that IRIX and Solaris share.
 
 srcs_os_unix = [
+  'unix-aio.c',
   'unix-context.S',
   'unix-crypt.c',
   'unix-dirent.c',

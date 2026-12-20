@@ -35,8 +35,8 @@
 
 /*
  * The other UNIX 98 calls of DOS: positioned reads and writes, the disk
- * cache, record locks, resource limits, and the calls that DOS cannot do
- * (they fail with the standard error).
+ * cache, record locks, resource limits, STREAMS, and the calls that DOS
+ * cannot do (they fail with the standard error).
  */
 
 #include "local-msdos.h"
@@ -45,6 +45,7 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stropts.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -441,3 +442,75 @@ pthread_atfork(void (*prepare)(void), void (*parent)(void), void (*child)(void))
     return 0;
 }
 #endif
+
+/*
+ * STREAMS. DOS has no STREAMS devices: no descriptor is a stream.
+ */
+
+/* Tells if fd is a stream: never. */
+int
+isastream(int fd)
+{
+    struct stat st;
+    return fstat(fd, &st) < 0 ? -1 : 0;
+}
+
+/* Get a message from a stream. */
+int
+getmsg(int fd, struct strbuf * restrict ctl, struct strbuf * restrict data, int * restrict flags)
+{
+    (void)fd;
+    (void)ctl;
+    (void)data;
+    (void)flags;
+    errno = ENOSTR;
+    return -1;
+}
+
+/* Get a message of a band from a stream. */
+int
+getpmsg(int fd, struct strbuf * restrict ctl, struct strbuf * restrict data, int * restrict band,
+        int * restrict flags)
+{
+    (void)band;
+    return getmsg(fd, ctl, data, flags);
+}
+
+/* Send a message on a stream. */
+int
+putmsg(int fd, const struct strbuf *ctl, const struct strbuf *data, int flags)
+{
+    (void)fd;
+    (void)ctl;
+    (void)data;
+    (void)flags;
+    errno = ENOSTR;
+    return -1;
+}
+
+/* Send a message of a band on a stream. */
+int
+putpmsg(int fd, const struct strbuf *ctl, const struct strbuf *data, int band, int flags)
+{
+    (void)band;
+    return putmsg(fd, ctl, data, flags);
+}
+
+/* Attach a stream to a name. */
+int
+fattach(int fd, const char *path)
+{
+    (void)fd;
+    (void)path;
+    errno = ENOSYS;
+    return -1;
+}
+
+/* Detach a name from a stream. */
+int
+fdetach(const char *path)
+{
+    (void)path;
+    errno = ENOSYS;
+    return -1;
+}
