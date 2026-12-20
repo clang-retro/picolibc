@@ -80,6 +80,38 @@ _on_exit(enum pico_onexit_kind kind, union on_exit_func func, void *arg)
     return ret;
 }
 
+#ifdef _AIX
+int unatexit(void (*func)(void));
+
+/*
+ * unatexit, as in AIX's C library: remove the last registration of func
+ * with atexit. Return 0 if func was registered, or -1 if it was not.
+ * clang calls it for the C++ static destructors of AIX programs: the
+ * __sterm function of a module removes the destructor that its __sinit
+ * function registered with atexit, then runs the destructor.
+ */
+int
+unatexit(void (*func)(void))
+{
+    int ret = -1;
+    int o;
+    __LIBC_LOCK();
+    for (o = __ATEXIT_COUNT - 1; o >= 0; o--) {
+        if (on_exits[o].kind == PICO_ONEXIT_ATEXIT && on_exits[o].func.atexit == func) {
+            /* Close the gap, so that the handlers registered later still
+             * run in the reverse order of their registration. */
+            memmove(&on_exits[o], &on_exits[o + 1],
+                    (__ATEXIT_COUNT - 1 - o) * sizeof(struct on_exit));
+            memset(&on_exits[__ATEXIT_COUNT - 1], '\0', sizeof(struct on_exit));
+            ret = 0;
+            break;
+        }
+    }
+    __LIBC_UNLOCK();
+    return ret;
+}
+#endif
+
 /*
  * _call_exitprocs is in the same file as _on_exit so that the destructor
  * will be included when any _on_exit function is used.
