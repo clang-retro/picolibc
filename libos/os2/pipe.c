@@ -46,6 +46,9 @@ pipe(int fds[2])
         return __os2_error(rc);
     fds[0] = (int)r;
     fds[1] = (int)w;
+    for (int i = 0; i < 2; i++)
+        if (fds[i] < __OS2_MAX_FD)
+            __os2_fd_flags[fds[i]] = __os2_mode_flags(0);
     return 0;
 }
 
@@ -57,7 +60,9 @@ dup_to(int fd, __os2_handle h)
         return __os2_error(rc);
     int nfd = (int)h;
     if (nfd >= 0 && nfd < __OS2_MAX_FD)
-        __os2_fd_flags[nfd] = fd >= 0 && fd < __OS2_MAX_FD ? __os2_fd_flags[fd] : 0;
+        __os2_fd_flags[nfd] = fd >= 0 && fd < __OS2_MAX_FD
+                                  ? __os2_fd_flags[fd] & ~(__OS2_FD_EOF | __OS2_FD_PENDING)
+                                  : __OS2_FD_BINARY;
     return nfd;
 }
 
