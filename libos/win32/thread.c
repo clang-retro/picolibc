@@ -60,7 +60,7 @@ __win32_thread_end(void)
 
 /* The start routine of a _beginthreadex thread, and its argument. */
 struct thunk_ex {
-    unsigned(__stdcall *start)(void *);
+    unsigned(__PROCESS_WINAPI *start)(void *);
     void *arg;
 };
 
@@ -79,7 +79,7 @@ run_ex(void *data)
 /* Starts a thread, as CreateThread does, with errno set on error. The
  * result is the thread handle, or 0. */
 uintptr_t
-_beginthreadex(void *security, unsigned stack, unsigned(__stdcall *start)(void *), void *arg,
+_beginthreadex(void *security, unsigned stack, unsigned(__PROCESS_WINAPI *start)(void *), void *arg,
                unsigned flags, unsigned *id)
 {
     struct thunk_ex *t = malloc(sizeof(*t));
