@@ -38,8 +38,11 @@
 #include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 /*
@@ -458,5 +461,212 @@ chdir(const char *path)
         return -1;
     }
     strcpy(cwd, full);
+    return 0;
+}
+
+/* Set the read-only attribute of the open file H from MODE. Times of 0 in
+ * FileBasicInformation stay as they are. */
+static int
+set_mode(__xbox_handle h, mode_t mode)
+{
+    struct __xbox_basic_info info = { 0 };
+    struct __xbox_io_status  iosb;
+    info.file_attributes = (mode & 0222) ? __XBOX_ATTR_NORMAL : __XBOX_ATTR_READONLY;
+    __xbox_status s = NtSetInformationFile(h, &iosb, &info, sizeof(info), __XBOX_FILE_BASIC_INFO);
+    return __XBOX_SUCCESS(s) ? 0 : __xbox_error(s);
+}
+
+/* The Xbox file systems have only a read-only attribute: a mode without
+ * write permission sets it, and other modes clear it. */
+int
+chmod(const char *path, mode_t mode)
+{
+    __xbox_handle h;
+    int           err;
+    __xbox_status s = open_path(path, &h, __XBOX_FILE_WRITE_ATTRIBUTES, __XBOX_FILE_OPEN,
+                                __XBOX_FILE_BACKUP_INTENT, 0, &err);
+    if (err)
+        return -1;
+    if (!__XBOX_SUCCESS(s))
+        return __xbox_error(s);
+    int r = set_mode(h, mode);
+    NtClose(h);
+    return r;
+}
+
+int
+fchmod(int fd, mode_t mode)
+{
+    struct __xbox_fd *f = __xbox_fd(fd);
+    if (!f)
+        return -1;
+    return set_mode(f->handle, mode);
+}
+
+/* Set the size of the open file H. */
+static int
+set_size(__xbox_handle h, off_t length)
+{
+    int64_t                 size = length;
+    struct __xbox_io_status iosb;
+    if (length < 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    __xbox_status s = NtSetInformationFile(h, &iosb, &size, sizeof(size), __XBOX_FILE_END_OF_FILE_INFO);
+    return __XBOX_SUCCESS(s) ? 0 : __xbox_error(s);
+}
+
+int
+ftruncate(int fd, off_t length)
+{
+    struct __xbox_fd *f = __xbox_fd(fd);
+    if (!f)
+        return -1;
+    return set_size(f->handle, length);
+}
+
+int
+truncate(const char *path, off_t length)
+{
+    __xbox_handle h;
+    int           err;
+    __xbox_status s = open_path(path, &h, __XBOX_GENERIC_WRITE, __XBOX_FILE_OPEN,
+                                __XBOX_FILE_NON_DIRECTORY, 0, &err);
+    if (err)
+        return -1;
+    if (!__XBOX_SUCCESS(s))
+        return __xbox_error(s);
+    int r = set_size(h, length);
+    NtClose(h);
+    return r;
+}
+
+/* The full name of a file that exists, such as "E:\a\b". With RESOLVED
+ * NULL, the name goes in a block from malloc. The Xbox file systems have
+ * no links, so the full name is the real name. */
+char *
+realpath(const char * restrict path, char * restrict resolved)
+{
+    char        full[PATH_SIZE];
+    struct stat st;
+    if (!path || !*path) {
+        errno = ENOENT;
+        return NULL;
+    }
+    int n = full_path(path, full);
+    if (n < 0 || n >= PATH_MAX) {
+        errno = ENAMETOOLONG;
+        return NULL;
+    }
+    if (stat(full, &st) < 0)
+        return NULL;
+    if (resolved == NULL) {
+        resolved = malloc((size_t)n + 1);
+        if (resolved == NULL)
+            return NULL;
+    }
+    memcpy(resolved, full, (size_t)n + 1);
+    return resolved;
+}
+
+/* The Xbox file systems (FATX) have no hard or symbolic links. */
+int
+link(const char *old, const char *new)
+{
+    (void)old;
+    (void)new;
+    errno = ENOSYS;
+    return -1;
+}
+
+int
+symlink(const char *target, const char *path)
+{
+    (void)target;
+    (void)path;
+    errno = ENOSYS;
+    return -1;
+}
+
+/* Every path that exists is not a symbolic link. */
+ssize_t
+readlink(const char * restrict path, char * restrict buf, size_t size)
+{
+    (void)path;
+    (void)buf;
+    (void)size;
+    errno = EINVAL;
+    return -1;
+}
+
+int
+fchmodat(int dirfd, const char *path, mode_t mode, int flags)
+{
+    (void)flags;
+    if (dirfd != AT_FDCWD && path[0] != '/' && path[0] != '\\' && !(path[0] && path[1] == ':')) {
+        errno = ENOSYS;
+        return -1;
+    }
+    return chmod(path, mode);
+}
+
+/* A time as the NT time of the kernel: 100 ns units since 1601. */
+static int64_t
+nt_time(const struct timeval *tv)
+{
+    return ((int64_t)tv->tv_sec * 10000000 + tv->tv_usec * 10) + 116444736000000000LL;
+}
+
+/* Set the access and modification times (TIMES NULL: now). */
+int
+utimes(const char *path, const struct timeval times[2])
+{
+    struct timeval now[2];
+    if (!times) {
+        gettimeofday(&now[0], NULL);
+        now[1] = now[0];
+        times = now;
+    }
+    __xbox_handle h;
+    int           err;
+    __xbox_status s = open_path(path, &h, __XBOX_FILE_WRITE_ATTRIBUTES, __XBOX_FILE_OPEN,
+                                __XBOX_FILE_BACKUP_INTENT, 0, &err);
+    if (err)
+        return -1;
+    if (!__XBOX_SUCCESS(s))
+        return __xbox_error(s);
+    struct __xbox_basic_info info = { 0 };
+    struct __xbox_io_status  iosb;
+    info.last_access_time = nt_time(&times[0]);
+    info.last_write_time = nt_time(&times[1]);
+    s = NtSetInformationFile(h, &iosb, &info, sizeof(info), __XBOX_FILE_BASIC_INFO);
+    NtClose(h);
+    return __XBOX_SUCCESS(s) ? 0 : __xbox_error(s);
+}
+
+/* The size of the volume of PATH. FATX names have at most 42 characters. */
+int
+statvfs(const char * restrict path, struct statvfs * restrict buf)
+{
+    __xbox_handle h;
+    int           err;
+    __xbox_status s = open_path(path, &h, __XBOX_FILE_READ_ATTRIBUTES, __XBOX_FILE_OPEN,
+                                __XBOX_FILE_BACKUP_INTENT, 0, &err);
+    if (err)
+        return -1;
+    if (!__XBOX_SUCCESS(s))
+        return __xbox_error(s);
+    struct __xbox_fs_size_info info;
+    struct __xbox_io_status    iosb;
+    s = NtQueryVolumeInformationFile(h, &iosb, &info, sizeof(info), __XBOX_FS_SIZE_INFO);
+    NtClose(h);
+    if (!__XBOX_SUCCESS(s))
+        return __xbox_error(s);
+    memset(buf, 0, sizeof(*buf));
+    buf->f_bsize = buf->f_frsize = info.sectors_per_unit * info.bytes_per_sector;
+    buf->f_blocks = (fsblkcnt_t)info.total_units;
+    buf->f_bfree = buf->f_bavail = (fsblkcnt_t)info.available_units;
+    buf->f_namemax = 42;
     return 0;
 }

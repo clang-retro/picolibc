@@ -43,6 +43,7 @@ has_os_fileio = true
 
 srcs_os_xbox = [
   '_exit.c',
+  'dirent.c',
   'error.c',
   'fd.c',
   'files.c',

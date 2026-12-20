@@ -34,10 +34,14 @@ builtins, the kernel headers and the import library.
   constructors and calls `main`.
 - `_exit.c`: closes the files and goes back to the dashboard with
   `HalReturnToFirmware`.
+- `dirent.c`: `opendir`, `readdir` and `closedir` on
+  `NtQueryDirectoryFile`.
 - `files.c`: `open`, `stat`, `unlink`, `rename`, `mkdir`, `rmdir`,
-  `chdir` and `getcwd` on `NtCreateFile` and the other file calls. `D:`
-  is the directory of the XBE and `E:` is the data partition of the disk.
-  Paths can use `/` or `\`, `.` and `..`.
+  `chmod`, `truncate`, `realpath`, `chdir` and `getcwd` on `NtCreateFile`
+  and the other file calls. `D:` is the directory of the XBE and `E:` is
+  the data partition of the disk. Paths can use `/` or `\`, `.` and `..`.
+  The file systems have no links: `link` and `symlink` fail with
+  `ENOSYS`.
 - `read.c`, `write.c`, `lseek.c`, `fd.c`: the file descriptors. fd 0, 1
   and 2 are the console. Console output goes to `__xbox_console_write`,
   which a program can define. The default sends it to `DbgPrint`.
