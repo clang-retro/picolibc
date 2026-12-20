@@ -163,6 +163,16 @@ _getdiskfree(unsigned drive, struct _diskfree_t *out)
 wchar_t *
 _wgetcwd(wchar_t *buf, int size)
 {
+#ifdef _WIN32_WCE
+    /* Windows CE: the emulated current directory is wide. */
+    wchar_t tmp[_MAX_PATH];
+    __win32_dword len = __wince_GetCurrentDirectoryW(_MAX_PATH, tmp);
+    if (len == 0 || len >= _MAX_PATH) {
+        __win32_error(0);
+        return NULL;
+    }
+    int n = (int)len + 1;
+#else
     char tmp[PATH_MAX];
     if (!getcwd(tmp, sizeof(tmp)))
         return NULL;
@@ -171,6 +181,7 @@ _wgetcwd(wchar_t *buf, int size)
         __win32_error(0);
         return NULL;
     }
+#endif
     if (!buf) {
         int len = size > n ? size : n;
         buf = malloc((size_t)len * sizeof(wchar_t));
@@ -183,15 +194,23 @@ _wgetcwd(wchar_t *buf, int size)
         errno = ERANGE;
         return NULL;
     }
+#ifdef _WIN32_WCE
+    memcpy(buf, tmp, (size_t)n * sizeof(wchar_t));
+#else
     MultiByteToWideChar(__WIN32_CP_ACP, 0, tmp, -1, buf, size);
+#endif
     return buf;
 }
 
 /* Changes the current directory by wide name, through the ANSI code
- * page. */
+ * page (directly on Windows CE). */
 int
 _wchdir(const wchar_t *path)
 {
+#ifdef _WIN32_WCE
+    /* Windows CE: the emulated current directory is wide. */
+    return __wince_SetCurrentDirectoryW(path) ? 0 : __win32_error(0);
+#endif
     char name[PATH_MAX];
     if (!__win32_ansi_name(path, name))
         return -1;
