@@ -25,7 +25,11 @@ SECTIONS
     *(.text.unlikely .text.unlikely.*)
     *(.text .text.*)
     *(.rodata .rodata.*)
-    *(.eh_frame)
+    /* libunwind finds the unwind tables of a C++ program here: the COFF
+       program has no ELF header to find them with. */
+    __eh_frame_start = .;
+    KEEP(*(.eh_frame))
+    __eh_frame_end = .;
     *(.gcc_except_table .gcc_except_table.*)
   }
   _etext = .;
