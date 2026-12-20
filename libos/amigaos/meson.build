@@ -45,6 +45,7 @@ srcs_os_amigaos = [
   '_exit.c',
   'datestamp.c',
   'error.c',
+  'getentropy.c',
   'fd.c',
   'files.c',
   'lseek.c',
