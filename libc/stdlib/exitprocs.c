@@ -129,8 +129,17 @@ __call_exitprocs(int code, void *param)
 }
 
 #ifdef __INIT_FINI_ARRAY
-/* A function pointer, which is wider than void * in far-code models. */
-static void (* const __call_exitprocs_ref)(void) __section(".fini_array_onexit") __used
+/*
+ * A function pointer, which is wider than void * in far-code models.
+ *
+ * The plain .fini_array section, with no priority: every linker script
+ * keeps it, and so do the default layouts of GNU ld and lld, which hosted
+ * targets (the BSDs, Solaris, IRIX, Linux, SCO) link with. libc comes
+ * after the program's own objects, so this entry is near the end of the
+ * array and runs before the program's destructors. The destructors with a
+ * priority, such as the flush of stdout and stderr, run after it.
+ */
+static void (* const __call_exitprocs_ref)(void) __section(".fini_array") __used
 = __call_exitprocs;
 #endif
 
