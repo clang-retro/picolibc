@@ -70,14 +70,8 @@ int             __unix_nanosleep(const struct timespec *req, struct timespec *re
 /* Make a new process. Returns as fork does. */
 pid_t           __unix_fork(void);
 
-/* Read raw directory entries of the open directory fd into buf. Returns
- * the number of bytes, 0 at the end, or -1 on error. */
-ssize_t         __unix_getdents(int fd, char *buf, size_t n);
-
-/* Decode the raw directory entry at rec into *d. Returns the size of the
- * raw entry, or 0 if the entry is not valid. */
-struct dirent;
-size_t     __unix_dirent(const char *rec, struct dirent *d);
+/* __unix_getdents and __unix_dirent. */
+#include "unix-dirent.h"
 
 /* Get memory for the stack of a thread, and give it back. The system
  * layer can use mmap (OpenBSD needs MAP_STACK) or malloc. */

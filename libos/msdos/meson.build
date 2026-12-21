@@ -151,15 +151,15 @@ if host_machine.cpu_family() == 'x86'
     'write.c',
     'ems.c',
     'xms.c',
-    'dpmi' / 'atomic.c',
     'dpmi' / 'dpmi.c',
-    'dpmi' / 'emutls.c',
     'dpmi' / 'int21.S',
     'dpmi' / 'int21.c',
     'dpmi' / 'sigint.S',
-    # getcontext and the others of the UNIX layer, which has the code for
-    # each CPU.
+    # Atomic operations, thread-local variables, getcontext and the others
+    # of the UNIX layer, which has the code for each CPU.
+    '..' / 'unix' / 'unix-atomic.c',
     '..' / 'unix' / 'unix-context.S',
+    '..' / 'unix' / 'unix-emutls.c',
     '..' / 'unix' / 'unix-ucontext.c',
     'dpmi' / 'int386.S',
     'dpmi' / 'int386.c',

@@ -183,8 +183,8 @@ typedef long svr4_reg_t;
 /* IRIX only. */
 #define SYS_irix_syssgi      1040
 #define SYS_irix_utssys      1057
-#define SYS_irix_truncate    1183 /* truncate64 */
-#define SYS_irix_ftruncate   1184 /* ftruncate64 */
+#define SYS_irix_truncate    1112
+#define SYS_irix_ftruncate   1113
 #define SYS_irix_msync       1137
 #define SYS_irix_getpgid     1143
 #define SYS_irix_setpgid     1144
@@ -231,6 +231,30 @@ int  __svr4_oflags_from_kernel(long k);
 typedef int32_t svr4_clock_t;
 #else
 typedef long svr4_clock_t;
+#endif
+
+/* The kernel timeval and timespec. IRIX keeps time_t at 32 bits in the
+ * 64-bit ABI: its timeval has 32 bits of padding before the seconds, and
+ * its timespec has them after the seconds. Clear a structure before the
+ * kernel writes it, because the kernel does not write the padding. */
+#if SVR4_IRIX && defined(__LP64__)
+struct svr4_timeval {
+    int  pad;
+    int  sec;
+    long usec;
+};
+struct svr4_timespec {
+    int  sec;
+    int  pad;
+    long nsec;
+};
+#else
+struct svr4_timeval {
+    long sec, usec;
+};
+struct svr4_timespec {
+    long sec, nsec;
+};
 #endif
 
 /* The kernel siginfo_t. */

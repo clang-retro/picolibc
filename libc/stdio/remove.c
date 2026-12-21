@@ -34,7 +34,8 @@
  */
 
 #include "local-stdio.h"
-#if defined(__I86__) || defined(_XBOX)
+#if defined(__I86__) || defined(__unix__) || defined(_AIX) || defined(_XBOX)
+#define REMOVE_DIRECTORIES
 #include <errno.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -43,12 +44,12 @@
 int
 remove(const char *pathname)
 {
-#if defined(__I86__) || defined(_XBOX)
-    /* DOS and the Xbox kernel delete only files with unlink, so a
-     * directory is removed with rmdir, as POSIX says. DOS sets EACCES and
-     * the Xbox layer sets EISDIR for a directory. */
+#ifdef REMOVE_DIRECTORIES
+    /* unlink deletes only files (DOS, and the Xbox kernel, which sets
+     * EISDIR), or a UNIX kernel refuses to unlink a directory (EPERM, or
+     * EISDIR on Linux). A directory is removed with rmdir, as POSIX says. */
     int ret = unlink(pathname);
-    if (ret < 0 && (errno == EACCES || errno == EISDIR)) {
+    if (ret < 0) {
         int         err = errno;
         struct stat st;
         if (stat(pathname, &st) == 0 && S_ISDIR(st.st_mode))

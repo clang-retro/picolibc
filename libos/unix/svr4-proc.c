@@ -490,11 +490,10 @@ setrlimit(int resource, const struct rlimit *rl)
     return (int)svr4_call2(SYS_setrlimit, resource, k);
 }
 
-/* The kernel struct rusage: two timevals of longs, then 14 longs. */
+/* The kernel struct rusage: two kernel timevals, then 14 longs. */
 struct svr4_rusage {
-    long utime_sec, utime_usec;
-    long stime_sec, stime_usec;
-    long other[14];
+    struct svr4_timeval utime, stime;
+    long                other[14];
 };
 
 /* Get the resource use of the process or of its children. */
@@ -517,16 +516,16 @@ getrusage(int who, struct rusage *ru)
             return -1;
         clock_t u = who == RUSAGE_CHILDREN ? t.tms_cutime : t.tms_utime;
         clock_t s = who == RUSAGE_CHILDREN ? t.tms_cstime : t.tms_stime;
-        k.utime_sec = u / hz;
-        k.utime_usec = (u % hz) * (1000000 / hz);
-        k.stime_sec = s / hz;
-        k.stime_usec = (s % hz) * (1000000 / hz);
+        k.utime.sec = u / hz;
+        k.utime.usec = (u % hz) * (1000000 / hz);
+        k.stime.sec = s / hz;
+        k.stime.usec = (s % hz) * (1000000 / hz);
     }
     memset(ru, 0, sizeof(*ru));
-    ru->ru_utime.tv_sec = k.utime_sec;
-    ru->ru_utime.tv_usec = k.utime_usec;
-    ru->ru_stime.tv_sec = k.stime_sec;
-    ru->ru_stime.tv_usec = k.stime_usec;
+    ru->ru_utime.tv_sec = k.utime.sec;
+    ru->ru_utime.tv_usec = k.utime.usec;
+    ru->ru_stime.tv_sec = k.stime.sec;
+    ru->ru_stime.tv_usec = k.stime.usec;
     return 0;
 }
 

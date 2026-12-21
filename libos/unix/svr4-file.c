@@ -369,6 +369,15 @@ fdatasync(int fd)
 int
 ftruncate(int fd, off_t len)
 {
+#if SVR4_IRIX
+    /* IRIX has its own call. The length is one register, thus o32 takes
+     * only lengths that fit in 32 bits. */
+    if (len < 0 || (off_t)(svr4_reg_t)len != len) {
+        errno = len < 0 ? EINVAL : EFBIG;
+        return -1;
+    }
+    return (int)svr4_syscall6(SYS_irix_ftruncate, R(fd), (svr4_reg_t)len, 0, 0, 0, 0, NULL);
+#else
     struct svr4_flock k;
     if (len < 0) {
         errno = EINVAL;
@@ -381,6 +390,7 @@ ftruncate(int fd, off_t len)
     k.l_start = (k_off_t)len;
     k.l_len = 0;
     return (int)svr4_call3(SYS_fcntl, fd, K_F_FREESP, &k);
+#endif
 }
 
 /* Set the length of a file. */

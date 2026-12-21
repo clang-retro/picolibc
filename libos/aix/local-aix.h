@@ -110,6 +110,8 @@ struct __aix_stat {
 _Static_assert(sizeof(struct __aix_stat) == 116, "AIX struct stat is 116 bytes");
 
 #define __AIX_STX_NORMAL 0
+/* statx command bit: do not follow a symbolic link at the end. */
+#define __AIX_STX_LINK 1
 
 int statx(const char *path, struct __aix_stat *buf, int len, int cmd);
 int fstatx(int fd, struct __aix_stat *buf, int len, int cmd);

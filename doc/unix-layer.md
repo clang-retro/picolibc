@@ -92,18 +92,25 @@ for each call number. `bsd-asm-pinsyscalls.h` lists all the numbers.
 
 | File | Contents |
 |---|---|
-| `unix-pthread.c` | User-mode threads, mutexes, condition variables, read-write locks, keys, cancellation, `pthread_atfork`, `sched.h`. |
+| `unix-pthread.c` | User-mode threads, mutexes, condition variables, read-write locks, keys, cancellation, `pthread_atfork`, `sched.h`, and `__cxa_thread_atexit_impl` for the destructors of C++ `thread_local` objects. |
 | `unix-sem.c` | `semaphore.h`. Named semaphores use files. `__unix_ipc_path` makes the file names for named semaphores, `shm_open` and `mqueue.h`. |
 | `unix-ucontext.c`, `unix-context.S`, `context.h` | `getcontext`, `setcontext`, `makecontext`, `swapcontext`. The thread switch uses these. |
+| `unix-context-xcoff.c` | The context switch for AIX on PowerPC. The XCOFF assembler cannot read `unix-context.S`, thus this file has the same code as naked C functions in one csect. The layout of the saved registers is the same as in `unix-context.S`. |
 | `unix-signal.c` | `signal`, `raise`, `killpg`, the System V signal calls, `sigwait` and the related calls. |
-| `unix-time.c` | `clock_gettime`, `nanosleep`, `usleep` and `ftime`. |
+| `unix-time.c` | `clock_gettime` and `ftime`. |
+| `unix-nanosleep.c` | `nanosleep` and `usleep`, over the `__unix_nanosleep` hook. The SCO and AIX layers also use this file. |
 | `unix-timer.c` | `ualarm`, `timer_create` and the related calls, over `setitimer`. The DOS layer also uses this file. |
-| `unix-dirent.c` | `opendir`, `readdir`, `seekdir`, `telldir` and the related calls. |
+| `unix-dirent.c`, `unix-dirent.h` | `opendir`, `readdir`, `seekdir`, `telldir` and the related calls. The SCO and AIX PS/2 layers also use these files. |
 | `unix-getcwd.c` | `getcwd` and `getwd`. |
+| `unix-getentropy.c` | `getentropy`, from `/dev/urandom` or `/dev/random`. `arc4random` gets its seed here. |
+| `unix-emutls.c` | `__emutls_get_address`: thread-local variables for clang's emulated TLS, a copy for each thread. The DOS, SCO and AIX layers also use this file (one copy for the one thread when there are no threads). |
+| `unix-atomic.c` | The `__atomic_*` calls for the operations that the CPU cannot do in one instruction (64-bit values on a 386 or i486, all sizes on SPARC V8). The threads are cooperative, thus plain operations are atomic. The DOS, SCO and AIX layers also use this file. |
 | `unix-termios.c` | The `cfget*speed` and `cfset*speed` calls. |
 | `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`. |
 | `unix-aio.c` | `aio.h`. The DOS layer also uses this file. |
-| `unix-misc.c` | `fork` with the `pthread_atfork` handlers, `select`, `lockf`, `realpath`, `ttyname` and other calls. |
+| `unix-misc.c` | `fork` with the `pthread_atfork` handlers, `select`, `lockf`, `ttyname` and other calls. |
+| `unix-realpath.c` | `realpath`. It follows symbolic links with `readlink`. The SCO and AIX layers also use this file. |
+| `sysv386.c`, `sysv386.h` | The System V calls that SCO and AIX PS/2 share: `link`, `chmod`, `utimes`, `fcntl`, `pause`, `getdents`, `statfs` and the `__unix_nanosleep` hook (with `poll`, or with `nap` on OpenServer). |
 | `unix-xsi.c` | `tempnam`, `getw`, `putw`, `insque`, `remque`, `confstr`, `initstate`, `setstate`, `ctermid`, `cuserid` and the `dlopen` stubs. These calls use no system call of their own. The DOS layer also uses this file. |
 | `unix-ftw.c`, `unix-glob.c`, `unix-wordexp.c` | `ftw`, `nftw`, `glob`, `wordexp`. |
 | `unix-regex.c` | `regexp.h`, `re_comp.h`, `regcmp` and `regex`. |
@@ -135,6 +142,13 @@ thread switch occurs only when a thread waits (for example in
 Each thread has its own stack from `__unix_stack_alloc`. The stack
 comes from `mmap`. If `mmap` fails, the stack comes
 from `malloc`.
+
+SCO, AIX and AIX PS/2 use only the threads, `ucontext.h` and the
+related files of this layer. `sys/features.h` sets
+`__PICOLIBC_UNIX_THREADS` for these systems. Their stacks come from
+`malloc` (`libos/fallback/pt-stack.c`). On AIX on PowerPC, the kernel
+call to sleep is not known, thus `__unix_nanosleep` reads
+`CLOCK_MONOTONIC` in a loop.
 
 ## Limits
 
