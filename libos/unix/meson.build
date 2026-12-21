@@ -61,6 +61,7 @@ srcs_os_unix = [
   'unix-ucontext.c',
   'unix-wordexp.c',
   'unix-xsi.c',
+  'realpath.c',
 ]
 
 if get_option('os-irix') or get_option('os-solaris')
