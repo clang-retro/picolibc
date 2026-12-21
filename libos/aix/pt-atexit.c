@@ -35,14 +35,22 @@
 
 /*
  * The destructors of C++ thread_local objects. On AIX, clang registers
- * each one with __pt_atexit_np. A program of this library has one
- * thread, so the destructors run when the program ends, the last one
- * registered first.
+ * each one with __pt_atexit_np. The user-level threads of libos/unix
+ * keep a list for each thread (__cxa_thread_atexit_impl): the
+ * destructors of a thread run when it ends, and those of the main thread
+ * when the program ends, the last one registered first.
  */
 
 #include <stdlib.h>
+#include <sys/features.h>
 
+#ifdef __PICOLIBC_UNIX_THREADS
+int __cxa_thread_atexit_impl(void (*fn)(void *), void *obj, void *dso);
+#define register_dtor(fn, obj) __cxa_thread_atexit_impl(fn, obj, NULL)
+#else
 int __cxa_atexit(void (*func)(void *), void *arg, void *dso);
+#define register_dtor(fn, obj) __cxa_atexit(fn, obj, NULL)
+#endif
 int __pt_atexit_np(int flags, int (*func)(int, ...), ...);
 
 /* Calls the destructor stub func that clang made. */
@@ -58,5 +66,5 @@ int
 __pt_atexit_np(int flags, int (*func)(int, ...), ...)
 {
     (void)flags;
-    return __cxa_atexit(call_stub, (void *)func, NULL) ? -1 : 0;
+    return register_dtor(call_stub, (void *)func) ? -1 : 0;
 }

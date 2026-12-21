@@ -48,28 +48,23 @@ srcs_os_aixps2 = [
   'syscall-i386.S',
 ]
 
-# Signals, clock_gettime, sysconf and the file calls that the system
-# cannot do (they fail with ENOSYS) come from the fallback library.
+# Signals, clock_gettime, sysconf, the stacks of the threads and the file
+# calls that the system has under numbers we do not know (they fail with
+# ENOSYS) come from the fallback library.
 srcs_os_aixps2_fallback = [
-  'chmod.c',
   'clock_gettime.c',
   'fchmod.c',
   'fpathconf.c',
   'ftruncate.c',
-  'getcwd.c',
-  'link.c',
-  'nodirent.c',
   'pathconf.c',
+  'pt-stack.c',
   'raise.c',
   'readlink.c',
-  'realpath.c',
   'signal.c',
   'sigprocmask.c',
-  'statvfs.c',
   'symlink.c',
   'sysconf.c',
   'truncate.c',
-  'utimes.c',
 ]
 
 srcs_libos += srcs_os_aixps2 + srcs_os_aixps2_fallback
@@ -79,10 +74,28 @@ foreach f : srcs_os_aixps2_fallback
   src_os_aixps2 += files('..' / 'fallback' / f)
 endforeach
 
-# Atomic operations and thread-local variables for the one thread, from
-# the UNIX layer.
-src_os_aixps2 += files('..' / 'unix' / 'unix-atomic.c',
-                    '..' / 'unix' / 'unix-emutls.c')
+# Atomic operations, thread-local variables, the System V calls (links,
+# modes, times, directories, statfs, sleep), getcwd, realpath and the
+# user-level threads, from the UNIX layer.
+srcs_os_aixps2_unix = [
+  'sysv386.c',
+  'unix-atomic.c',
+  'unix-context.S',
+  'unix-dirent.c',
+  'unix-emutls.c',
+  'unix-getcwd.c',
+  'unix-nanosleep.c',
+  'unix-pthread.c',
+  'unix-realpath.c',
+  'unix-ucontext.c',
+]
+foreach f : srcs_os_aixps2_unix
+  src_os_aixps2 += files('..' / 'unix' / f)
+endforeach
+
+install_headers('..' / 'unix' / 'include' / 'pthread.h',
+                '..' / 'unix' / 'include' / 'ucontext.h',
+                install_dir: include_dir)
 
 foreach params : targets
   target = params['name']

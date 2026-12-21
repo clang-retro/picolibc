@@ -183,8 +183,8 @@ typedef long svr4_reg_t;
 /* IRIX only. */
 #define SYS_irix_syssgi      1040
 #define SYS_irix_utssys      1057
-#define SYS_irix_truncate    1183 /* truncate64 */
-#define SYS_irix_ftruncate   1184 /* ftruncate64 */
+#define SYS_irix_truncate    1112
+#define SYS_irix_ftruncate   1113
 #define SYS_irix_msync       1137
 #define SYS_irix_getpgid     1143
 #define SYS_irix_setpgid     1144

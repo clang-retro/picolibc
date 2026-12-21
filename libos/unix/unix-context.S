@@ -65,6 +65,10 @@
 
 #include "context.h"
 
+/* XCOFF (AIX on the PowerPC) takes unix-context-xcoff.c in place of this
+   file. */
+#if !(defined(_AIX) && defined(__powerpc__))
+
 #if defined(__x86_64__)
 
 	.text
@@ -810,3 +814,5 @@ ___unix_ctx_start:
 #ifndef __I86__
 	.section .note.GNU-stack,"",@progbits
 #endif
+
+#endif /* !(_AIX && __powerpc__) */

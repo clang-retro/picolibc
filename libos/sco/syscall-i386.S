@@ -34,7 +34,7 @@
  */
 
 /*
- * long __sco_syscall(long n, long a, long b, long c). The system call
+ * long __sco_syscall(long n, long a, long b, long c, long d). The system call
  * gate is lcall $7,$0 on both UnixWare and OpenServer, with the number in
  * eax and the arguments on the stack above a return address, as the
  * kernel finds them for a libc stub. On failure the kernel sets the carry
@@ -47,15 +47,16 @@
 	.type	__sco_syscall, @function
 __sco_syscall:
 	movl	4(%esp), %eax
-	pushl	16(%esp)
-	pushl	16(%esp)
-	pushl	16(%esp)
+	pushl	20(%esp)
+	pushl	20(%esp)
+	pushl	20(%esp)
+	pushl	20(%esp)
 	pushl	$0
 	lcall	$7, $0
 	jc	1f
-	addl	$16, %esp
+	addl	$20, %esp
 	ret
-1:	addl	$16, %esp
+1:	addl	$20, %esp
 	movl	%eax, 4(%esp)
 	jmp	__sco_error
 	.size	__sco_syscall, . - __sco_syscall

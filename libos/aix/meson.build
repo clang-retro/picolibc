@@ -56,12 +56,14 @@ srcs_os_aix = [
   'millicode.c',
   'pt-atexit.c',
   'read.c',
+  'sleep.c',
   'stat.c',
   'write.c',
 ]
 
-# Signals, time, clock_gettime, sysconf and the file calls that the system
-# cannot do (they fail with ENOSYS) come from the fallback library.
+# Signals, time, clock_gettime, sysconf, the stacks of the threads and the
+# file calls that the system cannot do (they fail with ENOSYS) come from the
+# fallback library.
 srcs_os_aix_fallback = [
   'chmod.c',
   'clock_gettime.c',
@@ -72,9 +74,9 @@ srcs_os_aix_fallback = [
   'link.c',
   'nodirent.c',
   'pathconf.c',
+  'pt-stack.c',
   'raise.c',
   'readlink.c',
-  'realpath.c',
   'signal.c',
   'sigprocmask.c',
   'statvfs.c',
@@ -91,10 +93,25 @@ foreach f : srcs_os_aix_fallback
   src_os_aix += files('..' / 'fallback' / f)
 endforeach
 
-# Atomic operations and thread-local variables for the one thread, from
-# the UNIX layer.
-src_os_aix += files('..' / 'unix' / 'unix-atomic.c',
-                    '..' / 'unix' / 'unix-emutls.c')
+# Atomic operations, thread-local variables, realpath and the user-level
+# threads, from the UNIX layer. The context switch is in C for the XCOFF
+# assembler (unix-context-xcoff.c).
+srcs_os_aix_unix = [
+  'unix-atomic.c',
+  'unix-context-xcoff.c',
+  'unix-emutls.c',
+  'unix-nanosleep.c',
+  'unix-pthread.c',
+  'unix-realpath.c',
+  'unix-ucontext.c',
+]
+foreach f : srcs_os_aix_unix
+  src_os_aix += files('..' / 'unix' / f)
+endforeach
+
+install_headers('..' / 'unix' / 'include' / 'pthread.h',
+                '..' / 'unix' / 'include' / 'ucontext.h',
+                install_dir: include_dir)
 
 foreach params : targets
   target = params['name']

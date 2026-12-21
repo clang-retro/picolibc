@@ -38,7 +38,7 @@
  * later) on 32-bit x86. Both take the SVR4 calls below through the lcall
  * $7,$0 gate; these numbers, the old struct stat and the open flags are
  * the same on both. OpenServer (an SVR3.2 system) has its own numbers for
- * the newer calls (lstat, rename, gettimeofday), so those are left out.
+ * the newer calls (lstat, rename, gettimeofday): variant.c selects them.
  */
 
 #ifndef _LOCAL_SCO_H_
@@ -73,9 +73,13 @@
 /* ioctl: TCGETA, ('T' << 8) | 1, with a struct termio (18 bytes). */
 #define __SCO_TCGETA 0x5401
 
-long __sco_syscall(long n, long a, long b, long c);
+long __sco_syscall(long n, long a, long b, long c, long d);
 long __sco_error(long e);
 
-#define __sco_call(n, a, b, c) __sco_syscall(n, (long)(a), (long)(b), (long)(c))
+/* Tells if the kernel is OpenServer's (1) or UnixWare's (0) (variant.c). */
+int  __sco_openserver(void);
+
+#define __sco_call(n, a, b, c)     __sco_syscall(n, (long)(a), (long)(b), (long)(c), 0)
+#define __sco_call4(n, a, b, c, d) __sco_syscall(n, (long)(a), (long)(b), (long)(c), (long)(d))
 
 #endif /* _LOCAL_SCO_H_ */

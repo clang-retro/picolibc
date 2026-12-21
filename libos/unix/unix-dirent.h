@@ -31,13 +31,6 @@
  * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
  * OF THE POSSIBILITY OF SUCH DAMAGE.
-
-/*
- * getentropy for the UNIX layers (IRIX, Solaris and the BSDs): read the
- * bytes from /dev/urandom, or from /dev/random on a system without it.
- * arc4random (and thus C++'s std::random_device on the BSDs) gets its
- * seed here. The kernels of the older releases have no getentropy or
- * getrandom call, but each has one of the two devices.
  */
 
 /*

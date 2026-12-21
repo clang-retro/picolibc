@@ -34,6 +34,8 @@
  */
 
 #include "local-aixps2.h"
+#include "../unix/sysv386.h"
+#include <sys/statvfs.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -130,4 +132,18 @@ isatty(int fd)
         return 0;
     }
     return 1;
+}
+
+/* Gets the status of the file system that holds path (System V statfs). */
+int
+statvfs(const char * restrict path, struct statvfs * restrict st)
+{
+    return __sysv_statfs(35, (long)path, st);
+}
+
+/* Gets the status of the file system that holds the open file fd. */
+int
+fstatvfs(int fd, struct statvfs *st)
+{
+    return __sysv_statfs(38, fd, st);
 }

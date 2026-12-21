@@ -1778,9 +1778,11 @@ if get_option('os-msdos') and host_cpu_family == 'x86'
   inc_dirs = ['libos/msdos/dpmi/include'] + inc_dirs + ['libc/machine/i8086']
 endif
 
-# The headers of libos/unix: threads, ucontext and others. DOS uses
-# some of them.
-if get_option('os-irix') or get_option('os-solaris') or get_option('os-bsd') or get_option('os-msdos')
+# The headers of libos/unix: threads, ucontext and others. DOS, SCO, AIX
+# and AIX PS/2 use some of them.
+if (get_option('os-irix') or get_option('os-solaris') or get_option('os-bsd')
+    or get_option('os-msdos') or get_option('os-sco') or get_option('os-aix')
+    or get_option('os-aixps2'))
   inc_dirs += ['libos/unix/include']
 endif
 
