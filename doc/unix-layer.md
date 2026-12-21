@@ -109,7 +109,7 @@ for each call number. `bsd-asm-pinsyscalls.h` lists all the numbers.
 | `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`. |
 | `unix-aio.c` | `aio.h`. The DOS layer also uses this file. |
 | `unix-misc.c` | `fork` with the `pthread_atfork` handlers, `select`, `lockf`, `ttyname` and other calls. |
-| `unix-realpath.c` | `realpath`. It follows symbolic links with `readlink`. The SCO and AIX layers also use this file. |
+| `unix-realpath.c` | `realpath`. It follows symbolic links with `readlink`. The SCO, AIX and Linux layers also use this file. |
 | `sysv386.c`, `sysv386.h` | The System V calls that SCO and AIX PS/2 share: `link`, `chmod`, `utimes`, `fcntl`, `pause`, `getdents`, `statfs` and the `__unix_nanosleep` hook (with `poll`, or with `nap` on OpenServer). |
 | `unix-xsi.c` | `tempnam`, `getw`, `putw`, `insque`, `remque`, `confstr`, `initstate`, `setstate`, `ctermid`, `cuserid` and the `dlopen` stubs. These calls use no system call of their own. The DOS layer also uses this file. |
 | `unix-ftw.c`, `unix-glob.c`, `unix-wordexp.c` | `ftw`, `nftw`, `glob`, `wordexp`. |
