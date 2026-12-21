@@ -43,7 +43,9 @@
 _BEGIN_STD_C
 
 /*
- * C11 threads, on OS/2's threads and semaphores (32-bit OS/2). A thrd_t
+ * C11 threads, on the threads and semaphores of the system: 32-bit OS/2
+ * (libos/os2) and the Xbox kernel (libos/xbox, which installs this
+ * header too). A thrd_t
  * names a thread for as long as it can be joined. mtx_t and cnd_t may
  * also be zero-initialized, as libc++ does: they set themselves up on
  * first use.
@@ -67,11 +69,11 @@ typedef int once_flag;
 #endif
 
 typedef struct {
-    volatile unsigned long __sem; /* HMTX, made on first use */
+    volatile unsigned long __sem; /* the system mutex, made on first use */
 } mtx_t;
 
 typedef struct {
-    volatile unsigned long __lock; /* HMTX for the queue of waiters */
+    volatile unsigned long __lock; /* the system mutex of the waiter queue */
     void                  *__head, *__tail;
 } cnd_t;
 

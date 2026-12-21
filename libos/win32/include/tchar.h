@@ -109,6 +109,7 @@ typedef wchar_t TCHAR;
 #define _tchdir      _wchdir
 #define _tmkdir      _wmkdir
 #define _trmdir      _wrmdir
+#define _tfullpath   _wfullpath
 #define _tfinddata_t _wfinddata_t
 #define _tfindfirst  _wfindfirst
 #define _tfindnext   _wfindnext

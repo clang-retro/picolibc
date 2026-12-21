@@ -412,14 +412,11 @@ __wince_GetCurrentDirectoryA(__win32_dword size, char *buf)
     return n;
 }
 
-/* SetCurrentDirectoryA: sets the emulated current directory to a directory
- * that exists. */
-__win32_bool
-__wince_SetCurrentDirectoryA(const char *name)
+/* Sets the emulated current directory to full, a full wide name, if it is a
+ * directory that exists. Returns 0 with the last error set on error. */
+static __win32_bool
+set_cwd(const wchar_t *full)
 {
-    wchar_t full[MAX_PATH];
-    if (!full_wide(name, full))
-        return 0;
     __win32_dword attributes = GetFileAttributesW(full);
     if (attributes == __WIN32_INVALID_FILE_ATTRIBUTES)
         return 0;
@@ -429,6 +426,45 @@ __wince_SetCurrentDirectoryA(const char *name)
     }
     memcpy(cwd, full, sizeof(cwd));
     return 1;
+}
+
+/* SetCurrentDirectoryA: sets the emulated current directory to a directory
+ * that exists. */
+__win32_bool
+__wince_SetCurrentDirectoryA(const char *name)
+{
+    wchar_t full[MAX_PATH];
+    return full_wide(name, full) && set_cwd(full);
+}
+
+/* SetCurrentDirectoryW: as SetCurrentDirectoryA, with a wide name. */
+__win32_bool
+__wince_SetCurrentDirectoryW(const wchar_t *name)
+{
+    wchar_t full[MAX_PATH];
+    return full_path(name, full) != 0 && set_cwd(full);
+}
+
+/* GetCurrentDirectoryW: the emulated current directory as a wide name. The
+ * result is as for GetCurrentDirectoryA: the length, or the size that buf
+ * must have when it is too small. */
+__win32_dword
+__wince_GetCurrentDirectoryW(__win32_dword size, wchar_t *buf)
+{
+    init_cwd();
+    size_t n = wcslen(cwd);
+    if (n >= size)
+        return (__win32_dword)n + 1;
+    memcpy(buf, cwd, (n + 1) * sizeof(wchar_t));
+    return (__win32_dword)n;
+}
+
+/* The full wide name of name, with the emulated current directory, in out
+ * (MAX_PATH characters). Returns its length, or 0 with the last error set. */
+size_t
+__wince_full_path(const wchar_t *name, wchar_t *out)
+{
+    return full_path(name, out);
 }
 
 /* GetDiskFreeSpaceA: the counts from GetDiskFreeSpaceExW, as clusters of one
