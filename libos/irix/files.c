@@ -141,11 +141,18 @@ access(const char *path, int mode)
 int
 gettimeofday(struct timeval * restrict tv, void * restrict tz)
 {
-    /* IRIX's struct timeval: time_t is a long, as is tv_usec. */
+    /* IRIX's struct timeval. time_t has 32 bits in all ABIs; in the 64-bit
+     * ABI, 32 bits of padding come before it, which the kernel does not
+     * write. */
     struct {
+#ifdef __LP64__
+        int pad;
+        int sec;
+#else
         long sec;
+#endif
         long usec;
-    } t;
+    } t = { 0 };
     (void)tz;
     if (__irix_call(__IRIX_SYS_gettimeofday, &t, 0, 0) < 0)
         return -1;

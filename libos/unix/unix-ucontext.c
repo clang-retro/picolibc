@@ -236,6 +236,12 @@ makecontext(ucontext_t *ucp, void (*func)(void), int argc, ...)
 #if defined(__sparc__)
     /* __unix_ctx_load returns with retl, to the saved %o7 plus 8. */
     ctx_set(ucp, CTX_PC, (uintptr_t)__unix_ctx_start - 8);
+#elif defined(_AIX) && defined(__powerpc__)
+    /* XCOFF: a function pointer is the address of its descriptor, whose
+     * first word is the code address. __unix_ctx_start calls the
+     * descriptor in r30 (unix-context-xcoff.c). */
+    ctx_set(ucp, CTX_PC, *(const uintptr_t *)(const void *)__unix_ctx_start);
+    ctx_set(ucp, 168, (uintptr_t)__unix_ctx_main);
 #else
     ctx_set(ucp, CTX_PC, (uintptr_t)__unix_ctx_start);
 #endif

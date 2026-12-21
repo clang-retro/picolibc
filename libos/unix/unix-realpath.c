@@ -34,7 +34,6 @@
  */
 
 #define _DEFAULT_SOURCE
-
 #include <errno.h>
 #include <limits.h>
 #include <stdlib.h>
@@ -43,8 +42,9 @@
 #include <unistd.h>
 
 /*
- * realpath for the OS layers that have getcwd, lstat and readlink: the
- * UNIX layers and the Linux layer.
+ * realpath for all the UNIX layers, for SCO, AIX and AIX PS/2, and for
+ * the Linux layer. It
+ * uses getcwd, lstat and readlink of the OS layer.
  */
 
 /* Find the absolute path of path, with no ".", ".." or symbolic links,
@@ -128,10 +128,15 @@ realpath(const char * restrict path, char * restrict resolved)
                 errno = ENAMETOOLONG;
                 return NULL;
             }
-            /* Put the link text in front of the rest of the path. */
-            memmove(rest + l + 1, rest, strlen(rest) + 1);
+            /* Put the link text in front of the rest of the path, with a
+             * slash between them only when there is a rest. */
+            if (rest[0]) {
+                memmove(rest + l + 1, rest, strlen(rest) + 1);
+                rest[l] = '/';
+            } else {
+                rest[l] = '\0';
+            }
             memcpy(rest, link, (size_t)l);
-            rest[l] = '/';
             if (link[0] == '/')
                 olen = 0;
             out[olen] = '\0';

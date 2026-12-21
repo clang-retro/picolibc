@@ -51,7 +51,7 @@ if fs.is_dir(machine_dir)
 
   srcs_os_linux = [
     '_open_flags.c',
-    '../unix/realpath.c',
+    '../unix/unix-realpath.c',
     'access.c',
     'alarm.c',
     'cfgetispeed.c',

@@ -48,7 +48,7 @@
 
 #define _DEFAULT_SOURCE
 #include <sys/features.h>
-#if defined(__PICOLIBC_UNIX_LAYER) || defined(__MSDOS__)
+#if defined(__PICOLIBC_UNIX_THREADS) || defined(__MSDOS__)
 #include <pthread.h>
 #else
 #define EMUTLS_ONE_THREAD

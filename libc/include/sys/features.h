@@ -475,6 +475,7 @@ extern "C" {
 #if defined(__sgi) || defined(__sun) || defined(__FreeBSD__) || defined(__NetBSD__) \
     || defined(__OpenBSD__)
 #define __PICOLIBC_UNIX_LAYER           1
+#define __PICOLIBC_UNIX_THREADS         1
 #define _POSIX_THREADS                  1
 #define _POSIX_THREAD_ATTR_STACKADDR    1
 #define _POSIX_THREAD_ATTR_STACKSIZE    1
@@ -493,6 +494,15 @@ extern "C" {
 #define _POSIX_THREAD_ATTR_STACKSIZE    1
 #define _POSIX_PRIORITY_SCHEDULING      1
 #define _UNIX98_THREAD_MUTEX_ATTRIBUTES 1
+#endif
+
+/* SCO, AIX and AIX PS/2 take only the user-level threads of libos/unix. */
+#if defined(__SCO__) || defined(_AIX)
+#define __PICOLIBC_UNIX_THREADS      1
+#define _POSIX_THREADS               1
+#define _POSIX_THREAD_ATTR_STACKADDR 1
+#define _POSIX_THREAD_ATTR_STACKSIZE 1
+#define _POSIX_PRIORITY_SCHEDULING   1
 #endif
 
 #ifdef __svr4__

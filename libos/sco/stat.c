@@ -87,11 +87,12 @@ stat(const char * restrict path, struct stat * restrict st)
     return sco_stat(__SCO_SYS_stat, (long)path, st);
 }
 
-/* The two systems number lstat differently; it is stat here. */
+/* Gets the status of path. Does not follow a symbolic link at the end.
+   UnixWare numbers the call 88, OpenServer 91. */
 int
 lstat(const char * restrict path, struct stat * restrict st)
 {
-    return stat(path, st);
+    return sco_stat(__sco_openserver() ? 91 : 88, (long)path, st);
 }
 
 int

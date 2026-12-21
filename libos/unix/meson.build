@@ -49,8 +49,10 @@ srcs_os_unix = [
   'unix-glob.c',
   'unix-ipc.c',
   'unix-misc.c',
+  'unix-nanosleep.c',
   'unix-nls.c',
   'unix-pthread.c',
+  'unix-realpath.c',
   'unix-regex.c',
   'unix-sem.c',
   'unix-signal.c',
@@ -61,7 +63,6 @@ srcs_os_unix = [
   'unix-ucontext.c',
   'unix-wordexp.c',
   'unix-xsi.c',
-  'realpath.c',
 ]
 
 if get_option('os-irix') or get_option('os-solaris')
