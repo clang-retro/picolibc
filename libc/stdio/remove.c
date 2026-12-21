@@ -45,9 +45,9 @@ int
 remove(const char *pathname)
 {
 #ifdef REMOVE_DIRECTORIES
-    /* unlink deletes only files (DOS, the Xbox kernel), or a UNIX kernel
-     * refuses to unlink a directory (EPERM, or EISDIR on Linux). A
-     * directory is removed with rmdir, as POSIX says. */
+    /* unlink deletes only files (DOS, and the Xbox kernel, which sets
+     * EISDIR), or a UNIX kernel refuses to unlink a directory (EPERM, or
+     * EISDIR on Linux). A directory is removed with rmdir, as POSIX says. */
     int ret = unlink(pathname);
     if (ret < 0) {
         int         err = errno;
