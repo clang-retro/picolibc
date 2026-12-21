@@ -341,6 +341,15 @@ int                       __win32_error(__win32_dword code);
  * NULL with errno ENAMETOOLONG when it does not fit. */
 char                     *__win32_ansi_name(const wchar_t *wide, char *buf);
 
+#ifdef _WIN32_WCE
+/* The emulated current directory of Windows CE, with wide names (wince.c). */
+__win32_bool  __wince_SetCurrentDirectoryW(const wchar_t *name);
+__win32_dword __wince_GetCurrentDirectoryW(__win32_dword size, wchar_t *buf);
+/* The full wide name of name in out (MAX_PATH characters): its length, or 0
+ * with the last error set. */
+size_t        __wince_full_path(const wchar_t *name, wchar_t *out);
+#endif
+
 /* Time: FILETIME counts 100 ns since 1601. */
 #define __WIN32_EPOCH_DIFF 116444736000000000LL /* 1601 to 1970 in 100 ns */
 int64_t __win32_filetime(const struct __win32_filetime *ft);

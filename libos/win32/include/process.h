@@ -43,7 +43,18 @@
 
 _BEGIN_STD_C
 
-uintptr_t _beginthreadex(void *security, unsigned stack, unsigned(__stdcall *start)(void *),
+/* The calling convention of a _beginthreadex start routine: WINAPI. It is
+ * __cdecl on Windows CE (also on x86), where the Windows API headers define
+ * __stdcall as __cdecl, and __stdcall on the other versions. The attribute
+ * is spelled out, so that the type does not depend on the order of the
+ * headers. */
+#if defined(_WIN32_WCE)
+#define __PROCESS_WINAPI
+#else
+#define __PROCESS_WINAPI __attribute__((__stdcall__))
+#endif
+
+uintptr_t _beginthreadex(void *security, unsigned stack, unsigned(__PROCESS_WINAPI *start)(void *),
                          void *arg, unsigned flags, unsigned *id);
 void      _endthreadex(unsigned status) __attribute__((__noreturn__));
 uintptr_t _beginthread(void (*start)(void *), unsigned stack, void *arg);

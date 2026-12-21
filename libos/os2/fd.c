@@ -38,6 +38,48 @@
 #include <unistd.h>
 
 unsigned char __os2_fd_flags[__OS2_MAX_FD];
+char          __os2_fd_pending[__OS2_MAX_FD];
+
+/* The mode for open() calls that give neither O_TEXT nor O_BINARY. */
+int           _fmode = O_TEXT;
+
+unsigned char
+__os2_mode_flags(int flags)
+{
+    if (flags & O_BINARY)
+        return __OS2_FD_BINARY;
+    if (flags & O_TEXT)
+        return 0;
+    return _fmode == O_BINARY ? __OS2_FD_BINARY : 0;
+}
+
+int
+__os2_is_text(int fd)
+{
+    /* Handles past the table are binary: no flags are kept for them. */
+    return fd >= 0 && fd < __OS2_MAX_FD && !(__os2_fd_flags[fd] & __OS2_FD_BINARY);
+}
+
+/* Set a handle to O_TEXT or O_BINARY. Returns the previous mode, or -1. */
+int
+setmode(int fd, int mode)
+{
+    if (fd < 0 || fd >= __OS2_MAX_FD) {
+        errno = EBADF;
+        return -1;
+    }
+    if (mode != O_TEXT && mode != O_BINARY) {
+        errno = EINVAL;
+        return -1;
+    }
+    int old = __os2_is_text(fd) ? O_TEXT : O_BINARY;
+    __os2_fd_flags[fd] &= ~(__OS2_FD_BINARY | __OS2_FD_EOF | __OS2_FD_PENDING);
+    if (mode == O_BINARY)
+        __os2_fd_flags[fd] |= __OS2_FD_BINARY;
+    return old;
+}
+
+int _setmode(int fd, int mode) __attribute__((__alias__("setmode")));
 
 /* Whether a handle is a character device (the console, NUL, a printer)
  * or a pipe: no seeking, and \n becomes \r\n on output. */
@@ -113,7 +155,7 @@ open(const char *path, int flags, ...)
     }
     int fd = (int)h;
     if (fd >= 0 && fd < __OS2_MAX_FD)
-        __os2_fd_flags[fd] = (flags & O_APPEND) ? __OS2_FD_APPEND : 0;
+        __os2_fd_flags[fd] = ((flags & O_APPEND) ? __OS2_FD_APPEND : 0) | __os2_mode_flags(flags);
     return fd;
 }
 
@@ -138,6 +180,9 @@ lseek(int fd, off_t offset, int whence)
     __os2_ret r = __os2_seek((__os2_handle)fd, (long)offset, (__os2_word)whence, &pos);
     if (r)
         return __os2_error(r);
+    /* A seek leaves the Ctrl-Z of a text file behind. */
+    if (fd >= 0 && fd < __OS2_MAX_FD)
+        __os2_fd_flags[fd] &= ~__OS2_FD_EOF;
     return (off_t)pos;
 }
 

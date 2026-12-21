@@ -102,6 +102,13 @@ fill_stat(struct stat *st, int32_t records, int readonly)
 int
 stat(const char *path, struct stat *st)
 {
+    if (__cpm_drive_path(path) >= 0) {
+        /* A drive is the only directory. */
+        memset(st, 0, sizeof(*st));
+        st->st_mode = S_IFDIR | 0777;
+        st->st_nlink = 1;
+        return 0;
+    }
     if (__cpm_device_name(path) != __CPM_DEV_NONE) {
         memset(st, 0, sizeof(*st));
         st->st_mode = S_IFCHR | 0666;

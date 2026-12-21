@@ -114,6 +114,12 @@ struct __os2_resultcodes {
     __os2_word result; /* its exit code */
 };
 
+/* FSALLOCATE, information level 1 of DosQFSInfo and DosQueryFSInfo. */
+struct __os2_fsallocate {
+    unsigned long  id, sectors_per_unit, units, units_free;
+    unsigned short sector_bytes;
+} __attribute__((packed));
+
 #define __OS2_FILE_READONLY  0x01
 #define __OS2_FILE_DIRECTORY 0x10
 
@@ -182,24 +188,32 @@ __os2_ret DosResetEventSem(unsigned long, __os2_word *);
 __os2_ret DosWaitEventSem(unsigned long, unsigned long);
 __os2_ret DosCloseEventSem(unsigned long);
 __os2_ret DosQuerySysInfo(__os2_word, __os2_word, void *, __os2_word);
+__os2_ret DosSetPathInfo(__os2_psz, __os2_word, void *, __os2_word, __os2_word);
+__os2_ret DosSetFileInfo(__os2_handle, __os2_word, void *, __os2_word);
+__os2_ret DosQueryFSInfo(__os2_word, __os2_word, void *, __os2_word);
 #define __OS2_QSV_MS_COUNT         14
 #define __OS2_SEM_INDEFINITE_WAIT  0xffffffffUL
 #define __OS2_SEM_IMMEDIATE_RETURN 0UL
 #define __OS2_ERROR_TIMEOUT        640
 /* The mutex semaphore in *h, made on first use (lock.c). */
 unsigned long __os2_mutex_of(volatile unsigned long *h);
-#define __os2_pipe(r, w, n)            DosCreatePipe(r, w, n)
-#define __os2_getfhstate(h, s)         DosQueryFHState(h, s)
-#define __os2_setfhstate(h, s)         DosSetFHState(h, s)
-#define __os2_cwait(s, w, r, p, i)     DosWaitChild(s, w, r, p, i)
-#define __os2_delete(p)                DosDelete(p)
-#define __os2_move(f, t)               DosMove(f, t)
-#define __os2_mkdir(p)                 DosCreateDir(p, 0)
-#define __os2_rmdir(p)                 DosDeleteDir(p)
-#define __os2_chdir(p)                 DosSetCurrentDir(p)
-#define __os2_seek(h, d, m, p)         DosSetFilePtr(h, d, m, p)
-#define __os2_htype(h, t, a)           DosQueryHType(h, t, a)
-#define __os2_pathinfo(p, b)           DosQueryPathInfo(p, 1, b, sizeof(*(b)))
+#define __os2_pipe(r, w, n)        DosCreatePipe(r, w, n)
+#define __os2_getfhstate(h, s)     DosQueryFHState(h, s)
+#define __os2_setfhstate(h, s)     DosSetFHState(h, s)
+#define __os2_cwait(s, w, r, p, i) DosWaitChild(s, w, r, p, i)
+#define __os2_delete(p)            DosDelete(p)
+#define __os2_move(f, t)           DosMove(f, t)
+#define __os2_mkdir(p)             DosCreateDir(p, 0)
+#define __os2_rmdir(p)             DosDeleteDir(p)
+#define __os2_chdir(p)             DosSetCurrentDir(p)
+#define __os2_seek(h, d, m, p)     DosSetFilePtr(h, d, m, p)
+#define __os2_htype(h, t, a)       DosQueryHType(h, t, a)
+#define __os2_pathinfo(p, b)       DosQueryPathInfo(p, 1, b, sizeof(*(b)))
+/* The full name of a path (FIL_QUERYFULLNAME). */
+#define __os2_fullname(p, b, n)        DosQueryPathInfo(p, 5, b, n)
+#define __os2_setpathinfo(p, b)        DosSetPathInfo(p, 1, b, sizeof(*(b)), 0)
+#define __os2_setfileinfo(h, b)        DosSetFileInfo(h, 1, b, sizeof(*(b)))
+#define __os2_fsinfo(d, b)             DosQueryFSInfo(d, 1, b, sizeof(*(b)))
 #define __os2_fileinfo(h, b)           DosQueryFileInfo(h, 1, b, sizeof(*(b)))
 #define __os2_truncate(h, s)           DosSetFileSize(h, s)
 #define __os2_sleep(ms)                DosSleep(ms)
@@ -248,6 +262,12 @@ __os2_ret __OS2_API DosMakePipe(__os2_handle __far *, __os2_handle __far *, __os
 __os2_ret __OS2_API DosDupHandle(__os2_handle, __os2_handle __far *);
 __os2_ret __OS2_API DosQFHandState(__os2_handle, __os2_word __far *);
 __os2_ret __OS2_API DosSetFHandState(__os2_handle, __os2_word);
+__os2_ret __OS2_API DosSetPathInfo(__os2_psz, __os2_word, void __far *, __os2_word, __os2_word,
+                                   unsigned long);
+__os2_ret __OS2_API DosSetFileInfo(__os2_handle, __os2_word, void __far *, __os2_word);
+__os2_ret __OS2_API DosQFSInfo(__os2_word, __os2_word, void __far *, __os2_word);
+__os2_ret __OS2_API DosQFileMode(__os2_psz, __os2_word __far *, unsigned long);
+__os2_ret __OS2_API DosSetFileMode(__os2_psz, __os2_word, unsigned long);
 #define __os2_pipe(r, w, n)            DosMakePipe(r, w, n)
 #define __os2_getfhstate(h, s)         DosQFHandState(h, s)
 #define __os2_setfhstate(h, s)         DosSetFHandState(h, s)
@@ -261,6 +281,11 @@ __os2_ret __OS2_API DosSetFHandState(__os2_handle, __os2_word);
 #define __os2_htype(h, t, a)           DosQHandType(h, t, a)
 /* FILESTATUS has a 16-bit attribute word. */
 #define __os2_pathinfo(p, b)           DosQPathInfo(p, 1, b, 22, 0)
+/* The full name of a path (FIL_QUERYFULLNAME, OS/2 1.2 and later). */
+#define __os2_fullname(p, b, n)        DosQPathInfo(p, 5, b, n, 0)
+#define __os2_setpathinfo(p, b)        DosSetPathInfo(p, 1, b, 22, 0, 0)
+#define __os2_setfileinfo(h, b)        DosSetFileInfo(h, 1, b, 22)
+#define __os2_fsinfo(d, b)             DosQFSInfo(d, 1, b, sizeof(*(b)))
 #define __os2_fileinfo(h, b)           DosQFileInfo(h, 1, b, 22)
 #define __os2_truncate(h, s)           DosNewSize(h, s)
 #define __os2_sleep(ms)                DosSleep(ms)
@@ -275,9 +300,18 @@ __os2_ret __OS2_API DosSetFHandState(__os2_handle, __os2_word);
 #define __OS2_MAX_IO ((__os2_word) - 1 > 0x7fffffffUL ? 0x7fffffffUL : 0xfff0u)
 
 /* Per-handle flags kept by the C library. */
-#define __OS2_MAX_FD    64
-#define __OS2_FD_APPEND 0x01
+#define __OS2_MAX_FD     64
+#define __OS2_FD_APPEND  0x01
+#define __OS2_FD_BINARY  0x02 /* no CR LF translation; text is the default */
+#define __OS2_FD_EOF     0x04 /* a text read stopped at Ctrl-Z in a file */
+#define __OS2_FD_PENDING 0x08 /* __os2_fd_pending holds a byte read ahead */
 extern unsigned char __os2_fd_flags[__OS2_MAX_FD];
+/* The byte after a CR that a text read took from a device or pipe. */
+extern char          __os2_fd_pending[__OS2_MAX_FD];
+/* The flags of fd for a new handle: text unless _fmode is O_BINARY. */
+unsigned char        __os2_mode_flags(int flags);
+/* Whether fd is in text mode (also for stdio, see local-stdio.h). */
+int                  __os2_is_text(int fd);
 
 /* The heap (sbrk.c). */
 extern char         *__os2_heap_base, *__os2_brk, *__os2_heap_end;

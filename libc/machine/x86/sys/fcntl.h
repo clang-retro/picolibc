@@ -42,9 +42,9 @@
 
 #include <sys/_win32_fcntl.h>
 
-#elif defined(__MSDOS__)
+#elif defined(__MSDOS__) || defined(__OS2__)
 
-/* 32-bit DOS: the text and binary modes of 16-bit DOS (see
+/* 32-bit DOS and OS/2: the text and binary modes of 16-bit DOS (see
  * libc/machine/i8086/sys/fcntl.h). A file opened with neither gets the
  * mode in _fmode, which starts as O_TEXT. */
 #define _FTEXT    0x0004
@@ -64,6 +64,6 @@ int        _setmode(int fd, int mode);
 
 _END_STD_C
 
-#endif /* _WIN32, __MSDOS__ */
+#endif /* _WIN32, __MSDOS__, __OS2__ */
 
 #endif /* _SYS_FCNTL_H_ */

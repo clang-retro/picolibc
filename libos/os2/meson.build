@@ -13,6 +13,7 @@ has_os_fileio = true
 
 srcs_os_os2 = [
   '_exit.c',
+  'attrs.c',
   'dirent.c',
   'dllframe.c',
   'dllframesize.c',
@@ -25,12 +26,15 @@ srcs_os_os2 = [
   'files.c',
   'getcwd.c',
   'getpid.c',
+  'link.c',
   'pipe.c',
   'popen.c',
   'process.c',
   'read.c',
+  'realpath.c',
   'sbrk.c',
   'start.c',
+  'statvfs.c',
   'system.c',
   'time.c',
   'write.c',
