@@ -86,6 +86,33 @@ extern uintptr_t          __msdos_unwind_top;
 /* The word at the segment s and the offset o. */
 #define FAR_WORD(s, o) (*(uint16_t __far *)(((uint32_t)(s) << 16) | (uint16_t)(o)))
 #endif
+
+#if defined(FAR_DATA) && !defined(__WINDOWS__)
+#include "local-msdos.h"
+
+/* Returns a thread stack of size bytes (at most 0xfff0) at offset 0 of a
+   DOS memory block of its own, or NULL. malloc has one segment of heap
+   in the compact and large models: it would give few stacks. */
+static void *
+stack_alloc(size_t size)
+{
+    uint16_t seg = __msdos_alloc_paras((uint16_t)((size + 15) >> 4));
+    return seg ? (void *)(char __far *)((uint32_t)seg << 16) : NULL;
+}
+
+/* Gives the DOS memory block of a thread stack back to DOS. */
+static void
+stack_free(void *stack)
+{
+    if (stack) {
+        struct __msdos_regs r = { .ax = 0x4900, .es = SEG_OF(stack) };
+        __msdos_int21(&r);
+    }
+}
+#else
+#define stack_alloc malloc
+#define stack_free  free
+#endif
 /* The highest priority of SCHED_FIFO and SCHED_RR. */
 #define PRIO_MAX_RT 32
 
@@ -151,7 +178,7 @@ reap(void)
     struct __msdos_thread *z = zombie;
     if (z) {
         zombie = NULL;
-        free(z->stack);
+        stack_free(z->stack);
         z->stack = NULL;
         if (z->detached)
             free(z);
@@ -631,7 +658,7 @@ pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start)(voi
         base = (char *)attr->__stacktop - size;
     } else {
         size = (size + 15) & ~(size_t)15;
-        t->stack = malloc(size);
+        t->stack = stack_alloc(size);
         if (!t->stack) {
             free(t);
             return EAGAIN;
@@ -674,7 +701,7 @@ pthread_join(pthread_t thread, void **result)
         reap();
     if (result)
         *result = thread->result;
-    free(thread->stack);
+    stack_free(thread->stack);
     free(thread);
     return 0;
 }
@@ -688,7 +715,7 @@ pthread_detach(pthread_t thread)
     if (thread->done) {
         if (zombie == thread)
             reap();
-        free(thread->stack);
+        stack_free(thread->stack);
         free(thread);
         return 0;
     }
