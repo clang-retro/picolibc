@@ -49,7 +49,7 @@ remove(const char *pathname)
      * the Xbox layer sets EISDIR for a directory. */
     int ret = unlink(pathname);
     if (ret < 0 && (errno == EACCES || errno == EISDIR)) {
-        int err = errno;
+        int         err = errno;
         struct stat st;
         if (stat(pathname, &st) == 0 && S_ISDIR(st.st_mode))
             return rmdir(pathname);

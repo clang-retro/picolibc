@@ -50,12 +50,12 @@
  * one on first use.
  */
 
-#define TSS_KEYS     64
-#define THREAD_STACK (256 * 1024)
-#define BUCKETS      64
+#define TSS_KEYS              64
+#define THREAD_STACK          (256 * 1024)
+#define BUCKETS               64
 
-#define DONE         1
-#define DETACHED     2
+#define DONE                  1
+#define DETACHED              2
 
 #define NOTIFICATION_EVENT    0
 #define SYNCHRONIZATION_EVENT 1
@@ -70,9 +70,9 @@ struct thread {
     thrd_start_t  func;
     void         *arg;
     int           res;
-    volatile int  state; /* DONE, DETACHED */
-    __xbox_handle done;  /* event set at the end, for thrd_join */
-    __xbox_handle wait;  /* event this thread waits on in cnd_wait */
+    volatile int  state;  /* DONE, DETACHED */
+    __xbox_handle done;   /* event set at the end, for thrd_join */
+    __xbox_handle wait;   /* event this thread waits on in cnd_wait */
     void        **emutls; /* its __thread objects, by index */
     size_t        nemutls;
     void         *tss[TSS_KEYS];
@@ -84,15 +84,15 @@ struct thread {
    freed: an entry whose kernel thread is NULL is free for a new thread.
    Thus a lookup needs no lock. */
 struct node {
-    struct node *volatile   next;
-    void *volatile          kthread;
-    struct thread *volatile thread;
+    struct node * volatile next;
+    void * volatile kthread;
+    struct thread * volatile thread;
 };
 
-static struct node *volatile table[BUCKETS];
+static struct node * volatile table[BUCKETS];
 
 /* Return the bucket of the kernel thread KT. */
-static struct node *volatile *
+static struct node * volatile *
 bucket(void *kt)
 {
     return &table[((uintptr_t)kt >> 4) % BUCKETS];
@@ -102,7 +102,7 @@ bucket(void *kt)
 static struct node *
 bind(void *kt, struct thread *t)
 {
-    struct node *volatile *b = bucket(kt);
+    struct node * volatile *b = bucket(kt);
     for (struct node *n = *b; n; n = n->next) {
         void *none = NULL;
         if (__atomic_compare_exchange_n(&n->kthread, &none, kt, 0, __ATOMIC_ACQ_REL,
@@ -471,7 +471,7 @@ request(mtx_t *mtx, int64_t *timeout)
     if (!m)
         return thrd_error;
     __xbox_status s = NtWaitForSingleObject(m, 0, timeout);
-    return s == 0                       ? thrd_success
+    return s == 0                    ? thrd_success
         : s == __XBOX_STATUS_TIMEOUT ? (*timeout ? thrd_timedout : thrd_busy)
                                      : thrd_error;
 }
@@ -493,7 +493,7 @@ mtx_trylock(mtx_t *mtx)
 
 /* Take the mutex; wait until the absolute TIME_UTC time TS. */
 int
-mtx_timedlock(mtx_t *__restrict mtx, const struct timespec *__restrict ts)
+mtx_timedlock(mtx_t * __restrict mtx, const struct timespec * __restrict ts)
 {
     int64_t interval = interval_until(ts);
     int     r = request(mtx, &interval);
@@ -579,8 +579,7 @@ wait_for(cnd_t *cond, mtx_t *mtx, const struct timespec *ts)
     struct thread *t = self();
     __xbox_handle  lock = __xbox_mutex_of((__xbox_handle volatile *)&cond->__lock);
     if (!lock
-        || (!t->wait
-            && !__XBOX_SUCCESS(NtCreateEvent(&t->wait, NULL, SYNCHRONIZATION_EVENT, 0))))
+        || (!t->wait && !__XBOX_SUCCESS(NtCreateEvent(&t->wait, NULL, SYNCHRONIZATION_EVENT, 0))))
         return thrd_error;
     struct waiter w = { NULL, t->wait, 1 };
 
@@ -631,7 +630,8 @@ cnd_wait(cnd_t *cond, mtx_t *mtx)
 
 /* Wait on COND until the absolute TIME_UTC time TS. */
 int
-cnd_timedwait(cnd_t *__restrict cond, mtx_t *__restrict mtx, const struct timespec *__restrict ts)
+cnd_timedwait(cnd_t * __restrict cond, mtx_t * __restrict mtx,
+              const struct timespec * __restrict ts)
 {
     return wait_for(cond, mtx, ts);
 }

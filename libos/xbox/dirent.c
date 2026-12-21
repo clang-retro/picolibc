@@ -89,9 +89,9 @@ readdir(DIR *d)
 {
     struct xbox_dir        *x = (struct xbox_dir *)d;
     struct __xbox_io_status iosb;
-    __xbox_status s = NtQueryDirectoryFile(x->handle, NULL, NULL, NULL, &iosb, &x->u.info,
-                                           sizeof(x->u.buf) - 1, __XBOX_FILE_DIRECTORY_INFO,
-                                           NULL, x->restart);
+    __xbox_status           s
+        = NtQueryDirectoryFile(x->handle, NULL, NULL, NULL, &iosb, &x->u.info, sizeof(x->u.buf) - 1,
+                               __XBOX_FILE_DIRECTORY_INFO, NULL, x->restart);
     x->restart = 0;
     if (!__XBOX_SUCCESS(s)) {
         /* The end of the directory is not an error. */

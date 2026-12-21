@@ -165,7 +165,7 @@ _wgetcwd(wchar_t *buf, int size)
 {
 #ifdef _WIN32_WCE
     /* Windows CE: the emulated current directory is wide. */
-    wchar_t tmp[_MAX_PATH];
+    wchar_t       tmp[_MAX_PATH];
     __win32_dword len = __wince_GetCurrentDirectoryW(_MAX_PATH, tmp);
     if (len == 0 || len >= _MAX_PATH) {
         __win32_error(0);

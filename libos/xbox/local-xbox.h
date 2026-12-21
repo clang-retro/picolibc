@@ -171,13 +171,13 @@ __XBOX_API __xbox_status  NtCreateFile(__xbox_handle *handle, __xbox_ulong acces
                                        __xbox_ulong file_attributes, __xbox_ulong share,
                                        __xbox_ulong disposition, __xbox_ulong options);
 /* Ordinal 189. type: 0 notification, 1 synchronization (auto-reset). */
-__XBOX_API __xbox_status  NtCreateEvent(__xbox_handle *handle,
+__XBOX_API __xbox_status  NtCreateEvent(__xbox_handle                   *handle,
                                         struct __xbox_object_attributes *attributes, int type,
                                         unsigned char initial_state);
 /* Ordinal 192. */
-__XBOX_API __xbox_status  NtCreateMutant(__xbox_handle *handle,
+__XBOX_API __xbox_status  NtCreateMutant(__xbox_handle                   *handle,
                                          struct __xbox_object_attributes *attributes,
-                                         unsigned char initial_owner);
+                                         unsigned char                    initial_owner);
 /* Ordinal 195. */
 __XBOX_API __xbox_status  NtDeleteFile(struct __xbox_object_attributes *attributes);
 /* Ordinal 199. */
@@ -195,9 +195,9 @@ __XBOX_API __xbox_status NtQueryDirectoryFile(__xbox_handle handle, __xbox_handl
                                               int information_class, struct __xbox_string *mask,
                                               int restart_scan);
 
-__XBOX_API __xbox_status NtQueryVolumeInformationFile(__xbox_handle handle, struct __xbox_io_status *iosb,
-                                                     void *buffer, __xbox_ulong length,
-                                                     int information_class);
+__XBOX_API __xbox_status NtQueryVolumeInformationFile(__xbox_handle            handle,
+                                                      struct __xbox_io_status *iosb, void *buffer,
+                                                      __xbox_ulong length, int information_class);
 
 __XBOX_API __xbox_status NtReadFile(__xbox_handle handle, __xbox_handle event, void *apc,
                                     void *apc_context, struct __xbox_io_status *iosb, void *buffer,
@@ -314,6 +314,6 @@ void __attribute__((__stdcall__)) __xbox_thread_entry(__xbox_start_routine start
 
 /* Return the kernel mutant in *H, made on first use. 0 if it can not be
  * made (lock.c). */
-__xbox_handle __xbox_mutex_of(__xbox_handle volatile *h);
+__xbox_handle                     __xbox_mutex_of(__xbox_handle volatile *h);
 
 #endif /* _LOCAL_XBOX_H_ */

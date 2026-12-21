@@ -513,7 +513,8 @@ set_size(__xbox_handle h, off_t length)
         errno = EINVAL;
         return -1;
     }
-    __xbox_status s = NtSetInformationFile(h, &iosb, &size, sizeof(size), __XBOX_FILE_END_OF_FILE_INFO);
+    __xbox_status s
+        = NtSetInformationFile(h, &iosb, &size, sizeof(size), __XBOX_FILE_END_OF_FILE_INFO);
     return __XBOX_SUCCESS(s) ? 0 : __xbox_error(s);
 }
 
