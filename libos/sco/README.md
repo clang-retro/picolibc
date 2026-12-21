@@ -14,8 +14,9 @@ for `i386-pc-sco`, so it runs on every PC these systems support.
 Tested with scorun (in [sco-sdk](https://github.com/clang-retro/sco-sdk),
 a ptrace tool that runs static SCO programs on Linux), with UnixWare's and
 with OpenServer's error numbers: `printf` with floating point, `malloc`,
-files, directories, `stat`, errors, `argv`, static constructors and the
-exit status. Not yet on a real UnixWare or OpenServer system.
+files, directories, links, `stat`, errors, `argv`, threads, static
+constructors and the exit status. Not yet on a real UnixWare or
+OpenServer system.
 
 ## Building
 
@@ -50,25 +51,34 @@ clang --target=i386-pc-sco --sysroot=<sysroot> hello.c
 - System calls go through the `lcall $7,$0` gate (`syscall-i386.S`), the
   number in `eax` and the arguments on the stack, as on every SVR4 system
   for x86. On failure the kernel sets the carry flag.
-- UnixWare is SVR4.2 and OpenServer SVR3.2 with iBCS2, so the layer uses
-  only the calls both number the same (`local-sco.h`), the open flags they
-  share, and the old (SVR3) `struct stat` of the `stat` and `fstat` calls.
+- UnixWare is SVR4.2 and OpenServer SVR3.2 with iBCS2. Most calls have
+  the same number on both (`local-sco.h`, and `../unix/sysv386.c`, which
+  AIX PS/2 shares). For the calls that the two number differently,
+  `variant.c` asks the kernel for its name once (`utssys`: `SCO_SV` or
+  `UNIX_SV`) and uses the numbers of that system. The numbers come from
+  the SVR4 and iBCS2 call tables of FreeBSD's compatibility code.
 - Error numbers are UnixWare's (SVR4's), and OpenServer's where they
   differ: `ENOTEMPTY` is 93 or 145 and `ELOOP` 90 or 150 (`error.c`).
 - Files: `open`, `read`, `write`, `lseek`, `close`, `stat`, `lstat`,
   `fstat`, `isatty` (with the `TCGETA` ioctl), `unlink`, `rename`, `mkdir`,
-  `rmdir`, `chdir`, `access`.
+  `rmdir`, `chdir`, `access`, `link`, `symlink`, `readlink`, `chmod`,
+  `fchmod` (UnixWare only), `utimes` (whole seconds, with `utime`),
+  `fcntl`, `truncate`, `ftruncate`, `statvfs`, `fstatvfs`.
+- Directories: `opendir`, `readdir` and the related calls of the UNIX
+  layer (`../unix/unix-dirent.c`), with `getdents`. `getcwd` and
+  `realpath` come from the UNIX layer too.
+- Threads: the user-level POSIX threads of the UNIX layer
+  (`../unix/unix-pthread.c`), with `<ucontext.h>`. Sleep is `poll` on
+  UnixWare and the Xenix `nap` on OpenServer.
 - `sbrk` grows the heap from the end of the bss with `brk`.
-- `getpid`, `kill`, `gettimeofday`, `_exit`. Signals are those of the
-  fallback library: `raise` works.
+- `getpid`, `kill`, `pause`, `gettimeofday` (microseconds on UnixWare,
+  milliseconds on OpenServer), `_exit`. `clock_gettime` has
+  `CLOCK_REALTIME` and `CLOCK_MONOTONIC`, which does not go back when the
+  date is set back. Signals are those of the fallback library: `raise`
+  works.
 
 ## Limits
 
-- `rename` is `link` and then `unlink`: it replaces an existing file, but
-  isn't atomic and doesn't rename directories. (OpenServer has no `rename`
-  call of the SVR4 number.)
-- `lstat` is `stat`, since the two systems number `lstat` differently.
-- `gettimeofday` has whole seconds: it uses `time`, the one clock call
-  both have.
+- `fchmod` fails with `ENOSYS` on OpenServer, which has no such call.
 - The old `struct stat` has 16-bit inode numbers, user and group IDs and
   device numbers, and `lseek` offsets are 32 bits.

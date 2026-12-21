@@ -118,36 +118,6 @@ clock_settime(clockid_t id, const struct timespec *ts)
     return -1;
 }
 
-/* Sleep. With threads, let the other threads run. */
-int
-nanosleep(const struct timespec *req, struct timespec *rem)
-{
-    if (req->tv_nsec < 0 || req->tv_nsec >= 1000000000L || req->tv_sec < 0) {
-        errno = EINVAL;
-        return -1;
-    }
-    if (__pt_active) {
-        /* Let the other threads run while this thread sleeps. */
-        struct timespec abs;
-        __unix_deadline(&abs, req);
-        __pt_sleep_until(&abs);
-        if (rem)
-            rem->tv_sec = rem->tv_nsec = 0;
-        return 0;
-    }
-    return __unix_nanosleep(req, rem);
-}
-
-/* Sleep for microseconds. */
-int
-usleep(useconds_t us)
-{
-    struct timespec ts;
-    ts.tv_sec = us / 1000000;
-    ts.tv_nsec = (long)(us % 1000000) * 1000;
-    return nanosleep(&ts, NULL);
-}
-
 /* Get the time in seconds and milliseconds. */
 int
 ftime(struct timeb *tb)

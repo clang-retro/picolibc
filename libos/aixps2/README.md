@@ -15,8 +15,8 @@ for `i386-ibm-aixps2`, so it runs on every PS/2 AIX supports.
 
 Tested with aixps2run (in [aix-sdk](https://github.com/clang-retro/aix-sdk),
 a ptrace tool that runs static AIX PS/2 programs on Linux): `printf` with
-floating point, `malloc`, files, directories, `stat`, errors, `argv`,
-static constructors and the exit status. Not yet on a real AIX PS/2
+floating point, `malloc`, files, directories, `stat`, `statvfs`, threads,
+sleep, errors, `argv`, static constructors and the exit status. Not yet on a real AIX PS/2
 system.
 
 ## Building
@@ -65,14 +65,28 @@ clang --target=i386-ibm-aixps2 --sysroot=<sysroot> hello.c
   `fstat` (with `statx` and `fstatx`, which fill the first 100 bytes of
   AIX PS/2's `struct stat`, as its libc asks for), `isatty` (with the
   `TCGETA` ioctl), `unlink`, `rename`, `mkdir`, `rmdir`, `chdir`,
-  `access`.
+  `access`, `link`, `chmod`, `utimes` and `fcntl`.
+- Directories: `opendir` and `readdir` read System V `getdents` (81).
+  `getcwd` and `realpath` come from `libos/unix`.
+- `statvfs` and `fstatvfs` use the System V `statfs` (35) and `fstatfs`
+  (38) calls. `sysv386.c` in `libos/unix` holds the calls that SCO and AIX
+  PS/2 share.
+- `nanosleep`, `usleep` and `sleep` wait with `poll` (87). `pause` is call
+  29.
+- Threads: `pthread` and `ucontext` from `libos/unix` give cooperative
+  user-level threads. They switch only when a thread blocks, yields or
+  sleeps. Only one CPU runs them.
 - `sbrk` grows the heap from the end of the bss with `brk`.
-- `getpid`, `kill`, `gettimeofday` (to the microsecond), `_exit`. Signals
+- `getpid`, `kill`, `gettimeofday` (to the microsecond), `_exit`.
+  `clock_gettime` has `CLOCK_REALTIME` and `CLOCK_MONOTONIC`, which does
+  not go back when the date is set back. Signals
   are those of the fallback library: `raise` works.
 
 ## Limits
 
 - `lseek` offsets are 32 bits.
+- The call numbers for `symlink`, `readlink`, `truncate`, `ftruncate` and
+  `fchmod` are not known for AIX PS/2. These calls set `errno` to `ENOSYS`.
 - The TCF cluster calls of AIX PS/2 (sites, `rexecve`, `migrate` and so on)
   and its shared libraries (`libc_s`) are not used.
 - AIX PS/2's own `ld` puts the text in page 0, just after the headers;

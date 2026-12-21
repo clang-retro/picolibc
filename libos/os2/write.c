@@ -34,44 +34,66 @@
  */
 
 #include "local-os2.h"
+#include <string.h>
 #include <unistd.h>
 
-/* On a character device \n is written as \r\n. */
-static ssize_t
-write_dev(int fd, const char *s, size_t count)
+/* Write n bytes as they are. Returns 0, or -1 with errno set; *done gets
+ * the bytes written. */
+static int
+raw_write(int fd, const char *p, size_t n, size_t *done)
 {
-    char   buf[128];
-    size_t done = 0;
-    while (done < count) {
-        size_t     start = done;
-        __os2_word k = 0, n;
-        while (done < count && k < sizeof(buf) - 1) {
-            char c = s[done++];
-            if (c == '\n')
-                buf[k++] = '\r';
-            buf[k++] = c;
-        }
-        __os2_ret r = DosWrite((__os2_handle)fd, buf, k, &n);
+    *done = 0;
+    while (*done < n) {
+        size_t     part = n - *done;
+        __os2_word w;
+        if (part > __OS2_MAX_IO)
+            part = __OS2_MAX_IO;
+        __os2_ret r = DosWrite((__os2_handle)fd, p + *done, (__os2_word)part, &w);
         if (r)
-            return start ? (ssize_t)start : __os2_error(r);
+            return __os2_error(r);
+        if (w == 0) {
+            errno = ENOSPC;
+            return -1;
+        }
+        *done += w;
     }
-    return (ssize_t)count;
+    return 0;
 }
 
+/* In text mode each LF is written as CR LF. The count returned is of the
+ * caller's bytes. */
 ssize_t
 write(int fd, const void *buf, size_t count)
 {
-    __os2_word n;
-    if (count > __OS2_MAX_IO)
-        count = __OS2_MAX_IO;
-    if (__os2_isdev(fd))
-        return write_dev(fd, buf, count);
+    const char *p = buf;
+    size_t      n;
     if (fd >= 0 && fd < __OS2_MAX_FD && (__os2_fd_flags[fd] & __OS2_FD_APPEND)) {
         unsigned long pos;
         __os2_seek((__os2_handle)fd, 0L, SEEK_END, &pos);
     }
-    __os2_ret r = DosWrite((__os2_handle)fd, buf, (__os2_word)count, &n);
-    if (r)
-        return __os2_error(r);
-    return (ssize_t)n;
+    if (count == 0)
+        return 0;
+    if (!__os2_is_text(fd) || !memchr(p, '\n', count)) {
+        if (raw_write(fd, p, count, &n) < 0)
+            return n ? (ssize_t)n : -1;
+        return (ssize_t)n;
+    }
+
+    char   tmp[256];
+    size_t t = 0, pending = 0, done = 0;
+    for (size_t i = 0; i <= count; i++) {
+        if (i == count || t + 2 > sizeof(tmp)) {
+            if (t && raw_write(fd, tmp, t, &n) < 0)
+                return done ? (ssize_t)done : -1;
+            done += pending;
+            t = pending = 0;
+            if (i == count)
+                break;
+        }
+        if (p[i] == '\n')
+            tmp[t++] = '\r';
+        tmp[t++] = p[i];
+        pending++;
+    }
+    return (ssize_t)done;
 }

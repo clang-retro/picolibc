@@ -122,22 +122,6 @@ mkdir(const char *path, mode_t mode)
     return (int)__sco_call(__SCO_SYS_mkdir, path, mode, 0);
 }
 
-/*
- * OpenServer has no rename call of the SVR4 number, so files are renamed
- * with link and unlink, replacing an existing target. This is not atomic,
- * and doesn't rename directories.
- */
-int
-rename(const char *from, const char *to)
-{
-    if (__sco_call(__SCO_SYS_link, from, to, 0) < 0) {
-        if (errno != EEXIST || __sco_call(__SCO_SYS_unlink, to, 0, 0) < 0
-            || __sco_call(__SCO_SYS_link, from, to, 0) < 0)
-            return -1;
-    }
-    return (int)__sco_call(__SCO_SYS_unlink, from, 0, 0);
-}
-
 int
 chdir(const char *path)
 {
@@ -160,21 +144,6 @@ int
 kill(pid_t pid, int sig)
 {
     return (int)__sco_call(__SCO_SYS_kill, pid, sig, 0);
-}
-
-/* time() is the one clock call both systems share: whole seconds. */
-int
-gettimeofday(struct timeval * restrict tv, void * restrict tz)
-{
-    (void)tz;
-    long t = __sco_call(__SCO_SYS_time, 0, 0, 0);
-    if (t == -1)
-        return -1;
-    if (tv) {
-        tv->tv_sec = (time_t)(unsigned long)t;
-        tv->tv_usec = 0;
-    }
-    return 0;
 }
 
 void

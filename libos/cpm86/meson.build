@@ -40,18 +40,24 @@ has_os_posix = true
 has_os_fileio = true
 
 srcs_os_cpm86 = [
+  'attrs.c',
   'bdos.S',
   'bios.c',
   'conio.c',
   'dev.c',
+  'dirent.c',
   'fd.c',
   'fileops.c',
   'files.c',
+  'link.c',
   'names.c',
   'open.c',
+  'realpath.c',
   'rw.c',
   'start.c',
+  'statvfs.c',
   'time.c',
+  'truncate.c',
 ]
 
 # Signals, getpid and sysconf come from the fallback library.

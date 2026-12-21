@@ -34,14 +34,14 @@
  */
 
 /*
- * Emulated thread-local variables for 16-bit and 32-bit DOS. clang
+ * Emulated thread-local variables for 16-bit DOS. clang
  * compiles each access to a thread-local variable as a call to
  * __emutls_get_address, because DOS has no thread pointer. Each thread
  * gets its own copy of a variable at its first access, through a key of
  * pthread.h (thread.c). The copies of a thread are released when the
- * thread ends.
+ * thread ends. 32-bit DOS uses the UNIX layer (unix-emutls.c).
  *
- * On the i8086, the compiler gives the control block as a near pointer
+ * The compiler gives the control block as a near pointer
  * and takes the copy as a near pointer, in all memory models: the
  * fields of the block are 16 bits, and the copies come from the near
  * heap (DGROUP).
@@ -53,18 +53,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef __DPMI__
-#define NEAR
-/* A word of the control block: as wide as a pointer. */
-typedef size_t word_t;
-#define new_block(size) malloc(size)
-#define free_block(p)   free(p)
-#else
-#define NEAR            __near
+#define NEAR __near
+/* A word of the control block. */
 typedef uint16_t word_t;
-#define new_block(size) _nmalloc(size)
-#define free_block(p)   _nfree(p)
-#endif
 
 /* The control block that clang makes for each thread-local variable. */
 struct __emutls_control {
@@ -95,7 +86,7 @@ release(void *p)
     size_t         i;
     for (i = 0; i < c->size; i++)
         if (c->data[i])
-            free_block(c->data[i]);
+            _nfree(c->data[i]);
     free(c);
 }
 
@@ -106,22 +97,14 @@ make_key(void)
     pthread_key_create(&key, release);
 }
 
-/* Makes a copy of the variable, with its initial value. On 32-bit DOS
-   the address is aligned to the alignment of the variable. The i8086
-   has no alignment rule, and the near heap gives even addresses. */
+/* Makes a copy of the variable, with its initial value. The i8086 has
+   no alignment rule, and the near heap gives even addresses. */
 static void NEAR *
 new_copy(struct __emutls_control NEAR *control)
 {
-    void NEAR *p;
-#ifdef __DPMI__
-    size_t align = control->align < sizeof(void *) ? sizeof(void *) : control->align;
-    if (posix_memalign(&p, align, control->size))
-        abort();
-#else
-    p = new_block(control->size ? control->size : 1);
+    void NEAR *p = _nmalloc(control->size ? control->size : 1);
     if (!p)
         abort();
-#endif
     if (control->value)
         memcpy((void *)p, (const void *)control->value, control->size);
     else
