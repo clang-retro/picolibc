@@ -41,15 +41,15 @@ extern int __pt_active __weak;
 int        __pt_sleep_until(const struct timespec *abstime) __weak;
 void       __unix_deadline(struct timespec *abs, const struct timespec *rel) __weak;
 
-int __linux_nanosleep(const struct timespec *request, struct timespec *remain);
+int        __linux_nanosleep(const struct timespec *request, struct timespec *remain);
 
 /* Sleep. With threads, let the other threads run while this thread
  * sleeps. */
 int
 nanosleep(const struct timespec *request, struct timespec *remain)
 {
-    if (&__pt_active && __pt_active && request->tv_nsec >= 0 &&
-        request->tv_nsec < 1000000000L && request->tv_sec >= 0) {
+    if (&__pt_active && __pt_active && request->tv_nsec >= 0 && request->tv_nsec < 1000000000L
+        && request->tv_sec >= 0) {
         struct timespec abs;
         __unix_deadline(&abs, request);
         __pt_sleep_until(&abs);

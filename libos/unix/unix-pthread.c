@@ -84,9 +84,6 @@ struct __pthread {
     int                       detached;
     int                       wait_mode; /* rwlock: 1 for a writer */
     void                     *stack;     /* stack from __unix_stack_alloc, or NULL */
-#ifdef CTX_TP
-    void                     *tls; /* memory of the TLS block, from __unix_tls_new */
-#endif
     size_t                    stacksize;
     int                       saved_errno;
     int                       timed; /* nonzero if wake is a deadline */
@@ -101,6 +98,9 @@ struct __pthread {
     struct sched_param        param;
     const void               *tsd[PTHREAD_KEYS_MAX];
     struct pt_dtor           *dtors; /* the C++ thread_local destructors, last first */
+#ifdef CTX_TP
+    void *tls; /* memory of the TLS block, from __unix_tls_new */
+#endif
 };
 
 /* A destructor of a C++ thread_local object (__cxa_thread_atexit_impl). */

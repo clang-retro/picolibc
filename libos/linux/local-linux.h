@@ -58,7 +58,7 @@ long syscall(long sys_call, ...);
 long _syscall_error(long ret);
 
 /* The O_ flags of Linux for the O_ flags of picolibc (open, openat). */
-int _linux_open_flags(int flags);
+int  _linux_open_flags(int flags);
 
 /* The Linux directory descriptor for a picolibc one: AT_FDCWD changes. */
 static inline long

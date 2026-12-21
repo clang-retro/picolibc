@@ -53,9 +53,9 @@ typedef struct {
 #else
     unsigned long long __mc_fpregs[20];
 #endif
-    void               (*__mc_func)(void);
-    int                __mc_argc;
-    int                __mc_argv[8];
+    void (*__mc_func)(void);
+    int  __mc_argc;
+    int  __mc_argv[8];
 } mcontext_t;
 
 /*

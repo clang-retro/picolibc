@@ -84,7 +84,7 @@ struct tls_phdr {
     unsigned long p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_align;
 };
 
-#define TLS_PT_TLS   7
+#define TLS_PT_TLS 7
 /* The thread control block before the TLS block (TLS variant 1). */
 #define TLS_TCB_SIZE 16
 

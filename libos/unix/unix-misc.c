@@ -302,4 +302,3 @@ ttyname(int fd)
     }
     return buf;
 }
-
