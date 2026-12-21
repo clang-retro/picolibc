@@ -80,6 +80,7 @@ cpu_family_aliases = {
 		       'loongarch32' : 'loongarch',
 		       # z80
 		       'i8080' : 'z80',
+		       'sm83' : 'z80',
 		       # m68hc11
 		       'm6811' : 'm68hc11',
 		       'm6812' : 'm68hc11',

@@ -454,7 +454,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #define __IEEE_LITTLE_ENDIAN
 #endif
 
-#ifdef __i8080__
+#if defined(__i8080__) || defined(__sm83__)
 #define __IEEE_LITTLE_ENDIAN
 #endif
 

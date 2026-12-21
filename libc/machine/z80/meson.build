@@ -32,10 +32,22 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
 # OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# The Z80 and the 8080 (clang's z80 and i8080 targets), for CP/M-80.
+# The Z80, the 8080 and the SM83 (clang's z80, i8080 and sm83 targets).
 srcs_machine = [
   'setjmp.S',
 ]
+
+# The compiler calls the integer (__i_) and long long (__l_) printf and
+# scanf entry points when a format string needs no more. The CP/M-80 layer
+# adds them; other builds (such as the Game Boy) get them here.
+if not get_option('os-cpm80')
+  foreach func : ['printf', 'fprintf', 'sprintf', 'snprintf', 'asprintf',
+                  'scanf', 'fscanf', 'sscanf']
+    foreach variant : ['i', 'l']
+      srcs_machine += '..' / '..' / '..' / 'libos' / 'msdos' / 'iovariant' / func + variant + '.c'
+    endforeach
+  endforeach
+endif
 
 foreach params : targets
   target = params['name']
