@@ -113,6 +113,7 @@ if fs.is_dir(machine_dir)
     'munmap.c',
     'nanosleep.c',
     'open.c',
+    'pause.c',
     'openat.c',
     'opendir.c',
     'pathconf.c',
@@ -172,6 +173,23 @@ if fs.is_dir(machine_dir)
     'write.c',
   ]
 
+  # POSIX threads and <ucontext.h>: the user-mode threads of the UNIX
+  # layers (libos/unix), on the CPUs that have a context switch there. All
+  # threads run on one kernel thread.
+  linux_unix_threads = host_cpu_family in ['ia64']
+  if linux_unix_threads
+    srcs_os_linux += [
+      '../unix/unix-context.S',
+      '../unix/unix-pthread.c',
+      '../unix/unix-ucontext.c',
+      'unix-threads.c',
+    ]
+    install_headers(
+      '../unix/include/pthread.h',
+      '../unix/include/ucontext.h',
+      install_dir: include_dir)
+  endif
+
   subdir(machine_dir)
 
   src_os_linux = files(srcs_os_linux) + src_os_linux_machine
@@ -179,6 +197,9 @@ if fs.is_dir(machine_dir)
   srcs_libos += srcs_os_linux
 
   linux_inc = include_directories(machine_dir, 'include')
+  if linux_unix_threads
+    linux_inc = include_directories(machine_dir, 'include', '../unix/include')
+  endif
 
   foreach params : targets
     target = params['name']

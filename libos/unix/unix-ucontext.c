@@ -209,6 +209,28 @@ makecontext(ucontext_t *ucp, void (*func)(void), int argc, ...)
 #elif defined(__i386__)
     /* No frame pointer (ebp). */
     ctx_set(ucp, 24, 0);
+#elif defined(__ia64__)
+    {
+        /* A function pointer is the address of a descriptor: the entry
+         * address, then gp. The register stack grows up from the bottom
+         * of the stack area. The new context starts with an empty frame,
+         * and with no NaT bits in r4-r7. */
+        const uintptr_t *desc = (const uintptr_t *)(void *)__unix_ctx_start;
+        uint64_t         pfs;
+
+        sp -= 16; /* the scratch area of the callee */
+        memcpy(&pfs, (char *)&ucp->uc_mcontext + CTX_PFS, sizeof(pfs));
+        pfs &= ~(((uint64_t)1 << 38) - 1);
+        ctx_set(ucp, CTX_PFS, pfs);
+        ctx_set(ucp, CTX_BSP, ((uintptr_t)ucp->uc_stack.ss_sp + 7) & ~(uintptr_t)7);
+        ctx_set(ucp, CTX_RNAT, 0);
+        ctx_set(ucp, CTX_NATS, 0);
+        ctx_set(ucp, CTX_GP, desc[1]);
+        ctx_set(ucp, CTX_SP, sp);
+        ctx_set(ucp, CTX_PC, desc[0]);
+        ctx_set(ucp, CTX_START, (uintptr_t)ucp);
+        return;
+    }
 #endif
     ctx_set(ucp, CTX_SP, sp);
 #if defined(__sparc__)

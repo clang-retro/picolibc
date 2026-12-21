@@ -36,8 +36,33 @@
 #include "local-linux.h"
 #include "local-time.h"
 
+/* The user-mode threads (libos/unix), when the library has them. */
+extern int __pt_active __weak;
+int        __pt_sleep_until(const struct timespec *abstime) __weak;
+void       __unix_deadline(struct timespec *abs, const struct timespec *rel) __weak;
+
+int __linux_nanosleep(const struct timespec *request, struct timespec *remain);
+
+/* Sleep. With threads, let the other threads run while this thread
+ * sleeps. */
 int
 nanosleep(const struct timespec *request, struct timespec *remain)
+{
+    if (&__pt_active && __pt_active && request->tv_nsec >= 0 &&
+        request->tv_nsec < 1000000000L && request->tv_sec >= 0) {
+        struct timespec abs;
+        __unix_deadline(&abs, request);
+        __pt_sleep_until(&abs);
+        if (remain)
+            remain->tv_sec = remain->tv_nsec = 0;
+        return 0;
+    }
+    return __linux_nanosleep(request, remain);
+}
+
+/* Sleep the whole process with the nanosleep system call. */
+int
+__linux_nanosleep(const struct timespec *request, struct timespec *remain)
 {
     struct __kernel_timespec k_request, k_remain, *k_remainp;
     int                      ret;

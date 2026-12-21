@@ -123,9 +123,28 @@ Each OS layer supplies these functions to the generic code:
 | `__unix_fork` | Make a child process. |
 | `__unix_nanosleep` | Stop the process for a time. |
 | `__unix_stack_alloc`, `__unix_stack_free` | Get and release the stack of a thread. |
+| `__unix_tls_new`, `__unix_tls_size` | Only on a CPU whose context has the thread pointer (`CTX_TP` in `context.h`): make the TLS block of a new thread. |
 | `__unix_getdents` | Read directory records from a file descriptor. |
 | `__unix_dirent` | Change one directory record into a `struct dirent`. Return the length of the record. |
 | `__unix_getcwd` | Optional (weak). Get the current directory from the kernel. If it is not available, `getcwd` reads the parent directories. |
+
+## The Linux layer on IA-64
+
+The Linux layer (`libos/linux`) uses `unix-pthread.c`, `unix-ucontext.c`
+and `unix-context.S` on IA-64. `libos/linux/unix-threads.c` supplies the
+hooks. All threads run on one kernel thread, as on the other layers.
+
+- The context has the register stack: `__unix_ctx_save` does `flushrs`
+  and keeps `ar.bsp`, `ar.rnat` and `ar.pfs`. `__unix_ctx_load` does
+  `loadrs`, sets `ar.bspstore` and `ar.rnat` and returns with `br.ret`.
+- `makecontext` puts the register stack at the bottom of the stack area
+  and the memory stack at the top.
+- The context has the thread pointer (`r13`). Each thread gets its own
+  TLS block, with the layout that the start code makes for the main
+  thread. Thus `thread_local` variables use the native TLS of the
+  compiler.
+- `nanosleep` lets the other threads run. `pause` uses `sigsuspend`,
+  because IA-64 has no `pause` system call.
 
 ## Threads
 

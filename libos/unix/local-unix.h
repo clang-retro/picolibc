@@ -78,6 +78,15 @@ pid_t           __unix_fork(void);
 void      *__unix_stack_alloc(size_t size);
 void       __unix_stack_free(void *stack, size_t size);
 
+/* On CPUs whose context has the thread pointer (CTX_TP in context.h),
+ * each thread gets its own TLS block. __unix_tls_new makes one from the
+ * TLS segment of the program. It returns the thread pointer, and in *mem
+ * the memory to give to free. It returns NULL if the program has no TLS
+ * segment or if there is no memory. __unix_tls_size gives the size of the
+ * TLS segment (0 if there is none). */
+void      *__unix_tls_new(void **mem);
+size_t     __unix_tls_size(void);
+
 /*
  * pthread.c: the scheduler of the user-level threads.
  */
