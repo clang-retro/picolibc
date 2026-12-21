@@ -42,8 +42,8 @@
 #include <unistd.h>
 
 /*
- * realpath for all the UNIX layers, and for SCO, AIX and AIX PS/2. It
- * uses getcwd, lstat and readlink of the OS layer.
+ * realpath for all the UNIX layers, for SCO, AIX and AIX PS/2, and for
+ * the Linux layer. It uses getcwd, lstat and readlink of the OS layer.
  */
 
 /* Find the absolute path of path, with no ".", ".." or symbolic links,

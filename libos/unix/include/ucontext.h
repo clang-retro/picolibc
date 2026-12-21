@@ -47,10 +47,15 @@ _BEGIN_STD_C
  */
 typedef struct {
     unsigned long long __mc_regs[32];
+#if defined(__ia64__)
+    /* f2-f5 and f16-f31, 16 bytes each (stf.spill). */
+    long double __mc_fpregs[20];
+#else
     unsigned long long __mc_fpregs[20];
-    void               (*__mc_func)(void);
-    int                __mc_argc;
-    int                __mc_argv[8];
+#endif
+    void (*__mc_func)(void);
+    int  __mc_argc;
+    int  __mc_argv[8];
 } mcontext_t;
 
 /*

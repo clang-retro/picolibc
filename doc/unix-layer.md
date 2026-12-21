@@ -109,7 +109,7 @@ for each call number. `bsd-asm-pinsyscalls.h` lists all the numbers.
 | `unix-ipc.c` | `ftok`, `shm_open`, `mqueue.h`. |
 | `unix-aio.c` | `aio.h`. The DOS layer also uses this file. |
 | `unix-misc.c` | `fork` with the `pthread_atfork` handlers, `select`, `lockf`, `ttyname` and other calls. |
-| `unix-realpath.c` | `realpath`. It follows symbolic links with `readlink`. The SCO and AIX layers also use this file. |
+| `unix-realpath.c` | `realpath`. It follows symbolic links with `readlink`. The SCO, AIX and Linux layers also use this file. |
 | `sysv386.c`, `sysv386.h` | The System V calls that SCO and AIX PS/2 share: `link`, `chmod`, `utimes`, `fcntl`, `pause`, `getdents`, `statfs` and the `__unix_nanosleep` hook (with `poll`, or with `nap` on OpenServer). |
 | `unix-xsi.c` | `tempnam`, `getw`, `putw`, `insque`, `remque`, `confstr`, `initstate`, `setstate`, `ctermid`, `cuserid` and the `dlopen` stubs. These calls use no system call of their own. The DOS layer also uses this file. |
 | `unix-ftw.c`, `unix-glob.c`, `unix-wordexp.c` | `ftw`, `nftw`, `glob`, `wordexp`. |
@@ -127,9 +127,28 @@ Each OS layer supplies these functions to the generic code:
 | `__unix_fork` | Make a child process. |
 | `__unix_nanosleep` | Stop the process for a time. |
 | `__unix_stack_alloc`, `__unix_stack_free` | Get and release the stack of a thread. |
+| `__unix_tls_new`, `__unix_tls_size` | Only on a CPU whose context has the thread pointer (`CTX_TP` in `context.h`): make the TLS block of a new thread. |
 | `__unix_getdents` | Read directory records from a file descriptor. |
 | `__unix_dirent` | Change one directory record into a `struct dirent`. Return the length of the record. |
 | `__unix_getcwd` | Optional (weak). Get the current directory from the kernel. If it is not available, `getcwd` reads the parent directories. |
+
+## The Linux layer on IA-64
+
+The Linux layer (`libos/linux`) uses `unix-pthread.c`, `unix-ucontext.c`
+and `unix-context.S` on IA-64. `libos/linux/unix-threads.c` supplies the
+hooks. All threads run on one kernel thread, as on the other layers.
+
+- The context has the register stack: `__unix_ctx_save` does `flushrs`
+  and keeps `ar.bsp`, `ar.rnat` and `ar.pfs`. `__unix_ctx_load` does
+  `loadrs`, sets `ar.bspstore` and `ar.rnat` and returns with `br.ret`.
+- `makecontext` puts the register stack at the bottom of the stack area
+  and the memory stack at the top.
+- The context has the thread pointer (`r13`). Each thread gets its own
+  TLS block, with the layout that the start code makes for the main
+  thread. Thus `thread_local` variables use the native TLS of the
+  compiler.
+- `nanosleep` lets the other threads run. `pause` uses `sigsuspend`,
+  because IA-64 has no `pause` system call.
 
 ## Threads
 

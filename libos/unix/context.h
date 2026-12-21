@@ -84,6 +84,27 @@
 #define CTX_START 24
 #define CTX_SP    48
 #define CTX_PC    56
+#elif defined(__ia64__)
+/*
+ * r4-r7 (st8.spill), sp (r12), tp (r13), gp (r1), b0-b5, ar.pfs, ar.bsp
+ * (after flushrs), ar.rnat, ar.unat of the caller, ar.lc, pr, ar.fpsr and
+ * the ar.unat with the NaT bits of r4-r7. f2-f5 and f16-f31 (16 bytes
+ * each) start at CTX_FP. A new context has its register stack (ar.bsp)
+ * at the bottom of its stack area and its memory stack at the top.
+ */
+#define CTX_START 0
+#define CTX_SP    32
+#define CTX_TP    40
+#define CTX_GP    48
+#define CTX_PC    56
+#define CTX_PFS   104
+#define CTX_BSP   112
+#define CTX_RNAT  120
+#define CTX_UNAT  128
+#define CTX_LC    136
+#define CTX_PR    144
+#define CTX_FPSR  152
+#define CTX_NATS  160
 #elif defined(__I86__)
 /* 16-bit DOS, two bytes for each register: si, di, bp, ds, sp, ss, ip,
    cs. With far data, CTX_START holds a far pointer in si (offset) and di

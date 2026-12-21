@@ -34,6 +34,7 @@
  */
 
 #include "local-unix.h"
+#include "context.h"
 #include <limits.h>
 #include <pthread.h>
 #include <sched.h>
@@ -97,6 +98,9 @@ struct __pthread {
     struct sched_param        param;
     const void               *tsd[PTHREAD_KEYS_MAX];
     struct pt_dtor           *dtors; /* the C++ thread_local destructors, last first */
+#ifdef CTX_TP
+    void *tls; /* memory of the TLS block, from __unix_tls_new */
+#endif
 };
 
 /* A destructor of a C++ thread_local object (__cxa_thread_atexit_impl). */
@@ -216,6 +220,9 @@ pt_free(struct __pthread *t)
         }
     if (t->stack)
         __unix_stack_free(t->stack, t->stacksize);
+#ifdef CTX_TP
+    free(t->tls);
+#endif
     if (t != &pt_main)
         free(t);
 }
@@ -730,6 +737,20 @@ pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start)(voi
     t->uc.uc_stack.ss_size = attr->__stacksize;
     t->uc.uc_link = NULL;
     makecontext(&t->uc, pt_entry, 0);
+#ifdef CTX_TP
+    {
+        /* The thread pointer of the new thread: its own TLS block. */
+        void *tp = __unix_tls_new(&t->tls);
+        if (tp) {
+            memcpy((char *)&t->uc.uc_mcontext + CTX_TP, &tp, sizeof(tp));
+        } else if (t->tls == NULL && __unix_tls_size() != 0) {
+            if (t->stack)
+                __unix_stack_free(t->stack, t->stacksize);
+            free(t);
+            return EAGAIN;
+        }
+    }
+#endif
 
     if (!__pt_active) {
         __pt_active = 1;

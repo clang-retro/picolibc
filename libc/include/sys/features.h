@@ -487,6 +487,15 @@ extern "C" {
 #define _UNIX98_THREAD_MUTEX_ATTRIBUTES 1
 #endif
 
+/* The Linux layer on IA-64 has the user-level threads of libos/unix. */
+#if defined(__linux__) && defined(__ia64__)
+#define _POSIX_THREADS                  1
+#define _POSIX_THREAD_ATTR_STACKADDR    1
+#define _POSIX_THREAD_ATTR_STACKSIZE    1
+#define _POSIX_PRIORITY_SCHEDULING      1
+#define _UNIX98_THREAD_MUTEX_ATTRIBUTES 1
+#endif
+
 /* SCO, AIX and AIX PS/2 take only the user-level threads of libos/unix. */
 #if defined(__SCO__) || defined(_AIX)
 #define __PICOLIBC_UNIX_THREADS      1

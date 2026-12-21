@@ -57,4 +57,43 @@
 long syscall(long sys_call, ...);
 long _syscall_error(long ret);
 
+/* The O_ flags of Linux for the O_ flags of picolibc (open, openat). */
+int  _linux_open_flags(int flags);
+
+/* The Linux directory descriptor for a picolibc one: AT_FDCWD changes. */
+static inline long
+_linux_at_fd(int fd)
+{
+#ifdef AT_FDCWD
+    if (fd == AT_FDCWD)
+        return (long)(int)LINUX_AT_FDCWD;
+#endif
+    return (long)fd;
+}
+
+/* The AT_ flags of Linux for the AT_ flags of picolibc. */
+static inline int
+_linux_at_flags(int flags)
+{
+    int linux_flags = 0;
+
+#ifdef AT_SYMLINK_NOFOLLOW
+    if (flags & AT_SYMLINK_NOFOLLOW)
+        linux_flags |= LINUX_AT_SYMLINK_NOFOLLOW;
+#endif
+#ifdef AT_REMOVEDIR
+    if (flags & AT_REMOVEDIR)
+        linux_flags |= LINUX_AT_REMOVEDIR;
+#endif
+#if defined(AT_SYMLINK_FOLLOW) && defined(LINUX_AT_SYMLINK_FOLLOW)
+    if (flags & AT_SYMLINK_FOLLOW)
+        linux_flags |= LINUX_AT_SYMLINK_FOLLOW;
+#endif
+#ifdef AT_EMPTY_PATH
+    if (flags & AT_EMPTY_PATH)
+        linux_flags |= LINUX_AT_EMPTY_PATH;
+#endif
+    return linux_flags;
+}
+
 #endif /* _LOCAL_LINUX_H_ */

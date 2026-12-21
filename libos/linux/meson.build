@@ -50,6 +50,8 @@ if fs.is_dir(machine_dir)
   has_os_id = true
 
   srcs_os_linux = [
+    '_open_flags.c',
+    '../unix/unix-realpath.c',
     'access.c',
     'alarm.c',
     'cfgetispeed.c',
@@ -66,10 +68,14 @@ if fs.is_dir(machine_dir)
     'dup2.c',
     'execve.c',
     '_exit.c',
+    'fchmod.c',
+    'fchmodat.c',
     'fcntl.c',
+    'fdopendir.c',
     'fork.c',
     'fpathconf.c',
     'fstat.c',
+    'ftruncate.c',
     'getcwd.c',
     'getegid.c',
     'getentropy.c',
@@ -92,6 +98,7 @@ if fs.is_dir(machine_dir)
     'isatty.c',
     'kill.c',
     'killpg.c',
+    'link.c',
     'lseek.c',
     'lstat.c',
     'madvise.c',
@@ -106,6 +113,8 @@ if fs.is_dir(machine_dir)
     'munmap.c',
     'nanosleep.c',
     'open.c',
+    'pause.c',
+    'openat.c',
     'opendir.c',
     'pathconf.c',
     'pipe.c',
@@ -151,15 +160,35 @@ if fs.is_dir(machine_dir)
     'tcsetpgrp.c',
     'tcsetwinsize.c',
     'times.c',
+    'truncate.c',
     'ttyname.c',
     'ttyname_r.c',
     'umask.c',
     'unlink.c',
+    'unlinkat.c',
+    'utimes.c',
     'vfork.c',
     'wait3.c',
     'waitpid.c',
     'write.c',
   ]
+
+  # POSIX threads and <ucontext.h>: the user-mode threads of the UNIX
+  # layers (libos/unix), on the CPUs that have a context switch there. All
+  # threads run on one kernel thread.
+  linux_unix_threads = host_cpu_family in ['ia64']
+  if linux_unix_threads
+    srcs_os_linux += [
+      '../unix/unix-context.S',
+      '../unix/unix-pthread.c',
+      '../unix/unix-ucontext.c',
+      'unix-threads.c',
+    ]
+    install_headers(
+      '../unix/include/pthread.h',
+      '../unix/include/ucontext.h',
+      install_dir: include_dir)
+  endif
 
   subdir(machine_dir)
 
@@ -168,6 +197,9 @@ if fs.is_dir(machine_dir)
   srcs_libos += srcs_os_linux
 
   linux_inc = include_directories(machine_dir, 'include')
+  if linux_unix_threads
+    linux_inc = include_directories(machine_dir, 'include', '../unix/include')
+  endif
 
   foreach params : targets
     target = params['name']

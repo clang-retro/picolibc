@@ -704,6 +704,274 @@ __unix_ctx_start:
 	illegal
 	.size	__unix_ctx_start, . - __unix_ctx_start
 
+#elif defined(__ia64__)
+
+/*
+ * IA-64. The register stack: __unix_ctx_save writes the dirty stacked
+ * registers to the backing store (flushrs) and keeps ar.bsp, ar.rnat
+ * and ar.pfs. __unix_ctx_load drops the stacked registers (loadrs),
+ * sets ar.bspstore and ar.rnat, and returns with br.ret: the caller's
+ * frame then comes back from the backing store. These functions do not
+ * use alloc, so their arguments are in r32 and r33.
+ */
+
+	.text
+
+	.macro	CTXSAVE
+	;;
+	flushrs
+	mov	r14 = ar.unat
+	mov	r15 = ar.rsc
+	;;
+	mov	r2 = r32
+	add	r3 = 8, r32
+	and	r16 = -4, r15
+	;;
+	st8.spill [r2] = r4, 16
+	st8.spill [r3] = r5, 16
+	mov	ar.rsc = r16
+	;;
+	st8.spill [r2] = r6, 16
+	st8.spill [r3] = r7, 16
+	mov	r17 = ar.bsp
+	;;
+	mov	r18 = ar.rnat
+	st8	[r2] = r12, 16
+	st8	[r3] = r13, 16
+	;;
+	mov	ar.rsc = r15
+	mov	r19 = b0
+	st8	[r2] = r1, 16
+	;;
+	st8	[r3] = r19, 16
+	mov	r20 = b1
+	mov	r21 = b2
+	;;
+	st8	[r2] = r20, 16
+	st8	[r3] = r21, 16
+	mov	r20 = b3
+	mov	r21 = b4
+	;;
+	st8	[r2] = r20, 16
+	st8	[r3] = r21, 16
+	mov	r20 = b5
+	mov	r21 = ar.pfs
+	;;
+	st8	[r2] = r20, 16
+	st8	[r3] = r21, 16
+	mov	r20 = ar.lc
+	;;
+	st8	[r2] = r17, 16
+	st8	[r3] = r18, 16
+	mov	r21 = pr
+	;;
+	st8	[r2] = r14, 16
+	st8	[r3] = r20, 16
+	mov	r22 = ar.fpsr
+	mov	r23 = ar.unat
+	;;
+	st8	[r2] = r21, 16
+	st8	[r3] = r22, 16
+	;;
+	st8	[r2] = r23
+	add	r2 = CTX_FP, r32
+	add	r3 = CTX_FP + 16, r32
+	;;
+	stf.spill [r2] = f2, 32
+	stf.spill [r3] = f3, 32
+	;;
+	stf.spill [r2] = f4, 32
+	stf.spill [r3] = f5, 32
+	;;
+	stf.spill [r2] = f16, 32
+	stf.spill [r3] = f17, 32
+	;;
+	stf.spill [r2] = f18, 32
+	stf.spill [r3] = f19, 32
+	;;
+	stf.spill [r2] = f20, 32
+	stf.spill [r3] = f21, 32
+	;;
+	stf.spill [r2] = f22, 32
+	stf.spill [r3] = f23, 32
+	;;
+	stf.spill [r2] = f24, 32
+	stf.spill [r3] = f25, 32
+	;;
+	stf.spill [r2] = f26, 32
+	stf.spill [r3] = f27, 32
+	;;
+	stf.spill [r2] = f28, 32
+	stf.spill [r3] = f29, 32
+	;;
+	stf.spill [r2] = f30
+	stf.spill [r3] = f31
+	mov	ar.unat = r14
+	;;
+	.endm
+
+	.align	32
+	.global	__unix_ctx_save
+	.type	__unix_ctx_save, @function
+	.proc	__unix_ctx_save
+__unix_ctx_save:
+	CTXSAVE
+	mov	r8 = 0
+	br.ret.sptk.many b0
+	;;
+	.endp	__unix_ctx_save
+	.size	__unix_ctx_save, . - __unix_ctx_save
+
+	.align	32
+	.global	__unix_ctx_load
+	.type	__unix_ctx_load, @function
+	.proc	__unix_ctx_load
+__unix_ctx_load:
+	mov	r14 = ar.rsc
+	add	r2 = CTX_NATS, r32
+	mov	r30 = r33
+	;;
+	dep	r15 = 0, r14, 16, 14
+	ld8	r16 = [r2]
+	mov	r2 = r32
+	;;
+	and	r15 = -4, r15
+	add	r3 = 8, r32
+	;;
+	mov	ar.rsc = r15
+	mov	ar.unat = r16
+	;;
+	loadrs
+	;;
+	ld8.fill r4 = [r2], 16
+	ld8.fill r5 = [r3], 16
+	;;
+	ld8.fill r6 = [r2], 16
+	ld8.fill r7 = [r3], 16
+	;;
+	ld8	r12 = [r2], 16
+	ld8	r13 = [r3], 16
+	;;
+	ld8	r1 = [r2], 16
+	ld8	r17 = [r3], 16
+	;;
+	ld8	r18 = [r2], 16
+	ld8	r19 = [r3], 16
+	;;
+	ld8	r20 = [r2], 16
+	ld8	r21 = [r3], 16
+	;;
+	ld8	r22 = [r2], 16
+	ld8	r23 = [r3], 16
+	;;
+	ld8	r24 = [r2], 16
+	ld8	r25 = [r3], 16
+	;;
+	ld8	r26 = [r2], 16
+	ld8	r27 = [r3], 16
+	;;
+	ld8	r28 = [r2]
+	ld8	r29 = [r3]
+	add	r2 = CTX_FP, r32
+	add	r3 = CTX_FP + 16, r32
+	;;
+	ldf.fill f2 = [r2], 32
+	ldf.fill f3 = [r3], 32
+	;;
+	ldf.fill f4 = [r2], 32
+	ldf.fill f5 = [r3], 32
+	;;
+	ldf.fill f16 = [r2], 32
+	ldf.fill f17 = [r3], 32
+	;;
+	ldf.fill f18 = [r2], 32
+	ldf.fill f19 = [r3], 32
+	;;
+	ldf.fill f20 = [r2], 32
+	ldf.fill f21 = [r3], 32
+	;;
+	ldf.fill f22 = [r2], 32
+	ldf.fill f23 = [r3], 32
+	;;
+	ldf.fill f24 = [r2], 32
+	ldf.fill f25 = [r3], 32
+	;;
+	ldf.fill f26 = [r2], 32
+	ldf.fill f27 = [r3], 32
+	;;
+	ldf.fill f28 = [r2], 32
+	ldf.fill f29 = [r3], 32
+	;;
+	ldf.fill f30 = [r2]
+	ldf.fill f31 = [r3]
+	mov	ar.bspstore = r24
+	;;
+	mov	ar.rnat = r25
+	mov	b0 = r17
+	mov	b1 = r18
+	;;
+	mov	b2 = r19
+	mov	b3 = r20
+	mov	ar.pfs = r23
+	;;
+	mov	b4 = r21
+	mov	b5 = r22
+	mov	ar.lc = r27
+	;;
+	mov	ar.unat = r26
+	mov	ar.fpsr = r29
+	mov	pr = r28, -1
+	;;
+	mov	ar.rsc = r14
+	mov	r8 = r30
+	invala
+	;;
+	br.ret.sptk.many b0
+	;;
+	.endp	__unix_ctx_load
+	.size	__unix_ctx_load, . - __unix_ctx_load
+
+	.align	32
+	.global	getcontext
+	.type	getcontext, @function
+	.proc	getcontext
+getcontext:
+	CTXSAVE
+	br.sptk.many __unix_getcontext_mask
+	;;
+	.endp	getcontext
+	.size	getcontext, . - getcontext
+
+	.align	32
+	.global	swapcontext
+	.type	swapcontext, @function
+	.proc	swapcontext
+swapcontext:
+	CTXSAVE
+	br.sptk.many __unix_swapcontext_finish
+	;;
+	.endp	swapcontext
+	.size	swapcontext, . - swapcontext
+
+/* The first frame of a new context: rp is 0, so the unwinder stops here. */
+	.align	32
+	.global	__unix_ctx_start
+	.type	__unix_ctx_start, @function
+	.proc	__unix_ctx_start
+__unix_ctx_start:
+	.prologue
+	.save	rp, r0
+	alloc	r2 = ar.pfs, 0, 0, 1, 0
+	.body
+	;;
+	mov	r32 = r4
+	br.call.sptk.many b0 = __unix_ctx_main
+	;;
+	break	0
+	;;
+	.endp	__unix_ctx_start
+	.size	__unix_ctx_start, . - __unix_ctx_start
+
 #elif defined(__I86__)
 
 	/* 16-bit DOS. The C names have an underscore at the start. The
