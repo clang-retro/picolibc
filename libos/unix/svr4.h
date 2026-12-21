@@ -233,6 +233,30 @@ typedef int32_t svr4_clock_t;
 typedef long svr4_clock_t;
 #endif
 
+/* The kernel timeval and timespec. IRIX keeps time_t at 32 bits in the
+ * 64-bit ABI: its timeval has 32 bits of padding before the seconds, and
+ * its timespec has them after the seconds. Clear a structure before the
+ * kernel writes it, because the kernel does not write the padding. */
+#if SVR4_IRIX && defined(__LP64__)
+struct svr4_timeval {
+    int  pad;
+    int  sec;
+    long usec;
+};
+struct svr4_timespec {
+    int  sec;
+    int  pad;
+    long nsec;
+};
+#else
+struct svr4_timeval {
+    long sec, usec;
+};
+struct svr4_timespec {
+    long sec, nsec;
+};
+#endif
+
 /* The kernel siginfo_t. */
 struct svr4_siginfo {
     int si_signo;

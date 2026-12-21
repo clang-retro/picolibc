@@ -35,6 +35,7 @@
 
 #include "svr4.h"
 #include <poll.h>
+#include <string.h>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -42,23 +43,21 @@
  * Timers and sleeps on IRIX and Solaris.
  */
 
-/* The kernel timespec and itimerval use longs. */
-struct svr4_timespec {
-    long sec, nsec;
-};
-
+/* The kernel itimerval: two kernel timevals. */
 struct svr4_itimerval {
-    long int_sec, int_usec;
-    long val_sec, val_usec;
+    struct svr4_timeval interval, value;
 };
 
 /* Sleep with the kernel call. Old kernels sleep with poll. */
 int
 __unix_nanosleep(const struct timespec *req, struct timespec *rem)
 {
-    struct svr4_timespec k = { (long)req->tv_sec, req->tv_nsec };
-    struct svr4_timespec kr = { 0, 0 };
-    long                 r = svr4_call2(SYS_nanosleep, &k, &kr);
+    struct svr4_timespec k, kr;
+    memset(&k, 0, sizeof(k));
+    memset(&kr, 0, sizeof(kr));
+    k.sec = req->tv_sec;
+    k.nsec = req->tv_nsec;
+    long r = svr4_call2(SYS_nanosleep, &k, &kr);
 
     if (r < 0 && errno == ENOSYS) {
         /* Old kernels: sleep with poll, in milliseconds. */
@@ -91,12 +90,13 @@ int
 getitimer(int which, struct itimerval *v)
 {
     struct svr4_itimerval k;
+    memset(&k, 0, sizeof(k));
     if (svr4_call2(SYS_getitimer, which, &k) < 0)
         return -1;
-    v->it_interval.tv_sec = k.int_sec;
-    v->it_interval.tv_usec = k.int_usec;
-    v->it_value.tv_sec = k.val_sec;
-    v->it_value.tv_usec = k.val_usec;
+    v->it_interval.tv_sec = k.interval.sec;
+    v->it_interval.tv_usec = k.interval.usec;
+    v->it_value.tv_sec = k.value.sec;
+    v->it_value.tv_usec = k.value.usec;
     return 0;
 }
 
@@ -105,17 +105,19 @@ int
 setitimer(int which, const struct itimerval * restrict v, struct itimerval * restrict ov)
 {
     struct svr4_itimerval k, ko;
-    k.int_sec = (long)v->it_interval.tv_sec;
-    k.int_usec = (long)v->it_interval.tv_usec;
-    k.val_sec = (long)v->it_value.tv_sec;
-    k.val_usec = (long)v->it_value.tv_usec;
+    memset(&k, 0, sizeof(k));
+    memset(&ko, 0, sizeof(ko));
+    k.interval.sec = v->it_interval.tv_sec;
+    k.interval.usec = v->it_interval.tv_usec;
+    k.value.sec = v->it_value.tv_sec;
+    k.value.usec = v->it_value.tv_usec;
     if (svr4_call3(SYS_setitimer, which, &k, &ko) < 0)
         return -1;
     if (ov) {
-        ov->it_interval.tv_sec = ko.int_sec;
-        ov->it_interval.tv_usec = ko.int_usec;
-        ov->it_value.tv_sec = ko.val_sec;
-        ov->it_value.tv_usec = ko.val_usec;
+        ov->it_interval.tv_sec = ko.interval.sec;
+        ov->it_interval.tv_usec = ko.interval.usec;
+        ov->it_value.tv_sec = ko.value.sec;
+        ov->it_value.tv_usec = ko.value.usec;
     }
     return 0;
 }
