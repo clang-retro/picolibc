@@ -115,8 +115,8 @@ _BEGIN_STD_C
 #define _JBLEN 9
 #endif
 
-#ifdef __i8080__
-/* BC, the return address, SP, IX and IY (the Z80 and the 8080). */
+#if defined(__i8080__) || defined(__sm83__)
+/* BC, the return address, SP, IX and IY (the Z80, the 8080 and the SM83). */
 #define _JBTYPE unsigned short
 #define _JBLEN  5
 #endif

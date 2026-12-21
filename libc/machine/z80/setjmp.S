@@ -33,7 +33,7 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* setjmp and longjmp for the Z80 and the 8080. C code keeps BC across
+/* setjmp and longjmp for the Z80, the 8080 and the SM83 (Game Boy). C code keeps BC across
  * calls, and IX, the frame pointer, so jmp_buf holds BC, the return
  * address, the stack pointer, and IX and IY on the Z80, in that order.
  * The buffer is in HL and longjmp's value in DE. */
@@ -52,10 +52,18 @@ _setjmp:
 	inc	hl
 	ld	(hl), d
 	inc	hl
+#ifdef __sm83__
+	push	hl
+	ld	hl, sp+4	/* the stack pointer after the return */
+	ld	d, h
+	ld	e, l
+	pop	hl
+#else
 	ex	de, hl
 	ld	hl, 2
 	add	hl, sp		/* the stack pointer after the return */
 	ex	de, hl
+#endif
 	ld	(hl), e
 	inc	hl
 	ld	(hl), d
@@ -121,5 +129,10 @@ _longjmp:
 	ld	c, e
 	pop	de		/* the value */
 	ld	sp, hl
+#ifdef __sm83__
+	ld	h, d
+	ld	l, e
+#else
 	ex	de, hl
+#endif
 	ret
