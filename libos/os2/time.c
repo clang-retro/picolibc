@@ -59,11 +59,38 @@ gettimeofday(struct timeval * restrict tv, void * restrict tz)
     return 0;
 }
 
+#ifndef __i386__
+/* The thread switch of the cooperative threads (libos/msdos/thread.c),
+ * which pthread_create sets on 16-bit OS/2. */
+void       (*__msdos_yield_hook)(void);
+static int ms_count(unsigned long *ms);
+#endif
+
+/* Waits for the time req. On 16-bit OS/2 with threads, the other threads
+ * run while this thread waits. */
 int
 nanosleep(const struct timespec *req, struct timespec *rem)
 {
+    if (req->tv_nsec < 0 || req->tv_nsec >= 1000000000L || req->tv_sec < 0) {
+        errno = EINVAL;
+        return -1;
+    }
     unsigned long ms = (unsigned long)req->tv_sec * 1000 + (req->tv_nsec + 999999) / 1000000;
-    __os2_sleep(ms);
+#ifndef __i386__
+    unsigned long start, now;
+    if (__msdos_yield_hook && !ms_count(&start)) {
+        /* The other threads run in the hook. DosSleep(0) gives the rest of
+         * the time slice to the other programs. The difference of two
+         * counts is correct when the count wraps. */
+        do {
+            __msdos_yield_hook();
+            __os2_sleep(0);
+        } while (!ms_count(&now) && now - start < ms);
+        ms = 0;
+    }
+#endif
+    if (ms)
+        __os2_sleep(ms);
     if (rem)
         rem->tv_sec = rem->tv_nsec = 0;
     return 0;

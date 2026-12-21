@@ -66,10 +66,17 @@ ___msdos_switch:
 	movw	%ss, %es:2(%bx)
 	movw	ARG(4), %ax		/* new_sp: offset, then segment */
 	movw	ARG(6), %dx
+#ifdef __OS2__
+	/* CLI faults at ring 3. A load of SS stops the interrupts until the
+	   next instruction ends, on all processors that run OS/2. */
+	movw	%dx, %ss
+	movw	%ax, %sp
+#else
 	cli
 	movw	%dx, %ss
 	movw	%ax, %sp
 	sti
+#endif
 #else
 	movw	ARG(0), %bx		/* save_sp */
 	movw	%sp, (%bx)
