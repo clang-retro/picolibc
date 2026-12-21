@@ -9,6 +9,11 @@
  * read-only data (the PRG text), then the constructor tables and the data
  * (the PRG data), then the bss. llvm-elf2tos turns the result into a PRG
  * file, with a fixup for each 32-bit address.
+ *
+ * The C++ unwind tables (.eh_frame) point to the code and to the
+ * language-specific data (.gcc_except_table) with PC-relative offsets,
+ * because GEMDOS can relocate only 32-bit words at even offsets. The
+ * program loads as one block, so these offsets are always correct.
  */
 
 ENTRY(_start)
@@ -26,6 +31,18 @@ SECTIONS
 	.rodata : ALIGN(2) {
 		*(.rodata .rodata.*)
 		*(.srodata .srodata.*)
+		. = ALIGN(4);
+		*(.gcc_except_table .gcc_except_table.*)
+	}
+
+	.eh_frame : ALIGN(4) {
+		PROVIDE_HIDDEN (__eh_frame_start = .);
+		KEEP (*(.eh_frame))
+		PROVIDE_HIDDEN (__eh_frame_end = .);
+		/* No index (--eh-frame-hdr): libunwind scans the section. */
+		PROVIDE_HIDDEN (__eh_frame_hdr_start = .);
+		PROVIDE_HIDDEN (__eh_frame_hdr_end = .);
+		. = ALIGN(2);
 	}
 
 	.init_array : ALIGN(2) {
@@ -45,10 +62,14 @@ SECTIONS
 		KEEP (*(SORT_BY_INIT_PRIORITY(.fini_array.*) SORT_BY_INIT_PRIORITY(.dtors.*)))
 		KEEP (*(.fini_array .dtors))
 		PROVIDE_HIDDEN (__fini_array_end = .);
+		/* exitprocs.c keeps a pointer to __call_exitprocs here, out of
+		   the destructor table: exit() calls it itself. */
+		KEEP (*(.fini_array_onexit))
 	}
 
 	.data : ALIGN(2) {
 		*(.data .data.*)
+		*(.data.rel.ro .data.rel.ro.*)
 		*(.sdata .sdata.*)
 		. = ALIGN(2);
 	}

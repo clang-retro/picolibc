@@ -45,6 +45,7 @@ srcs_os_amigaos = [
   '_exit.c',
   'datestamp.c',
   'error.c',
+  'getentropy.c',
   'fd.c',
   'files.c',
   'lseek.c',
@@ -89,4 +90,7 @@ foreach params : targets
                 install : really_install,
                 install_dir : instdir,
                 build_by_default : true)
+  if really_install
+    install_data('amiga.ld', install_dir : instdir)
+  endif
 endforeach
