@@ -54,6 +54,15 @@
 #include <string.h>
 
 #define NEAR __near
+/* With near data, the copies come from malloc. With far data, they come
+   from the near heap (nearheap.c). */
+#ifdef __I86_NEAR_DATA__
+#define near_alloc malloc
+#define near_free  free
+#else
+#define near_alloc _nmalloc
+#define near_free  _nfree
+#endif
 /* A word of the control block. */
 typedef uint16_t word_t;
 
@@ -86,7 +95,7 @@ release(void *p)
     size_t         i;
     for (i = 0; i < c->size; i++)
         if (c->data[i])
-            _nfree(c->data[i]);
+            near_free(c->data[i]);
     free(c);
 }
 
@@ -102,7 +111,7 @@ make_key(void)
 static void NEAR *
 new_copy(struct __emutls_control NEAR *control)
 {
-    void NEAR *p = _nmalloc(control->size ? control->size : 1);
+    void NEAR *p = near_alloc(control->size ? control->size : 1);
     if (!p)
         abort();
     if (control->value)
