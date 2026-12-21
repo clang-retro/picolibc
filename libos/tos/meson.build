@@ -43,6 +43,7 @@ has_os_fileio = true
 srcs_os_tos = [
   '_exit.c',
   'error.c',
+  'getentropy.c',
   'fd.c',
   'files.c',
   'lseek.c',

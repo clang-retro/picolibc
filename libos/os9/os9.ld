@@ -40,6 +40,21 @@ SECTIONS
 		*(.srodata .srodata.*)
 	}
 
+	/* The unwind tables of C++ exceptions. They hold link addresses
+	   (the linker writes no relocations for them), and libunwind moves
+	   each pointer that it reads to its run-time address. So they need
+	   no relocation and stay in the module, out of the 64K data area.
+	   libunwind finds them through these symbols. */
+	.eh_frame : ALIGN(4) {
+		PROVIDE_HIDDEN (__eh_frame_start = .);
+		KEEP (*(.eh_frame))
+		PROVIDE_HIDDEN (__eh_frame_end = .);
+		/* No index (--eh-frame-hdr): libunwind scans the section. */
+		PROVIDE_HIDDEN (__eh_frame_hdr_start = .);
+		PROVIDE_HIDDEN (__eh_frame_hdr_end = .);
+		. = ALIGN(2);
+	}
+
 	/* The data area. The constructor tables hold addresses, which the
 	   kernel relocates, so they are data too. */
 	.data 0 : {
@@ -66,18 +81,6 @@ SECTIONS
 		/* The C++ exception tables hold absolute addresses of code and
 		   data, which the kernel relocates, so they are data too. */
 		*(.gcc_except_table .gcc_except_table.*)
-		. = ALIGN(2);
-	}
-
-	/* The unwind tables of C++ exceptions, in the data area for the
-	   same reason. libunwind finds them through these symbols. */
-	.eh_frame : ALIGN(4) {
-		PROVIDE_HIDDEN (__eh_frame_start = .);
-		KEEP (*(.eh_frame))
-		PROVIDE_HIDDEN (__eh_frame_end = .);
-		/* No index (--eh-frame-hdr): libunwind scans the section. */
-		PROVIDE_HIDDEN (__eh_frame_hdr_start = .);
-		PROVIDE_HIDDEN (__eh_frame_hdr_end = .);
 		. = ALIGN(2);
 	}
 
