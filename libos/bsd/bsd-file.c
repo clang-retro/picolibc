@@ -521,7 +521,10 @@ utime(const char *path, const struct utimbuf *t)
 #define K_MNT_RDONLY 0x01
 #define K_MNT_NOSUID 0x08
 
-/* The start of the kernel's struct statfs or struct statvfs. */
+/* The start of the kernel's struct statfs or struct statvfs. "rest" holds
+ * the parts that are not used, and must be large enough for all of them:
+ * NetBSD 10's statvfs has three names of 1024 bytes (3140 bytes after
+ * namemax). */
 #if defined(__FreeBSD__)
 struct bsd_statfs {
     uint32_t version, type;
@@ -533,7 +536,7 @@ struct bsd_statfs {
     uint64_t spare[10];
     uint32_t namemax, owner;
     int32_t  fsid[2];
-    char     rest[2400];
+    char     rest[4096];
 };
 #elif defined(__NetBSD__)
 struct bsd_statfs {
@@ -543,7 +546,7 @@ struct bsd_statfs {
     uint64_t      sync_async[4];
     int32_t       fsidx[2];
     unsigned long fsid, namemax;
-    char          rest[2400];
+    char          rest[4096];
 };
 #else
 struct bsd_statfs {
@@ -555,7 +558,7 @@ struct bsd_statfs {
     uint64_t sync_async[4];
     int32_t  fsid[2];
     uint32_t namemax;
-    char     rest[2400];
+    char     rest[4096];
 };
 #endif
 
