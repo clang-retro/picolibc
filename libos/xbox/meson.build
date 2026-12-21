@@ -47,10 +47,12 @@ srcs_os_xbox = [
   'error.c',
   'fd.c',
   'files.c',
+  'lock.c',
   'lseek.c',
   'read.c',
   'sbrk.c',
   'start.c',
+  'thread.c',
   'xboxtime.c',
   'write.c',
 ]
@@ -77,6 +79,11 @@ srcs_os_xbox_fallback = [
 ]
 
 srcs_libos += srcs_os_xbox + srcs_os_xbox_win32 + srcs_os_xbox_fallback
+
+# C11 <threads.h>: the same declarations as on OS/2.
+if really_install
+  install_headers('..' / 'os2' / 'include' / 'threads.h', install_dir: include_dir)
+endif
 
 src_os_xbox = files(srcs_os_xbox)
 foreach f : srcs_os_xbox_win32

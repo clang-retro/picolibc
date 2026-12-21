@@ -61,8 +61,8 @@ main_thread(void *context)
 /* Call the start routine of a thread and end the thread when it
  * returns. The kernel calls this routine for each thread that
  * PsCreateSystemThreadEx makes. */
-static void __attribute__((__stdcall__, __force_align_arg_pointer__))
-system_routine(__xbox_start_routine start, void *context)
+void __attribute__((__stdcall__, __force_align_arg_pointer__))
+__xbox_thread_entry(__xbox_start_routine start, void *context)
 {
     start(context);
     PsTerminateSystemThread(0);
@@ -82,7 +82,7 @@ __xbox_start(void *context)
     if (stack < 65536)
         stack = 65536;
     if (__XBOX_SUCCESS(PsCreateSystemThreadEx(&thread, 0, stack, 0, NULL, main_thread, NULL, 0, 0,
-                                              system_routine))) {
+                                              __xbox_thread_entry))) {
         NtClose(thread);
         PsTerminateSystemThread(0);
     }

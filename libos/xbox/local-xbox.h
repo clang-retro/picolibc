@@ -149,6 +149,8 @@ __XBOX_API __xbox_status  IoDeleteSymbolicLink(struct __xbox_string *link);
 /* Ordinal 99. */
 __XBOX_API __xbox_status  KeDelayExecutionThread(char mode, unsigned char alertable,
                                                  int64_t *interval);
+/* Ordinal 104. */
+__XBOX_API void          *KeGetCurrentThread(void);
 /* Ordinal 126. */
 __XBOX_API uint64_t       KeQueryPerformanceCounter(void);
 /* Ordinal 127. */
@@ -168,6 +170,14 @@ __XBOX_API __xbox_status  NtCreateFile(__xbox_handle *handle, __xbox_ulong acces
                                        struct __xbox_io_status *iosb, int64_t *allocation_size,
                                        __xbox_ulong file_attributes, __xbox_ulong share,
                                        __xbox_ulong disposition, __xbox_ulong options);
+/* Ordinal 189. type: 0 notification, 1 synchronization (auto-reset). */
+__XBOX_API __xbox_status  NtCreateEvent(__xbox_handle *handle,
+                                        struct __xbox_object_attributes *attributes, int type,
+                                        unsigned char initial_state);
+/* Ordinal 192. */
+__XBOX_API __xbox_status  NtCreateMutant(__xbox_handle *handle,
+                                         struct __xbox_object_attributes *attributes,
+                                         unsigned char initial_owner);
 /* Ordinal 195. */
 __XBOX_API __xbox_status  NtDeleteFile(struct __xbox_object_attributes *attributes);
 /* Ordinal 199. */
@@ -192,6 +202,10 @@ __XBOX_API __xbox_status NtQueryVolumeInformationFile(__xbox_handle handle, stru
 __XBOX_API __xbox_status NtReadFile(__xbox_handle handle, __xbox_handle event, void *apc,
                                     void *apc_context, struct __xbox_io_status *iosb, void *buffer,
                                     __xbox_ulong length, int64_t *offset);
+/* Ordinal 221. */
+__XBOX_API __xbox_status NtReleaseMutant(__xbox_handle handle, long *previous_count);
+/* Ordinal 225. */
+__XBOX_API __xbox_status NtSetEvent(__xbox_handle handle, long *previous_state);
 /* Ordinal 226. */
 __XBOX_API __xbox_status NtSetInformationFile(__xbox_handle handle, struct __xbox_io_status *iosb,
                                               void *info, __xbox_ulong length, int info_class);
@@ -199,6 +213,12 @@ __XBOX_API __xbox_status NtSetInformationFile(__xbox_handle handle, struct __xbo
 __XBOX_API __xbox_status NtWriteFile(__xbox_handle handle, __xbox_handle event, void *apc,
                                      void *apc_context, struct __xbox_io_status *iosb,
                                      const void *buffer, __xbox_ulong length, int64_t *offset);
+/* Ordinal 233. timeout: NULL for no limit, or a negative relative time in
+ * 100 ns units. */
+__XBOX_API __xbox_status NtWaitForSingleObject(__xbox_handle handle, unsigned char alertable,
+                                               int64_t *timeout);
+/* Ordinal 238. */
+__XBOX_API __xbox_status NtYieldExecution(void);
 /* Ordinal 255. */
 __XBOX_API __xbox_status PsCreateSystemThreadEx(
     __xbox_handle *thread, size_t extension_size, size_t stack_size, size_t tls_size,
@@ -211,6 +231,7 @@ extern __attribute__((__dllimport__)) struct __xbox_string XeImageFileName;
 
 /* NT status values. */
 #define __XBOX_SUCCESS(s)                   ((__xbox_status)(s) >= 0)
+#define __XBOX_STATUS_TIMEOUT               ((__xbox_status)0x00000102L)
 #define __XBOX_STATUS_END_OF_FILE           ((__xbox_status)0xC0000011L)
 #define __XBOX_STATUS_NO_MORE_FILES         ((__xbox_status)0x80000006L)
 #define __XBOX_STATUS_NO_SUCH_FILE          ((__xbox_status)0xC000000FL)
@@ -286,5 +307,13 @@ void    __xbox_init_drives(void);
 int64_t __xbox_unix_seconds(int64_t nt_time, long *nsec);
 void    __xbox_console_write(const char *s, size_t n);
 int     __win32_is_text(int fd);
+
+/* The system routine of the threads that the layer makes (start.c): it
+ * calls the start routine, then ends the thread. */
+void __attribute__((__stdcall__)) __xbox_thread_entry(__xbox_start_routine start, void *context);
+
+/* Return the kernel mutant in *H, made on first use. 0 if it can not be
+ * made (lock.c). */
+__xbox_handle __xbox_mutex_of(__xbox_handle volatile *h);
 
 #endif /* _LOCAL_XBOX_H_ */

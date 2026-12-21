@@ -4,9 +4,11 @@
 # Programs are i686 PE programs in the MinGW style, which the xbox-sdk
 # converts to XBE programs. -fno-auto-import keeps the library from
 # needing the mingw-w64 runtime's pseudo relocations. -D_XBOX selects
-# the Xbox code paths in the shared C library sources.
+# the Xbox code paths in the shared C library sources. The kernel has no
+# thread-local storage for the layer's threads, so __thread variables use
+# emulated TLS (__emutls_get_address in libos/xbox/thread.c).
 [binaries]
-c = ['clang', '--target=i686-pc-windows-gnu', '-march=pentium3', '-nostdlib', '-nostdlibinc', '-fno-auto-import', '-D_XBOX']
+c = ['clang', '--target=i686-pc-windows-gnu', '-march=pentium3', '-nostdlib', '-nostdlibinc', '-fno-auto-import', '-femulated-tls', '-D_XBOX']
 ar = 'llvm-ar'
 nm = 'llvm-nm'
 strip = 'llvm-strip'
