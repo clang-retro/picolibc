@@ -36,7 +36,8 @@
 /*
  * The atomic operations that the CPU cannot do in one instruction. clang
  * calls these functions for them: on a 386 or i486 for 64-bit values, on
- * SPARC V8 (which has no compare-and-swap) for all sizes, and on all CPUs
+ * SPARC V8 (which has no compare-and-swap) for all sizes, on the 68000
+ * (which has no compare-and-swap) for the __sync_* calls, and on all CPUs
  * for the generic calls on values of other sizes.
  *
  * The threads of the library are cooperative (unix-pthread.c, and
@@ -56,6 +57,7 @@
 #pragma redefine_extname __atomic_store_c __atomic_store
 #pragma redefine_extname __atomic_exchange_c __atomic_exchange
 #pragma redefine_extname __atomic_compare_exchange_c __atomic_compare_exchange
+#pragma redefine_extname __atomic_is_lock_free_c __atomic_is_lock_free
 
 /* Defines a FETCH_OP function: __atomic_fetch_NAME_N applies OP with v to
    the value at p and gives the earlier value. */
@@ -161,3 +163,79 @@ __atomic_compare_exchange_c(size_t size, volatile void *p, void *expected, void 
         memcpy(expected, (const void *)p, size);
     return same;
 }
+
+/* Tells if an object of size bytes at p is lock-free: true for 1, 2, 4
+   and 8 bytes at an address that is a multiple of the size. No call
+   takes a lock. */
+bool
+__atomic_is_lock_free_c(size_t size, const volatile void *p)
+{
+    if (size != 1 && size != 2 && size != 4 && size != 8)
+        return false;
+    return ((uintptr_t)p & (size - 1)) == 0;
+}
+
+/*
+ * The __sync_* calls. clang calls them for read-modify-write operations
+ * on the 68000. They have the names of builtins, so each C function has
+ * the name sync_NAME_N and gets its library name from an assembler label.
+ */
+#define SYNC_FN(ret, name, n, args)                             \
+    ret sync_##name##_##n args __asm__("__sync_" #name "_" #n); \
+    ret sync_##name##_##n args
+
+/* Defines __sync_fetch_and_NAME_N: writes expr at p and gives the
+   earlier value. */
+#define SYNC_RMW(n, type, name, expr)                               \
+    SYNC_FN(type, fetch_and_##name, n, (volatile type * p, type v)) \
+    {                                                               \
+        type old = *p;                                              \
+        *p = (expr);                                                \
+        return old;                                                 \
+    }
+
+/* Defines all the __sync_* calls for N bytes: stype is the signed type
+   and type the unsigned type. */
+#define SYNC_OPS(n, stype, type)                                                              \
+    SYNC_RMW(n, type, add, old + v)                                                           \
+    SYNC_RMW(n, type, sub, old - v)                                                           \
+    SYNC_RMW(n, type, and, old &v)                                                            \
+    SYNC_RMW(n, type, or, old | v)                                                            \
+    SYNC_RMW(n, type, xor, old ^ v)                                                           \
+    SYNC_RMW(n, type, nand, ~(old & v))                                                       \
+    SYNC_RMW(n, stype, min, v < old ? v : old)                                                \
+    SYNC_RMW(n, stype, max, v > old ? v : old)                                                \
+    SYNC_RMW(n, type, umin, v < old ? v : old)                                                \
+    SYNC_RMW(n, type, umax, v > old ? v : old)                                                \
+    /* Writes v at p and gives the earlier value. */                                          \
+    SYNC_FN(type, lock_test_and_set, n, (volatile type * p, type v))                          \
+    {                                                                                         \
+        type old = *p;                                                                        \
+        *p = v;                                                                               \
+        return old;                                                                           \
+    }                                                                                         \
+    /* Writes 0 at p. */                                                                      \
+    SYNC_FN(void, lock_release, n, (volatile type * p))                                       \
+    {                                                                                         \
+        *p = 0;                                                                               \
+    }                                                                                         \
+    /* Writes desired at p if p holds expected. Gives the earlier value. */                   \
+    SYNC_FN(type, val_compare_and_swap, n, (volatile type * p, type expected, type desired))  \
+    {                                                                                         \
+        type old = *p;                                                                        \
+        if (old == expected)                                                                  \
+            *p = desired;                                                                     \
+        return old;                                                                           \
+    }                                                                                         \
+    /* Writes desired at p if p holds expected, and tells if it did. */                       \
+    SYNC_FN(bool, bool_compare_and_swap, n, (volatile type * p, type expected, type desired)) \
+    {                                                                                         \
+        if (*p != expected)                                                                   \
+            return false;                                                                     \
+        *p = desired;                                                                         \
+        return true;                                                                          \
+    }
+
+SYNC_OPS(1, int8_t, uint8_t)
+SYNC_OPS(2, int16_t, uint16_t)
+SYNC_OPS(4, int32_t, uint32_t)

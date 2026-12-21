@@ -66,11 +66,19 @@ srcs_os_os9_fallback = [
   'sysconf.c',
 ]
 
-srcs_libos += srcs_os_os9 + srcs_os_os9_fallback
+# The atomic library calls: an OS-9 process has one thread.
+srcs_os_os9_unix = [
+  'unix-atomic.c',
+]
+
+srcs_libos += srcs_os_os9 + srcs_os_os9_fallback + srcs_os_os9_unix
 
 src_os_os9 = files(srcs_os_os9)
 foreach f : srcs_os_os9_fallback
   src_os_os9 += files('..' / 'fallback' / f)
+endforeach
+foreach f : srcs_os_os9_unix
+  src_os_os9 += files('..' / 'unix' / f)
 endforeach
 
 foreach params : targets
