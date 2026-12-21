@@ -215,6 +215,44 @@ _fullpath(char *buf, const char *path, size_t size)
     return buf;
 }
 
+/* The full path of a file by wide name, as _fullpath. On Windows CE the
+ * name goes through the emulated current directory directly; elsewhere it
+ * goes through the ANSI code page and _fullpath. */
+wchar_t *
+_wfullpath(wchar_t *buf, const wchar_t *path, size_t size)
+{
+    wchar_t tmp[_MAX_PATH];
+    if (!path || !*path)
+        path = L".";
+#ifdef _WIN32_WCE
+    if (!__wince_full_path(path, tmp)) {
+        __win32_error(0);
+        return NULL;
+    }
+#else
+    char name[PATH_MAX], full[_MAX_PATH];
+    if (!__win32_ansi_name(path, name) || !_fullpath(full, name, sizeof(full)))
+        return NULL;
+    if (MultiByteToWideChar(__WIN32_CP_ACP, 0, full, -1, tmp, _MAX_PATH) <= 0) {
+        __win32_error(0);
+        return NULL;
+    }
+#endif
+    size_t n = wcslen(tmp);
+    if (!buf) {
+        buf = malloc((n + 1) * sizeof(wchar_t));
+        if (!buf) {
+            errno = ENOMEM;
+            return NULL;
+        }
+    } else if (n >= size) {
+        errno = ERANGE;
+        return NULL;
+    }
+    memcpy(buf, tmp, (n + 1) * sizeof(wchar_t));
+    return buf;
+}
+
 /* Copies n characters of s to out (when out is not NULL), with a NUL. */
 static void
 part(char *out, const char *s, size_t n)

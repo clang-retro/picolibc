@@ -505,6 +505,12 @@ extern "C" {
 #define _POSIX_PRIORITY_SCHEDULING   1
 #endif
 
+/* The original Xbox (libos/xbox, with _XBOX defined): clock_gettime has
+ * CLOCK_MONOTONIC, from the performance counter of the kernel. */
+#ifdef _XBOX
+#define _POSIX_MONOTONIC_CLOCK 200112L
+#endif
+
 #ifdef __svr4__
 #define _POSIX_JOB_CONTROL 1
 #define _POSIX_SAVED_IDS   1

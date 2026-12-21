@@ -34,7 +34,7 @@
  */
 
 #include "local-stdio.h"
-#if defined(__I86__) || defined(__unix__) || defined(_AIX)
+#if defined(__I86__) || defined(__unix__) || defined(_AIX) || defined(_XBOX)
 #define REMOVE_DIRECTORIES
 #include <errno.h>
 #include <sys/stat.h>
@@ -45,9 +45,9 @@ int
 remove(const char *pathname)
 {
 #ifdef REMOVE_DIRECTORIES
-    /* unlink deletes only files (DOS), or a UNIX kernel refuses to unlink
-     * a directory (EPERM, or EISDIR on Linux). A directory is removed with
-     * rmdir, as POSIX says. */
+    /* unlink deletes only files (DOS, the Xbox kernel), or a UNIX kernel
+     * refuses to unlink a directory (EPERM, or EISDIR on Linux). A
+     * directory is removed with rmdir, as POSIX says. */
     int ret = unlink(pathname);
     if (ret < 0) {
         int         err = errno;

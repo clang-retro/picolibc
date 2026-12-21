@@ -36,9 +36,9 @@
 #include "local-os2.h"
 #include <unistd.h>
 
-/* A line read from the keyboard ends with \r\n; make it \n. */
-ssize_t
-read(int fd, void *buf, size_t count)
+/* Read up to count bytes from the handle, as they are. */
+static ssize_t
+raw_read(int fd, void *buf, size_t count)
 {
     __os2_word n;
     if (count > __OS2_MAX_IO)
@@ -46,13 +46,78 @@ read(int fd, void *buf, size_t count)
     __os2_ret r = DosRead((__os2_handle)fd, buf, (__os2_word)count, &n);
     if (r)
         return __os2_error(r);
-    if (n > 0 && __os2_isdev(fd)) {
-        char      *p = buf, *q = buf;
-        __os2_word i;
-        for (i = 0; i < n; i++)
-            if (p[i] != '\r' || i + 1 >= n || p[i + 1] != '\n')
-                *q++ = p[i];
-        n = (__os2_word)(q - p);
-    }
     return (ssize_t)n;
+}
+
+/* Move the file position back over n bytes read ahead. */
+static void
+seek_back(int fd, size_t n)
+{
+    unsigned long pos;
+    __os2_seek((__os2_handle)fd, -(long)n, SEEK_CUR, &pos);
+}
+
+/*
+ * In text mode, CR LF reads as LF and Ctrl-Z ends the data. A CR is kept
+ * unless an LF follows it. From a file, a Ctrl-Z ends the file: it stays
+ * at the Ctrl-Z, and further reads return 0 until the program seeks. From
+ * the keyboard or a pipe, a Ctrl-Z ends that read only.
+ */
+ssize_t
+read(int fd, void *buf, size_t count)
+{
+    if (!__os2_is_text(fd))
+        return raw_read(fd, buf, count);
+    unsigned char *flags = &__os2_fd_flags[fd];
+    if ((*flags & __OS2_FD_EOF) || count == 0)
+        return 0;
+
+    char  *p = buf;
+    size_t n = 0;
+    if (*flags & __OS2_FD_PENDING) {
+        p[n++] = __os2_fd_pending[fd];
+        *flags &= ~__OS2_FD_PENDING;
+    }
+    if (n < count) {
+        ssize_t got = raw_read(fd, p + n, count - n);
+        if (got < 0)
+            return n ? (ssize_t)n : -1;
+        n += (size_t)got;
+    }
+    if (n == 0)
+        return 0;
+
+    int    file = !__os2_isdev(fd);
+    size_t out = 0;
+    for (size_t i = 0; i < n; i++) {
+        char c = p[i];
+        if (c == 0x1a) {
+            if (file) {
+                seek_back(fd, n - i);
+                *flags |= __OS2_FD_EOF;
+            }
+            break;
+        }
+        if (c == '\r') {
+            if (i + 1 < n) {
+                if (p[i + 1] == '\n')
+                    continue;
+            } else {
+                /* Look at the next byte for the LF. */
+                char next;
+                if (raw_read(fd, &next, 1) == 1) {
+                    if (next == '\n')
+                        c = '\n';
+                    else if (file)
+                        seek_back(fd, 1);
+                    else {
+                        __os2_fd_pending[fd] = next;
+                        *flags |= __OS2_FD_PENDING;
+                    }
+                }
+            }
+        }
+        p[out++] = c;
+    }
+    return (ssize_t)out;
 }

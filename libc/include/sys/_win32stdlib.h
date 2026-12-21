@@ -89,6 +89,7 @@ long long          _wtoi64(const __win32_wchar *) __picolibc_export;
 /* The full path of a file, in buf (or, with buf NULL, in a block from
  * malloc); NULL on error. */
 char              *_fullpath(char *, const char *, size_t) __picolibc_export;
+__win32_wchar     *_wfullpath(__win32_wchar *, const __win32_wchar *, size_t) __picolibc_export;
 /* The drive, directory, name and extension of a path, and the reverse. */
 void               _splitpath(const char *, char *, char *, char *, char *) __picolibc_export;
 void _makepath(char *, const char *, const char *, const char *, const char *) __picolibc_export;

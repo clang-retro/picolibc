@@ -53,9 +53,17 @@ enum {
     __CPM_DEV_RDR, /* RDR: the reader (input) */
     __CPM_DEV_NUL, /* NUL: nothing */
 };
-int __cpm_device_name(const char *path);
+int  __cpm_device_name(const char *path);
 
-#define __CPM_RECORD 128
+/* The drive of a path that names a whole drive ("B:", "B:/", "." or ""):
+ * 1 to 16, 0 for the current drive, or -1 for another path. */
+int  __cpm_drive_path(const char *path);
+/* Write an FCB's 11-byte name as "NAME.TYP" to out (13 bytes). */
+void __cpm_fcb_name(char *out, const char *name);
+/* The current drive, 1 to 16. */
+#define __cpm_current_drive() ((int)((uint8_t)__cpm_bdos(BDOS_GET_DISK, 0) & 15) + 1)
+
+#define __CPM_RECORD          128
 
 /* An open file descriptor. Files are read and written a record at a time
  * through buf, with random reads and writes. */
