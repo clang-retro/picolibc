@@ -63,7 +63,7 @@ extern void              (*__msdos_yield_hook)(void);
 #ifndef __DPMI__
 /* The innermost SjLj function context of the running thread, for the
    C++ unwinder (unwindtop.c). Each thread has its own list. */
-extern uintptr_t          __msdos_unwind_top;
+extern uintptr_t __msdos_unwind_top;
 #endif
 
 #ifdef __DPMI__
@@ -138,7 +138,7 @@ struct __msdos_thread {
     const void               *values[PTHREAD_KEYS_MAX];
     struct dtor              *dtors; /* the C++ thread_local destructors, last first */
 #ifndef __DPMI__
-    uintptr_t                 unwind_top; /* __msdos_unwind_top, while it does not run */
+    uintptr_t unwind_top; /* __msdos_unwind_top, while it does not run */
 #endif
 };
 
@@ -1143,8 +1143,8 @@ cancelled(void)
    pthread_cond_wait gives no expired function, so that it does not link
    the clock. */
 static int
-cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex,
-          int (*expired)(const struct timespec *), const struct timespec *abstime)
+cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex, int (*expired)(const struct timespec *),
+          const struct timespec *abstime)
 {
     unsigned long seq = cond->__seq;
     unsigned      count = mutex->__count;

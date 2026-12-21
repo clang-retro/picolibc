@@ -60,7 +60,7 @@ typedef size_t word_t;
 #define new_block(size) malloc(size)
 #define free_block(p)   free(p)
 #else
-#define NEAR __near
+#define NEAR            __near
 typedef uint16_t word_t;
 #define new_block(size) _nmalloc(size)
 #define free_block(p)   _nfree(p)
@@ -71,7 +71,7 @@ struct __emutls_control {
     word_t size;  /* the size of the variable */
     word_t align; /* its alignment */
     union {
-        word_t index; /* 0 before the first access, then the slot + 1 */
+        word_t     index; /* 0 before the first access, then the slot + 1 */
         void NEAR *address;
     } object;
     const void NEAR *value; /* the initial value, or NULL for zeros */
