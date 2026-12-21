@@ -70,8 +70,7 @@ clock_gettime(clockid_t id, struct timespec *ts)
     case CLOCK_MONOTONIC:
         if (time_of_day(ts) < 0)
             return -1;
-        if (ts->tv_sec < last.tv_sec ||
-            (ts->tv_sec == last.tv_sec && ts->tv_nsec < last.tv_nsec))
+        if (ts->tv_sec < last.tv_sec || (ts->tv_sec == last.tv_sec && ts->tv_nsec < last.tv_nsec))
             *ts = last;
         else
             last = *ts;

@@ -171,8 +171,7 @@ __call_exitprocs(int code, void *param)
  * array and runs before the program's destructors. The destructors with a
  * priority, such as the flush of stdout and stderr, run after it.
  */
-static void (* const __call_exitprocs_ref)(void) __section(".fini_array") __used
-= __call_exitprocs;
+static void (* const __call_exitprocs_ref)(void) __section(".fini_array") __used = __call_exitprocs;
 #endif
 
 #endif

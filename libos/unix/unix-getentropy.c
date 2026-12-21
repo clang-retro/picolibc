@@ -48,10 +48,10 @@
 int
 getentropy(void *buffer, size_t length)
 {
-    static const char *const devices[] = { "/dev/urandom", "/dev/random" };
-    unsigned char           *p = buffer;
-    size_t                   i;
-    int                      fd = -1;
+    static const char * const devices[] = { "/dev/urandom", "/dev/random" };
+    unsigned char            *p = buffer;
+    size_t                    i;
+    int                       fd = -1;
 
     if (length > 256) {
         errno = EIO;

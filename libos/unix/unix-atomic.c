@@ -59,61 +59,60 @@
 
 /* Defines a FETCH_OP function: __atomic_fetch_NAME_N applies OP with v to
    the value at p and gives the earlier value. */
-#define FETCH_OP(n, type, name, expr)                                          \
-    type __atomic_fetch_##name##_##n(volatile void *p, type v, int order)     \
-    {                                                                          \
-        type old = *(volatile type *)p;                                        \
-        (void)order;                                                           \
-        *(volatile type *)p = (expr);                                          \
-        return old;                                                            \
+#define FETCH_OP(n, type, name, expr)                                     \
+    type __atomic_fetch_##name##_##n(volatile void *p, type v, int order) \
+    {                                                                     \
+        type old = *(volatile type *)p;                                   \
+        (void)order;                                                      \
+        *(volatile type *)p = (expr);                                     \
+        return old;                                                       \
     }
 
 /* Defines the atomic operations on values of n bytes, of the type TYPE:
    load, store, exchange, compare-exchange and the fetch operations. */
-#define SIZED_OPS(n, type)                                                     \
-    /* Gives the value at p. */                                                \
-    type __atomic_load_##n(const volatile void *p, int order)                  \
-    {                                                                          \
-        (void)order;                                                           \
-        return *(const volatile type *)p;                                      \
-    }                                                                          \
-    /* Writes the value v at p. */                                             \
-    void __atomic_store_##n(volatile void *p, type v, int order)               \
-    {                                                                          \
-        (void)order;                                                           \
-        *(volatile type *)p = v;                                               \
-    }                                                                          \
-    /* Writes v at p and gives the earlier value. */                           \
-    type __atomic_exchange_##n(volatile void *p, type v, int order)            \
-    {                                                                          \
-        type old = *(volatile type *)p;                                        \
-        (void)order;                                                           \
-        *(volatile type *)p = v;                                               \
-        return old;                                                            \
-    }                                                                          \
-    /* Writes desired at p if p holds *expected, and tells if it did. Else     \
-       writes the value at p to *expected. */                                  \
-    bool __atomic_compare_exchange_##n(volatile void *p, void *expected,       \
-                                       type desired, bool weak, int success,   \
-                                       int failure)                            \
-    {                                                                          \
-        type old = *(volatile type *)p;                                        \
-        bool same = old == *(type *)expected;                                  \
-        (void)weak;                                                            \
-        (void)success;                                                         \
-        (void)failure;                                                         \
-        if (same)                                                              \
-            *(volatile type *)p = desired;                                     \
-        else                                                                   \
-            *(type *)expected = old;                                           \
-        return same;                                                           \
-    }                                                                          \
-    FETCH_OP(n, type, add, old + v)                                            \
-    FETCH_OP(n, type, sub, old - v)                                            \
-    FETCH_OP(n, type, and, old &v)                                             \
-    FETCH_OP(n, type, or, old | v)                                             \
-    FETCH_OP(n, type, xor, old ^ v)                                            \
-    FETCH_OP(n, type, nand, ~(old &v))
+#define SIZED_OPS(n, type)                                                                        \
+    /* Gives the value at p. */                                                                   \
+    type __atomic_load_##n(const volatile void *p, int order)                                     \
+    {                                                                                             \
+        (void)order;                                                                              \
+        return *(const volatile type *)p;                                                         \
+    }                                                                                             \
+    /* Writes the value v at p. */                                                                \
+    void __atomic_store_##n(volatile void *p, type v, int order)                                  \
+    {                                                                                             \
+        (void)order;                                                                              \
+        *(volatile type *)p = v;                                                                  \
+    }                                                                                             \
+    /* Writes v at p and gives the earlier value. */                                              \
+    type __atomic_exchange_##n(volatile void *p, type v, int order)                               \
+    {                                                                                             \
+        type old = *(volatile type *)p;                                                           \
+        (void)order;                                                                              \
+        *(volatile type *)p = v;                                                                  \
+        return old;                                                                               \
+    }                                                                                             \
+    /* Writes desired at p if p holds *expected, and tells if it did. Else                        \
+       writes the value at p to *expected. */                                                     \
+    bool __atomic_compare_exchange_##n(volatile void *p, void *expected, type desired, bool weak, \
+                                       int success, int failure)                                  \
+    {                                                                                             \
+        type old = *(volatile type *)p;                                                           \
+        bool same = old == *(type *)expected;                                                     \
+        (void)weak;                                                                               \
+        (void)success;                                                                            \
+        (void)failure;                                                                            \
+        if (same)                                                                                 \
+            *(volatile type *)p = desired;                                                        \
+        else                                                                                      \
+            *(type *)expected = old;                                                              \
+        return same;                                                                              \
+    }                                                                                             \
+    FETCH_OP(n, type, add, old + v)                                                               \
+    FETCH_OP(n, type, sub, old - v)                                                               \
+    FETCH_OP(n, type, and, old &v)                                                                \
+    FETCH_OP(n, type, or, old | v)                                                                \
+    FETCH_OP(n, type, xor, old ^ v)                                                               \
+    FETCH_OP(n, type, nand, ~(old & v))
 
 SIZED_OPS(1, uint8_t)
 SIZED_OPS(2, uint16_t)
