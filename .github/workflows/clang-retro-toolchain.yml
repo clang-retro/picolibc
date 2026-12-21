@@ -1,7 +1,7 @@
 # Build the clang-retro toolchain packages with this commit of clang-retro/picolibc and run the
-# smoke test on every target, using dos-sdk's toolchain workflow. The other
+# smoke test on every target, using the toolchain workflow of clang-retro/toolchain. The other
 # repositories are taken at their default branches. Pull requests build the
-# Linux-hosted package only; dos-sdk's nightly release builds both hosts.
+# Linux-hosted package only; the nightly release of clang-retro/toolchain builds both hosts.
 name: clang-retro toolchain
 
 on:
@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   toolchain:
-    uses: clang-retro/dos-sdk/.github/workflows/toolchain.yml@main
+    uses: clang-retro/toolchain/.github/workflows/toolchain.yml@main
     with:
       picolibc_ref: ${{ github.event.pull_request.head.sha || github.sha }}
       windows: ${{ inputs.windows || false }}
