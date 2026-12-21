@@ -35,7 +35,7 @@
 
 /*
  * pthread.h - POSIX threads for DOS programs (i8086-pc-msdos and
- * i386-pc-msdos).
+ * i386-pc-msdos) and 16-bit OS/2 programs (i8086-pc-os2).
  *
  * DOS has no threads, so the library switches the threads itself. The
  * threads are cooperative: a thread runs until it calls a function that

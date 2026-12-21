@@ -50,7 +50,9 @@ srcs_os_os2_fallback = [
   'sysconf.c',
 ]
 
-# Threads, __thread variables and the C library's locks: 32-bit only.
+# Threads, __thread variables and the C library's locks. 32-bit OS/2 uses
+# the threads of OS/2. 16-bit OS/2 uses the cooperative threads of the DOS
+# layer (pthread.h), which are added to src_os_os2 below.
 if host_machine.cpu_family() != 'i8086'
   srcs_os_os2 += ['lock.c', 'thread.c']
 endif
@@ -64,6 +66,9 @@ if really_install
   install_headers('include/process.h', install_dir: include_dir)
   if host_machine.cpu_family() != 'i8086'
     install_headers('include/threads.h', install_dir: include_dir)
+  else
+    # The cooperative threads of the DOS layer.
+    install_headers('../../libc/machine/i8086/pthread.h', install_dir: include_dir)
   endif
 endif
 
@@ -71,6 +76,9 @@ endif
 # (__l_printf) variants of printf and scanf when the format allows; they
 # are in the DOS layer's iovariant directory.
 if host_machine.cpu_family() == 'i8086'
+  src_os_os2 += files('..' / 'msdos' / 'thread.c', '..' / 'msdos' / 'switch.S',
+                      '..' / 'msdos' / 'emutls.c', '..' / 'msdos' / 'unwindtop.c',
+                      '..' / 'msdos' / 'nearheap.c', '..' / 'msdos' / 'nearheapsize.c')
   foreach func : ['printf', 'fprintf', 'sprintf', 'snprintf', 'asprintf',
                   'scanf', 'fscanf', 'sscanf']
     foreach variant : ['i', 'l']

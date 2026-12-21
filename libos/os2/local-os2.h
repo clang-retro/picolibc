@@ -243,6 +243,7 @@ __os2_ret __OS2_API DosQFileInfo(__os2_handle, __os2_word, void __far *, __os2_w
 __os2_ret __OS2_API DosGetDateTime(struct __os2_datetime __far *);
 __os2_ret __OS2_API DosAllocSeg(__os2_word, __os2_word __far *, __os2_word);
 __os2_ret __OS2_API DosReallocSeg(__os2_word, __os2_word);
+__os2_ret __OS2_API DosFreeSeg(__os2_word);
 __os2_ret __OS2_API DosSleep(unsigned long);
 __os2_ret __OS2_API DosFindFirst(__os2_psz, __os2_handle __far *, __os2_word, void __far *,
                                  __os2_word, __os2_word __far *, unsigned long);

@@ -55,6 +55,10 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef __OS2__
+/* 16-bit OS/2 uses these threads too (libos/os2/meson.build). */
+#include "../os2/local-os2.h"
+#endif
 
 /* The number of signal handlers that ran (int21c.c, dpmi/int21.c). */
 extern volatile unsigned __msdos_sig_count;
@@ -87,7 +91,26 @@ extern uintptr_t __msdos_unwind_top;
 #define FAR_WORD(s, o) (*(uint16_t __far *)(((uint32_t)(s) << 16) | (uint16_t)(o)))
 #endif
 
-#if defined(FAR_DATA) && !defined(__WINDOWS__)
+#if defined(FAR_DATA) && defined(__OS2__)
+/* Returns a thread stack of size bytes (at most 0xfff0) at offset 0 of a
+   segment of its own (DosAllocSeg), or NULL. */
+static void *
+stack_alloc(size_t size)
+{
+    __os2_word sel;
+    if (DosAllocSeg((__os2_word)size, &sel, 0))
+        return NULL;
+    return (void *)(char __far *)((uint32_t)sel << 16);
+}
+
+/* Gives the segment of a thread stack back to OS/2. */
+static void
+stack_free(void *stack)
+{
+    if (stack)
+        DosFreeSeg(SEG_OF(stack));
+}
+#elif defined(FAR_DATA) && !defined(__WINDOWS__)
 #include "local-msdos.h"
 
 /* Returns a thread stack of size bytes (at most 0xfff0) at offset 0 of a
@@ -162,10 +185,15 @@ static unsigned char          key_used[PTHREAD_KEYS_MAX];
 static void                   (*key_destructor[PTHREAD_KEYS_MAX])(void *);
 
 /* Gives the rest of the time slice to the DPMI host (INT 2Fh, AX=1680h).
-   DOSBox, Windows and OS/2 then run other work; plain DOS ignores it. */
+   DOSBox, Windows and OS/2 then run other work; plain DOS ignores it.
+   16-bit OS/2 programs sleep for one clock tick (DosSleep). */
 static void
 idle(void)
 {
+#ifdef __OS2__
+    DosSleep(1);
+    return;
+#endif
     unsigned ax = 0x1680;
     /* AL is 0 when the host takes the call, so AX changes. */
     __asm__ volatile("int $0x2f" : "+a"(ax) : : "memory", "cc");
