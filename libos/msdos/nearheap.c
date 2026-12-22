@@ -35,12 +35,16 @@
 
 /*
  * The near heap: _nmalloc, _ncalloc, _nrealloc, _nfree and _nmsize, as in
- * Open Watcom and Microsoft C. With near data (tiny, small and
- * medium) it is the heap of malloc. With far data it is in DGROUP: on DOS
- * an arena (arena.h) in __msdos_near_heap, whose size the program can set
- * with _NEAR_HEAP_SIZE (nearheapsize.c has the default, 4 KiB); on 16-bit
- * Windows the local heap (LocalAlloc).
+ * Open Watcom and Microsoft C. With near data (tiny, small and medium) it
+ * is the heap of malloc, on DOS and 16-bit Windows. With far data it is in
+ * DGROUP: on DOS and 16-bit OS/2 an arena (arena.h) in __msdos_near_heap,
+ * whose size the program can set with _NEAR_HEAP_SIZE (nearheapsize.c has
+ * the default, 4 KiB); on 16-bit Windows the local heap (LocalAlloc).
  */
+
+/* 16-bit OS/2 with near data has no near heap functions: the
+   thread-local copies of emutls.c come from malloc. */
+#if !(defined(__OS2__) && defined(__I86_NEAR_DATA__))
 
 #include "local-msdos.h"
 #include <malloc.h>
@@ -389,3 +393,5 @@ _memmax(void)
     stats(0, &total, &largest, &count);
     return largest;
 }
+
+#endif
