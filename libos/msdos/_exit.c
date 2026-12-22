@@ -40,6 +40,14 @@ void
 _exit(int status)
 {
     struct __msdos_regs r;
+#ifdef __MSDOS_KERNEL
+    /* A child of a kernel session ends here; the first process ends the
+     * session, then exits through DOS. */
+    if (__msdos_ksession) {
+        uint16_t bx = (uint16_t)((status & 0xff) << 8), cx = 0, dx = 0;
+        __msdos_kernel_call(__MSDOS_KEXIT, &bx, &cx, &dx);
+    }
+#endif
     for (;;) {
         r = (struct __msdos_regs) { .ax = 0x4c00 | (status & 0xff) };
         __msdos_int21(&r);

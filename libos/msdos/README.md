@@ -99,8 +99,13 @@ use INT 21h. DOS error codes become `errno` values in `error.c`.
   with `EINVAL`.
 - The DOS clock is local time; it is treated as UTC. It ticks about 18
   times a second.
-- `fork` and `pipe` fail with `ENOSYS`, `waitpid` with `ECHILD`, and
-  terminal attributes with `ENOTTY`. `execve` and the other `exec`
+- In 16-bit DOS programs, `fork`, `waitpid` and `_exit` use the process
+  kernel of dos-sdk (`KERNEL.COM`, `kernel.c`) when it is resident.
+  Then `getpid` and `getppid` give the IDs of the kernel, and
+  `sched_yield`, `sleep` and the thread waits give the processor to the
+  other processes. Without the kernel, and in the other targets, `fork`
+  fails with `ENOSYS` and `waitpid` with `ECHILD`. `pipe` fails with
+  `ENOSYS`, and terminal attributes with `ENOTTY`. `execve` and the other `exec`
   functions run the program and exit with its exit code (refer to
   "Programs, drives and the BIOS" below).
 - `getentropy` (`getentropy.c`), which seeds `arc4random`, mixes timing

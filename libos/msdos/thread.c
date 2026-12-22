@@ -55,6 +55,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "local-msdos.h"
 #ifdef __OS2__
 /* 16-bit OS/2 uses these threads too (libos/os2/meson.build). */
 #include "../os2/local-os2.h"
@@ -193,6 +194,10 @@ idle(void)
 #ifdef __OS2__
     DosSleep(1);
     return;
+#endif
+#ifdef __MSDOS_KERNEL
+    /* The other processes of a process kernel session first. */
+    __msdos_kernel_yield();
 #endif
     unsigned ax = 0x1680;
     /* AL is 0 when the host takes the call, so AX changes. */

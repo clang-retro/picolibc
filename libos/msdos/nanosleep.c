@@ -47,8 +47,13 @@ sleep_idle(void)
 {
     if (__msdos_yield_hook)
         __msdos_yield_hook();
-    else
+    else {
+#ifdef __MSDOS_KERNEL
+        /* The other processes of a process kernel session first. */
+        __msdos_kernel_yield();
+#endif
         __asm__ volatile("int $0x2f" : : "a"(0x1680) : "memory", "cc");
+    }
 }
 
 /* DOS has no sleep call; wait on the clock, while the other threads run.
