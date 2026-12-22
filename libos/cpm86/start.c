@@ -39,7 +39,7 @@
 #include <sys/_initfini.h>
 #include <unistd.h>
 
-char     **environ;
+extern char **environ; /* libc/stdlib/environ.c defines it */
 uint16_t   __cpm_version;
 char      *__cpm_brk;
 char      *__cpm_heap_end;

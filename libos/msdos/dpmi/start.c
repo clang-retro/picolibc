@@ -44,7 +44,7 @@
 
 uint16_t   __msdos_psp;
 uint16_t   __msdos_psp_sel;
-char     **environ;
+extern char **environ; /* libc/stdlib/environ.c defines it */
 
 extern int main(int, char **, char **);
 
