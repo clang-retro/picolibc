@@ -42,7 +42,7 @@ uint16_t __msdos_psp;
 #if !defined(__TINY__) && !defined(__WINDOWS__)
 uint16_t __msdos_stack_top;
 #endif
-char     **environ;
+extern char **environ; /* libc/stdlib/environ.c defines it */
 
 extern int main(int, char **, char **);
 
