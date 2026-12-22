@@ -91,7 +91,7 @@ struct __msdos_regs {
 /* The process kernel of clang-retro/dos-sdk (kernel.c): 16-bit DOS only.
  * The constants are those of kernel/kernel.h in dos-sdk. */
 #if defined(__MSDOS__) && defined(__I86__) && !defined(__WINDOWS__) && !defined(__OS2__)
-#define __MSDOS_KERNEL 1
+#define __MSDOS_KERNEL  1
 #define __MSDOS_KMUX    0xcb /* AH of INT 2Fh */
 #define __MSDOS_KFORK   0x03 /* the functions */
 #define __MSDOS_KEXIT   0x04

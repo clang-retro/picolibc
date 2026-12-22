@@ -33,7 +33,6 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #include "local-msdos.h"
 #include <unistd.h>
 
@@ -48,10 +47,10 @@
 
 /* Set in a process of a kernel session: its process ID and that of its
  * parent (0 in the first process, which keeps the PSP as its ID). */
-pid_t __msdos_kpid, __msdos_kppid;
+pid_t              __msdos_kpid, __msdos_kppid;
 
 /* Nonzero when this program started a kernel session (it called fork). */
-unsigned char __msdos_ksession;
+unsigned char      __msdos_ksession;
 
 /* -1 before the first check, then 1 when a kernel of interface version 2
  * or later is resident, else 0. */
