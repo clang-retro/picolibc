@@ -38,7 +38,7 @@
  * OS/2 calls _dll_start with the module handle and 0 (load) or 1 (free) on
  * the stack, and wants 1 back for success.
  */
-	/* Undefined weak symbols resolve to this absolute 0 (JWlink). */
+	/* Undefined weak symbols resolve to this absolute 0. */
 	.globl	__elf_weak_null
 	.set	__elf_weak_null, 0
 

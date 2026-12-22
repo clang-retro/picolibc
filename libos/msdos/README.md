@@ -8,8 +8,8 @@ nothing else from picolibc.
 ## Building
 
 One build per memory model (`tiny` makes .COM programs, `small` makes
-.EXE programs), with clang, `llvm-ar` and a Watcom-style linker (wlink or
-JWlink) on `PATH`:
+.EXE programs), with clang, `llvm-ar` and `omf-ld` (the LLVM linker for
+DOS) on `PATH`:
 
 ```sh
 meson setup build-small \

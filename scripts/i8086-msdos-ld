@@ -2,15 +2,20 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Linker for the i8086-msdos cross files. Meson identifies the linker from
-# its --version output, which Watcom-style linkers don't have, so answer
-# that as a GNU-compatible linker. Everything else goes to wlink, or to the
-# linker named by MSDOS_LD (for example jwlink).
+# Linker for the DOS, OS/2, Windows and CP/M-86 cross files. Meson
+# identifies the linker from its --version output, so answer that as a
+# GNU-compatible linker. clang gives the LLVM linker for these targets
+# (omf-ld) GNU-style options, which start with "-": run omf-ld, or the
+# linker named by MSDOS_LLD. clang gives a Watcom linker (-fuse-ld=wlink)
+# directives: run wlink, or the linker named by MSDOS_LD.
 #
 for arg; do
     if [ "$arg" = "--version" ]; then
-        echo "GNU ld (i8086-msdos wrapper for wlink) 2.40"
+        echo "GNU ld (wrapper for omf-ld, the LLVM linker for DOS) 2.40"
         exit 0
     fi
 done
-exec "${MSDOS_LD:-wlink}" "$@"
+case $1 in
+-*) exec "${MSDOS_LLD:-omf-ld}" "$@" ;;
+*) exec "${MSDOS_LD:-wlink}" "$@" ;;
+esac

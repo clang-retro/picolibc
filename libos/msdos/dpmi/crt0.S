@@ -41,7 +41,7 @@
  * stack and ES the selector of the PSP.
  */
 
-	/* Undefined weak symbols resolve to this absolute 0 (JWlink). */
+	/* Undefined weak symbols resolve to this absolute 0. */
 	.globl	__elf_weak_null
 	.set	__elf_weak_null, 0
 
