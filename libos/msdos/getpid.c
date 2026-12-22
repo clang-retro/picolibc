@@ -36,9 +36,14 @@
 #include "local-msdos.h"
 #include <unistd.h>
 
-/* The PSP segment identifies the running program. */
+/* The PSP segment identifies the running program. A child of a process
+ * kernel session has its own process ID (kernel.c). */
 pid_t
 getpid(void)
 {
+#ifdef __MSDOS_KERNEL
+    if (__msdos_kpid)
+        return __msdos_kpid;
+#endif
     return __msdos_psp;
 }

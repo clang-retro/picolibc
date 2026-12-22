@@ -271,6 +271,7 @@ srcs_os_msdos = [
   'intr.S',
   'isatty.c',
   'isdevice.c',
+  'kernel.c',
   'lseek.c',
   'mkdir.c',
   'msize.c',

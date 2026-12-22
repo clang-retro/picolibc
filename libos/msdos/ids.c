@@ -121,6 +121,11 @@ pid_t
 getppid(void)
 {
     uint16_t parent;
+#ifdef __MSDOS_KERNEL
+    /* A child of a process kernel session (kernel.c). */
+    if (__msdos_kppid)
+        return __msdos_kppid;
+#endif
     __msdos_fromfar(&parent, __msdos_psp, 0x16, sizeof(parent));
     return parent;
 }

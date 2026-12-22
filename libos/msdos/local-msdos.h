@@ -88,6 +88,27 @@ struct __msdos_regs {
  * offset leaves this much room in its segment. */
 #define __MSDOS_MAX_IO 0xfff0
 
+/* The process kernel of clang-retro/dos-sdk (kernel.c): 16-bit DOS only.
+ * The constants are those of kernel/kernel.h in dos-sdk. */
+#if defined(__MSDOS__) && defined(__I86__) && !defined(__WINDOWS__) && !defined(__OS2__)
+#define __MSDOS_KERNEL 1
+#define __MSDOS_KMUX    0xcb /* AH of INT 2Fh */
+#define __MSDOS_KFORK   0x03 /* the functions */
+#define __MSDOS_KEXIT   0x04
+#define __MSDOS_KWAIT   0x05
+#define __MSDOS_KYIELD  0x06
+#define __MSDOS_KEBUSY  1 /* the errors */
+#define __MSDOS_KENOXMS 2
+#define __MSDOS_KENOMEM 3
+#define __MSDOS_KEAGAIN 4
+#define __MSDOS_KECHILD 5
+extern pid_t         __msdos_kpid, __msdos_kppid;
+extern unsigned char __msdos_ksession;
+int                  __msdos_kernel(void);
+int                  __msdos_kernel_call(unsigned fn, uint16_t *bx, uint16_t *cx, uint16_t *dx);
+void                 __msdos_kernel_yield(void);
+#endif
+
 /* Call INT 21h with *r and store the result registers back. Returns the
  * carry flag: nonzero when DOS reports an error, whose code is then in ax. */
 int                           __msdos_int21(struct __msdos_regs *r);
