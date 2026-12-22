@@ -86,6 +86,7 @@ if host_machine.cpu_family() == 'x86'
   # heap, the interrupt calls and DPMI are in dpmi/.
   srcs_os_msdos = [
     '_exit.c',
+    'abort.c',
     'access.c',
     'chdir.c',
     'chmod.c',
@@ -211,6 +212,7 @@ endif
 
 srcs_os_msdos = [
   '_exit.c',
+  'abort.c',
   'access.c',
   'absio.S',
   'alloc.c',

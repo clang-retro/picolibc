@@ -37,6 +37,19 @@ srcs_machine = [
   'setjmp.S',
 ]
 
+# The string functions in assembly (REP MOVSW, REP STOSW, REPNE SCASB). The
+# huge models keep the C functions, which handle huge pointers.
+if cc.get_define('__HUGE__') == ''
+  srcs_machine += [
+    'memcpy.S',
+    'memmove.S',
+    'memset.S',
+    'strcmp.S',
+    'strcpy.S',
+    'strlen.S',
+  ]
+endif
+
 foreach params : targets
   target = params['name']
   target_dir = params['dir']

@@ -62,6 +62,17 @@ if cc.get_id() == 'clang'
   endif
 endif
 
+# The compiler calls the integer (__i_) and long long (__l_) printf and
+# scanf entry points when a format string needs no more (AmigaOS, TOS,
+# CD-i, classic Mac OS and NeXTSTEP). The files are in the DOS layer's
+# iovariant directory.
+foreach func : ['printf', 'fprintf', 'sprintf', 'snprintf', 'asprintf',
+                'scanf', 'fscanf', 'sscanf']
+  foreach variant : ['i', 'l']
+    srcs_machine += '..' / '..' / '..' / 'libos' / 'msdos' / 'iovariant' / func + variant + '.c'
+  endforeach
+endforeach
+
 subdir('machine')
 
 foreach params : targets
