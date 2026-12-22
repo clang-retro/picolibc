@@ -134,14 +134,21 @@ getppid(void)
 pid_t
 getpgrp(void)
 {
-    return getpid();
+    return getpgid(0);
 }
 
-/* The process group of process pid (0 is this process). Only this
- * process is known. */
+/* The process group of process pid (0 is this process). In a session of
+ * the process kernel of dos-sdk (kernel.c) the kernel keeps the groups;
+ * else only this process is known. */
 pid_t
 getpgid(pid_t pid)
 {
+#ifdef __MSDOS_KERNEL
+    if (__msdos_ksession) {
+        uint16_t bx = (uint16_t)pid, cx = 0, dx = 0;
+        return __msdos_kernel_call(__MSDOS_KGETPGID, &bx, &cx, &dx);
+    }
+#endif
     if (pid != 0 && pid != getpid()) {
         errno = ESRCH;
         return -1;
@@ -149,10 +156,17 @@ getpgid(pid_t pid)
     return getpid();
 }
 
-/* Set the process group. The process is already the leader of its group. */
+/* Set the process group. With the process kernel, this starts a session;
+ * without it, the process is already the leader of its group. */
 int
 setpgid(pid_t pid, pid_t pgid)
 {
+#ifdef __MSDOS_KERNEL
+    if (__msdos_kernel_session()) {
+        uint16_t bx = (uint16_t)pid, cx = (uint16_t)pgid, dx = 0;
+        return __msdos_kernel_call(__MSDOS_KSETPGID, &bx, &cx, &dx) < 0 ? -1 : 0;
+    }
+#endif
     if ((pid != 0 && pid != getpid()) || (pgid != 0 && pgid != getpid())) {
         errno = pid != 0 && pid != getpid() ? ESRCH : EPERM;
         return -1;
@@ -164,7 +178,7 @@ setpgid(pid_t pid, pid_t pgid)
 int
 setpgrp(void)
 {
-    return 0;
+    return setpgid(0, 0);
 }
 
 /* The session of process pid (0 is this process). */

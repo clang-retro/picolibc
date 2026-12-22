@@ -90,7 +90,11 @@ sig_default(int sig)
     case SIGTTOU:
         return;
     default:
+#ifdef __MSDOS_KERNEL
+        __msdos_kernel_die(sig);
+#else
         _exit(128 + sig);
+#endif
     }
 }
 
@@ -350,9 +354,11 @@ sigsuspend(const sigset_t *mask)
     return -1;
 }
 
-/* Send sig to process pid, with the information info. Only this process
- * exists: pid 0 and -1 (all), the process ID and minus the process ID
- * (the process group) name it. */
+/* Send sig to process pid, with the information info. In a session of
+ * the process kernel of dos-sdk (kernel.c), the kernel sends it to the
+ * other processes, and tells when this process is one of them. Else only
+ * this process exists: pid 0 and -1 (all), the process ID and minus the
+ * process ID (the process group) name it. */
 static int
 sig_send(pid_t pid, int sig, int code, union sigval value)
 {
@@ -361,6 +367,17 @@ sig_send(pid_t pid, int sig, int code, union sigval value)
         errno = EINVAL;
         return -1;
     }
+#ifdef __MSDOS_KERNEL
+    if (__msdos_ksession && pid != self) {
+        uint16_t bx = (uint16_t)pid, cx = (uint16_t)sig, dx = 0;
+        if (__msdos_kernel_call(__MSDOS_KKILL, &bx, &cx, &dx) < 0)
+            return -1;
+        if (!dx)
+            return 0;
+        /* This process is one of them too. */
+        pid = self;
+    }
+#endif
     if (pid != 0 && pid != -1 && pid != self && pid != -self) {
         errno = ESRCH;
         return -1;
@@ -368,7 +385,11 @@ sig_send(pid_t pid, int sig, int code, union sigval value)
     if (sig == 0)
         return 0;
     if (sig == SIGKILL)
+#ifdef __MSDOS_KERNEL
+        __msdos_kernel_die(SIGKILL);
+#else
         _exit(128 + SIGKILL);
+#endif
     __msdos_sig_init();
     sig_collect();
     if (sig_act[sig].sa_handler == SIG_IGN)

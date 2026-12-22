@@ -46,13 +46,12 @@ pid_t
 fork(void)
 {
 #ifdef __MSDOS_KERNEL
-    if (__msdos_kernel()) {
+    if (__msdos_kernel_session()) {
         pid_t    self = getpid();
         uint16_t bx = (uint16_t)self, cx = 0, dx = 0;
         int      r = __msdos_kernel_call(__MSDOS_KFORK, &bx, &cx, &dx);
         if (r < 0)
             return -1;
-        __msdos_ksession = 1;
         if (r == 0) {
             /* The child: the kernel returns its process ID in BX. */
             __msdos_kpid = (pid_t)bx;

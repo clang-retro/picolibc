@@ -88,6 +88,12 @@ __msdos_error(uint16_t code)
     case 0x50:
         e = EEXIST;
         break; /* file exists */
+    case 0x6d:
+        e = EPIPE;
+        break; /* broken pipe (the process kernel of dos-sdk) */
+    case 0xf0:
+        e = EINTR;
+        break; /* a signal came (the process kernel of dos-sdk) */
     default:
         e = EIO;
         break;

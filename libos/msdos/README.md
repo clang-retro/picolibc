@@ -103,9 +103,12 @@ use INT 21h. DOS error codes become `errno` values in `error.c`.
   kernel of dos-sdk (`KERNEL.COM`, `kernel.c`) when it is resident.
   Then `getpid` and `getppid` give the IDs of the kernel, and
   `sched_yield`, `sleep` and the thread waits give the processor to the
-  other processes. Without the kernel, and in the other targets, `fork`
-  fails with `ENOSYS` and `waitpid` with `ECHILD`. `pipe` fails with
-  `ENOSYS`, and terminal attributes with `ENOTTY`. `execve` and the other `exec`
+  other processes. `pipe` makes a pipe from two handles of the NUL device
+  that the kernel serves; `kill`, `sigqueue` and `killpg` send signals to
+  the other processes; `setpgid`, `getpgid` and `getpgrp` use the process
+  groups of the kernel. Without the kernel, and in the other targets,
+  `fork` and `pipe` fail with `ENOSYS` and `waitpid` with `ECHILD`.
+  Terminal attributes fail with `ENOTTY`. `execve` and the other `exec`
   functions run the program and exit with its exit code (refer to
   "Programs, drives and the BIOS" below).
 - `getentropy` (`getentropy.c`), which seeds `arc4random`, mixes timing
