@@ -1,7 +1,7 @@
 # 32-bit DOS (flat protected mode under the DOS/32A extender), built with
 # the clang-retro LLVM toolchain. Objects are ELF; programs are LE
-# executables with DOS/32A as the stub, linked by a Watcom-style linker
-# (wlink or JWlink).
+# executables with DOS/32A as the stub, linked by the LLVM linker
+# for DOS (omf-ld).
 [binaries]
 c = ['clang', '--target=i386-pc-msdos', '-march=i386', '-nostdlib']
 c_ld = '@DIRNAME@/i8086-msdos-ld'

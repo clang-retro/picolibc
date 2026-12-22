@@ -46,7 +46,7 @@
  * destructor tables, _DATA, _BSS and STACK; the heap follows.
  */
 #ifdef __i386__
-	/* Undefined weak symbols resolve to this absolute 0 (JWlink). */
+	/* Undefined weak symbols resolve to this absolute 0. */
 	.globl	__elf_weak_null
 	.set	__elf_weak_null, 0
 
