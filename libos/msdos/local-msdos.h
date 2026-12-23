@@ -88,9 +88,12 @@ struct __msdos_regs {
  * offset leaves this much room in its segment. */
 #define __MSDOS_MAX_IO 0xfff0
 
-/* The process kernel of clang-retro/dos-sdk (kernel.c): 16-bit DOS only.
- * The constants are those of kernel/kernel.h in dos-sdk. */
-#if defined(__MSDOS__) && defined(__I86__) && !defined(__WINDOWS__) && !defined(__OS2__)
+/* The process kernel of clang-retro/dos-sdk (kernel.c). In 16-bit DOS it
+ * is the resident KERNEL.COM; in 32-bit DOS it is part of the library
+ * (dpmi/kernel32.c). The constants are those of kernel/kernel.h in
+ * dos-sdk. */
+#if defined(__MSDOS__) && (defined(__I86__) || defined(__DPMI__)) && !defined(__WINDOWS__) \
+    && !defined(__OS2__)
 #define __MSDOS_KERNEL   1
 #define __MSDOS_KMUX     0xcb /* AH of INT 2Fh */
 #define __MSDOS_KFORK    0x03 /* the functions */
@@ -120,6 +123,24 @@ int                  __msdos_kernel_session(void);
 int                  __msdos_kernel_call(unsigned fn, uint16_t *bx, uint16_t *cx, uint16_t *dx);
 void                 __msdos_kernel_yield(void);
 void                 __msdos_kernel_die(int sig) __attribute__((__noreturn__));
+#ifdef __DPMI__
+/* The kernel of 32-bit DOS (dpmi/kernel32.c). __msdos_k32_start starts a
+ * session and returns 0, or an error of the kernel. __msdos_k32_call is a
+ * kernel call: it returns AX, or minus an error of the kernel. It is a
+ * weak reference, so that only the programs that start a session link
+ * the kernel. */
+int __msdos_k32_start(void);
+int __msdos_k32_call(unsigned fn, uint16_t *bx, uint16_t *cx, uint16_t *dx)
+    __attribute__((__weak__));
+/* Set by the kernel when a session starts: the end of a process
+ * (_exit.c), and the DOS calls that the kernel serves (dpmi/int21.c), which
+ * returns -1 for a call that goes to DOS. */
+extern void (*__msdos_k32_exit)(int status);
+extern int  (*__msdos_k32_dos)(struct __msdos_regs *r);
+/* Returns the end of the pipe that handle FD is (0 read, 1 write), or -1
+ * when it is not a pipe end. */
+int         __msdos_k32_pipe_end(int fd);
+#endif
 #endif
 
 /* Call INT 21h with *r and store the result registers back. Returns the

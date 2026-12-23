@@ -61,12 +61,18 @@ static signed char present = -1;
 int
 __msdos_kernel_call(unsigned fn, uint16_t *bx, uint16_t *cx, uint16_t *dx)
 {
+#ifdef __DPMI__
+    /* The kernel is a part of the library (dpmi/kernel32.c). */
+    int      k = __msdos_k32_call ? __msdos_k32_call(fn, bx, cx, dx) : -0x100;
+    uint16_t cf = k < 0, ax = (uint16_t)(k < 0 ? -k : k);
+#else
     uint16_t ax = __MSDOS_KMUX << 8 | fn, cf;
     __asm__ volatile("int $0x2f\n\t"
                      "sbbw %%si, %%si"
                      : "+a"(ax), "+b"(*bx), "+c"(*cx), "+d"(*dx), "=S"(cf)
                      :
                      : "di", "memory", "cc");
+#endif
     /* A signal from another process can wait now (KERNEL_SIGINIT). */
     if (__msdos_sig_check && __msdos_sig_poller)
         __msdos_sig_poller();
@@ -115,6 +121,10 @@ __msdos_kernel_call(unsigned fn, uint16_t *bx, uint16_t *cx, uint16_t *dx)
 int
 __msdos_kernel(void)
 {
+#ifdef __DPMI__
+    /* The kernel of 32-bit DOS is linked when a session can start. */
+    present = __msdos_k32_call != 0;
+#endif
     if (present < 0) {
         uint16_t bx = 0, cx = 0, dx = 0;
         uint16_t ax = __MSDOS_KMUX << 8;

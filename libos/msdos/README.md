@@ -108,7 +108,12 @@ use INT 21h. DOS error codes become `errno` values in `error.c`.
   the other processes; `setpgid`, `getpgid` and `getpgrp` use the process
   groups of the kernel. A child can run another DOS program in place of
   itself (`execve`), and `posix_spawn` (`posix_spawn.c`) forks and does
-  that. Without the kernel, and in the other targets, `fork` and `pipe`
+  that. In 32-bit DOS programs the library has the same kernel
+  (`dpmi/kernel32.c`, `dpmi/kswitch.S`): it copies the data, the stack,
+  the heap and the file table of each process to a save area, and the
+  timer switches the processes in protected mode. A program that a
+  process runs there runs alone, and gets temporary files in place of
+  pipe ends. Without the kernel, and in the other targets, `fork` and `pipe`
   fail with `ENOSYS` and `waitpid` with `ECHILD`; `posix_spawn` runs the
   program to its end, and `waitpid` then gives its exit code.
   Terminal attributes fail with `ENOTTY`. `execve` and the other `exec`

@@ -121,11 +121,16 @@ create_new(struct __msdos_regs *r)
 
 /* Calls DOS with *r (see local-msdos.h). Then delivers the signals that
  * wait, if there are any. */
+int (*__msdos_k32_dos)(struct __msdos_regs *r);
+
 int
 __msdos_int21(struct __msdos_regs *r)
 {
     int c;
-    if (((r->ax >> 8) & 0xff) == 0x60)
+    /* The kernel of 32-bit DOS serves the pipe calls (kernel32.c). */
+    if (__msdos_k32_dos && (c = __msdos_k32_dos(r)) >= 0)
+        ;
+    else if (((r->ax >> 8) & 0xff) == 0x60)
         c = truename(r);
     else if (((r->ax >> 8) & 0xff) == 0x5b)
         c = create_new(r);

@@ -62,6 +62,7 @@
 #include <unistd.h>
 #ifdef __DPMI__
 #include <dpmi.h>
+#include <fcntl.h>
 #endif
 
 extern char **environ;
@@ -303,7 +304,7 @@ dpmi_exec(int mode, const char *path, const char *tail, char * const envp[])
 }
 #endif
 
-#ifdef __MSDOS_KERNEL
+#if defined(__MSDOS_KERNEL) && !defined(__DPMI__)
 /* Tell the kernel that this process runs a program in place of itself
  * (ON 1), or that the program did not start (ON 0): KERNEL_EXEC. */
 static void
@@ -311,6 +312,71 @@ set_exec(int on)
 {
     uint16_t bx = (uint16_t)on, cx = 0, dx = 0;
     __msdos_kernel_call(__MSDOS_KEXEC, &bx, &cx, &dx);
+}
+#endif
+
+#if defined(__DPMI__) && defined(__MSDOS_KERNEL)
+/*
+ * In a session of the kernel of 32-bit DOS, a program that a process runs
+ * runs in real mode, and the kernel does not serve its pipe calls. Thus
+ * a standard handle that is a pipe end goes through a temporary file:
+ * the process reads a read end to its end into the file before the
+ * program runs, and writes the file of a write end to the pipe after.
+ */
+struct bridge {
+    int  saved; /* a copy of the pipe end, or -1 when not a pipe end */
+    int  end;   /* 0 for a read end, 1 for a write end */
+    char name[16];
+};
+
+/* Puts a temporary file in place of each standard handle that is a pipe
+ * end. Returns 0, or -1 with errno set. */
+static int
+bridge_start(struct bridge b[3])
+{
+    static char buf[512];
+    for (int fd = 0; fd < 3; fd++) {
+        b[fd].saved = -1;
+        int end = __msdos_k32_pipe_end(fd);
+        if (end < 0)
+            continue;
+        snprintf(b[fd].name, sizeof(b[fd].name), "K32P%04X.%03d", (unsigned)getpid() & 0xffff, fd);
+        int t = open(b[fd].name, O_RDWR | O_CREAT | O_TRUNC | O_BINARY, 0600);
+        if (t < 0)
+            return -1;
+        b[fd].end = end;
+        b[fd].saved = dup(fd);
+        if (end == 0) {
+            ssize_t n;
+            while ((n = read(fd, buf, sizeof(buf))) > 0)
+                write(t, buf, (size_t)n);
+            lseek(t, 0, SEEK_SET);
+        }
+        dup2(t, fd);
+        close(t);
+    }
+    return 0;
+}
+
+/* Puts the pipe ends back, after the program ended: writes the file of a
+ * write end to the pipe. */
+static void
+bridge_end(struct bridge b[3])
+{
+    static char buf[512];
+    for (int fd = 0; fd < 3; fd++) {
+        if (b[fd].saved < 0)
+            continue;
+        if (b[fd].end == 1) {
+            ssize_t n;
+            lseek(fd, 0, SEEK_SET);
+            while ((n = read(fd, buf, sizeof(buf))) > 0)
+                write(b[fd].saved, buf, (size_t)n);
+        }
+        dup2(b[fd].saved, fd);
+        close(b[fd].saved);
+        unlink(b[fd].name);
+    }
 }
 #endif
 
@@ -341,6 +407,16 @@ __msdos_exec(int mode, const char *path, const char *tail, char * const envp[])
     errno = ENOSYS;
     return -1;
 #elif defined(__DPMI__)
+#ifdef __MSDOS_KERNEL
+    if (__msdos_ksession) {
+        struct bridge b[3];
+        int r = bridge_start(b) < 0 ? -1 : dpmi_exec(P_WAIT, path, tail, envp ? envp : environ);
+        bridge_end(b);
+        if (mode == P_OVERLAY && r >= 0)
+            _exit(r);
+        return r;
+    }
+#endif
     return dpmi_exec(mode, path, tail, envp ? envp : environ);
 #else
     /* A blank file control block for the two FCBs of the child's PSP. */

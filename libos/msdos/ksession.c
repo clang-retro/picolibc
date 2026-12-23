@@ -46,6 +46,7 @@
 /* The pending signal table of sigcore.c, which the kernel sets. */
 extern volatile unsigned char __msdos_sig_async[_NSIG];
 
+#ifndef __DPMI__
 /*
  * Returns the segment of the data at P: DS for a near pointer.
  */
@@ -57,6 +58,7 @@ data_seg(const volatile void *p)
         __asm__("movw %%ds, %0" : "=r"(seg));
     return seg;
 }
+#endif
 
 /*
  * Starts a kernel session for this program, if none runs: gives the
@@ -70,6 +72,11 @@ __msdos_kernel_session(void)
 {
     if (__msdos_ksession)
         return 1;
+#ifdef __DPMI__
+    /* The kernel of 32-bit DOS knows the signal table (dpmi/kernel32.c). */
+    if (__msdos_k32_start())
+        return 0;
+#else
     if (!__msdos_kernel())
         return 0;
     uint16_t ax = __MSDOS_KMUX << 8 | __MSDOS_KSIGINIT;
@@ -87,6 +94,7 @@ __msdos_kernel_session(void)
      * as a plain DOS program. */
     if (ax)
         return 0;
+#endif
     __msdos_sig_init();
     __msdos_ksession = 1;
     return 1;
