@@ -40,7 +40,18 @@
  */
 
 #include <sys/cdefs.h>
+/*
+ * On some targets (AIX, MinGW and 16-bit x86) the compiler's float.h
+ * includes the C library's float.h with #include_next. Then there is
+ * no other float.h to include.
+ */
+#ifdef __has_include_next
+#if __has_include_next(<float.h>)
 #include_next <float.h>
+#endif
+#else
+#include_next <float.h>
+#endif
 
 #ifndef _FLOAT_H_
 #define _FLOAT_H_

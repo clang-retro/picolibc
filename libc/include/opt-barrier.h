@@ -110,7 +110,13 @@
 
 #else
 
-#if defined(__GNUC__)
+/*
+ * The 16-bit x86 code generator cannot give a far address to an "m"
+ * operand. The compact, large and huge models keep data in far memory,
+ * so they use the volatile barriers.
+ */
+#if defined(__GNUC__) \
+    && !(defined(__I86__) && (defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)))
 #define __OPT_BARRIER_ASM
 #endif
 
