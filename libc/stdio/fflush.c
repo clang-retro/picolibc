@@ -51,7 +51,7 @@ fflush(FILE *stream)
     if (stream == NULL) {
         extern FILE * const stdout __stdio_weak;
         extern FILE * const stderr __stdio_weak;
-        int                 ret = 0;
+        int                        ret = 0;
         /* Streams stay open, so they are still flushed later */
         if (__bufio_flush_all && __bufio_flush_all() != 0)
             ret = EOF;

@@ -67,7 +67,7 @@ typedef __off_t off_t;
 #define MAP_ANONYMOUS 0x020 /* not backed by any file */
 #define MAP_ANON      MAP_ANONYMOUS
 #if __BSD_VISIBLE
-#define MAP_STACK     0x040 /* memory for a stack (OpenBSD needs it) */
+#define MAP_STACK 0x040 /* memory for a stack (OpenBSD needs it) */
 #endif
 
 /*

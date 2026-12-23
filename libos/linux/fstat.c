@@ -49,7 +49,7 @@ fstat(int fd, struct stat *statbuf)
      * of failing with EFAULT in late 2025, so pass "" to stay portable.
      */
     ret = _syscall(LINUX_SYS_statx, fd, "", LINUX_AT_EMPTY_PATH | LINUX_AT_STATX_SYNC_AS_STAT,
-                  LINUX_STATX_BASIC_STATS, &statxbuf);
+                   LINUX_STATX_BASIC_STATS, &statxbuf);
 #ifdef LINUX_HAS_KSTAT
     if (ret < 0 && errno == ENOSYS) {
         struct __kernel_stat kstatbuf;

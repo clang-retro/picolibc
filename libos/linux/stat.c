@@ -42,7 +42,7 @@ stat(const char *path, struct stat *statbuf)
     int                   ret;
 
     ret = _syscall(LINUX_SYS_statx, LINUX_AT_FDCWD, path, LINUX_AT_STATX_SYNC_AS_STAT,
-                  LINUX_STATX_BASIC_STATS, &statxbuf);
+                   LINUX_STATX_BASIC_STATS, &statxbuf);
 #ifdef LINUX_HAS_KSTAT
     if (ret < 0 && errno == ENOSYS) {
         struct __kernel_stat kstatbuf;

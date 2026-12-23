@@ -42,11 +42,11 @@
 #include <string.h>
 #include <sys/_initfini.h>
 
-uint16_t   __msdos_psp;
-uint16_t   __msdos_psp_sel;
+uint16_t      __msdos_psp;
+uint16_t      __msdos_psp_sel;
 extern char **environ; /* libc/stdlib/environ.c defines it */
 
-extern int main(int, char **, char **);
+extern int    main(int, char **, char **);
 
 /* Most arguments a command line (at most 126 bytes) can hold. */
 #define MAX_ARGS 64

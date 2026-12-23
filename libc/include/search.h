@@ -93,10 +93,10 @@ void tdestroy(posix_tnode *, void (*)(void *)) __picolibc_export;
 #endif
 /* Linear search of *__nelp elements of __width bytes at __base; lsearch
    adds __key at the end when it is not there. */
-void  *lfind(const void *__key, const void *__base, size_t *__nelp, size_t __width,
-             __compar_fn_t __compar) __picolibc_export;
-void  *lsearch(const void *__key, void *__base, size_t *__nelp, size_t __width,
-               __compar_fn_t __compar) __picolibc_export;
+void *lfind(const void *__key, const void *__base, size_t *__nelp, size_t __width,
+            __compar_fn_t __compar) __picolibc_export;
+void *lsearch(const void *__key, void *__base, size_t *__nelp, size_t __width,
+              __compar_fn_t __compar) __picolibc_export;
 _END_STD_C
 
 #endif /* !_SEARCH_H_ */
