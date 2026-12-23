@@ -44,7 +44,7 @@ uint16_t __msdos_stack_top;
 #endif
 extern char **environ; /* libc/stdlib/environ.c defines it */
 
-extern int main(int, char **, char **);
+extern int    main(int, char **, char **);
 
 /* Bytes free between the heap and the stack in a .COM program. */
 #define COM_STACK 2048
