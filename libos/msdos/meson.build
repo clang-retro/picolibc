@@ -156,7 +156,11 @@ if host_machine.cpu_family() == 'x86'
     'dpmi' / 'dpmi.c',
     'dpmi' / 'int21.S',
     'dpmi' / 'int21.c',
+    'dpmi' / 'kernel32.c',
+    'dpmi' / 'kswitch.S',
     'dpmi' / 'sigint.S',
+    'kernel.c',
+    'ksession.c',
     # Atomic operations, thread-local variables, getcontext and the others
     # of the UNIX layer, which has the code for each CPU.
     '..' / 'unix' / 'unix-atomic.c',

@@ -48,6 +48,8 @@
 	.text
 	.globl	_start
 _start:
+	/* The top of the stack, the end of the data of the program. */
+	movl	%esp, __msdos_dpmi_stack_top
 	movw	%es, __msdos_psp_sel
 	/* The C code takes ES to be the data segment, as DS is. */
 	pushl	%ds
@@ -85,6 +87,16 @@ __fini_array_start:
 	.p2align 2
 	.globl	__fini_array_end
 __fini_array_end:
+
+	/* The start of the data of the program (.data, .bss and the stack),
+	 * which the kernel of 32-bit DOS copies for each process
+	 * (kernel32.c). Only the constructor tables can come before it. */
+	.data
+	.p2align 2
+	.globl	__msdos_dpmi_data_first, __msdos_dpmi_stack_top
+__msdos_dpmi_data_first:
+__msdos_dpmi_stack_top:
+	.long	0
 
 	/* The stack: the linker's option stack sets its size. */
 	.section .stack,"aw",@nobits
