@@ -47,7 +47,7 @@ struct pollfd {
     short revents;
 };
 
-typedef __size_t nfds_t;
+typedef __picolibc_size_t nfds_t;
 
 #define POLLIN   0x0001
 #define POLLPRI  0x0002
@@ -57,7 +57,7 @@ typedef __size_t nfds_t;
 #define POLLHUP  0x0010
 #define POLLNVAL 0x0020
 
-#if _XOPEN_SOURCE
+#if __XSI_VISIBLE || __POSIX_VISIBLE >= 200809
 #define POLLRDNORM 0x0040
 #define POLLRDBAND 0x0080
 #define POLLWRNORM 0x0100

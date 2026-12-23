@@ -37,31 +37,47 @@ tests = [
   'test-argv',
   'test-assert',
   'test-atomic',
+  'test-c17-names',
   'test-environ',
   'test-except',
+  'test-float-runtime',
   'test-getdate',
   'test-getopt',
   'test-hello',
+  'test-header-param-names',
   'test-hosted-exit',
   'test-lseek64-linux',
   'test-lseek-overflow',
   'test-ssize-max',
   'test-hosted-exit-fail',
   'test-ilp32',
+  'test-libgen-basename',
+  'test-math-generic',
   'test-raise',
   'test-regex',
   'test-riscv-jvt',
   'test-scmpu',
   'test-setjmp',
+  'test-setjmp-iso',
+  'test-siglongjmp',
+  'test-ssp-pedantic',
   'test-strftime',
+  'test-strict-posix',
+  'test-strict-xsi',
   'test-thread-safety',
   'test-time',
   'test-time2',
   'test-timegm',
   'test-tls',
+  'test-types-size_t',
+  'test-types-wint_t',
   'test-uchar',
+  'test-visibility-iso',
+  'test-visibility-posix',
+  'test-visibility-xsi',
   'test-wcsftime',
   'test-wctomb',
+  'test-wint_t',
 ]
 
 tests_should_fail = [
@@ -109,12 +125,24 @@ test_extra_src = {
   'test-ilp32': ['test-ilp32-sub.c']
 }
 
+# Strict C99 with -pedantic-errors. -Wno-keyword-macro is for clang
+# and the '#define unsigned signed' in <sys/_types.h>
+
+test_pedantic_c_args = cc.get_supported_arguments([
+  '-std=c99',
+  '-pedantic-errors',
+  '-Wno-keyword-macro'])
+
 test_extra_c_args = {
   'test-argv': ['-DEXPECT_PROG="test-argv"'],
   'test-argv-no-flash': ['-DEXPECT_PROG="test-argv-no-flash"'],
   'test-thread-safety': test_thread_safety_cflags,
   'test-ubsan': test_ubsan_cflags,
   'test-ubsan-no-flash': test_ubsan_cflags,
+  'test-math-generic': test_pedantic_c_args,
+  'test-ssp-pedantic': test_pedantic_c_args,
+  # A <stddef.h> that ignores __need_wint_t
+  'test-wint_t': ['-I' + meson.current_source_dir() / 'stddef-wrapper'],
 }
 
 if oslib_test_variant == 'linux'
@@ -136,15 +164,54 @@ if host_cpu_family == 'aarch64' and test_machine == 'fvp'
   check_aarch64_fvp_page_table = find_program('check-aarch64-fvp-page-table.py')
 endif
 
+# C23 deprecates asctime and ctime but earlier versions of C don't:
+# check that time.h only marks them deprecated when compiling as C23.
+# Each check needs a compiler that supports the language version.
+check_deprecated = find_program(meson.project_source_root() / 'scripts' / 'check-deprecated')
+
+# With hardware float, float math must not use software double or
+# 64-bit integer to float conversions (likewise double with hardware
+# double)
+check_soft_fp = find_program(meson.project_source_root() / 'scripts' / 'check-soft-fp')
+
+# libm's internal helpers must not take names from the application
+check_libm_names = find_program(meson.project_source_root() / 'scripts' / 'check-libm-names')
+time_deprecated_src = meson.current_source_dir() / 'test-time-deprecated.c'
+time_deprecated_cmd = cc.cmd_array() + c_args + inc_args
+
+if cc.has_argument('-std=c17')
+  test('test-time-deprecated-c17',
+       check_deprecated,
+       args: ['not-deprecated', time_deprecated_src] + time_deprecated_cmd + ['-std=c17'],
+       suite: 'headers')
+endif
+
+if cc.has_argument('-std=c23') and cc.has_function_attribute('deprecated')
+  test('test-time-deprecated-c23',
+       check_deprecated,
+       args: ['deprecated', time_deprecated_src] + time_deprecated_cmd + ['-std=c23'],
+       suite: 'headers')
+endif
+
 test_skip_native = [
+  'test-libgen-basename',
+  'test-math-generic',
+  'test-ssp-pedantic',
   'test-stack-smash',
+  'test-strict-posix',
+  'test-strict-xsi',
   'test-thread-safety',
   'test-tls',
   'test-ubsan',
+  'test-c17-names',
+  'test-header-param-names',
+  'test-types-size_t',
+  'test-types-wint_t',
 ]
 
 test_skip_lockvalid = [
   'test-hello',
+  'test-math-generic',
   'test-thread-safety',
   ]
 
@@ -177,6 +244,18 @@ foreach params : targets
   _c_args = target_c_args + get_variable('test_c_args' + target, test_c_args)
   _link_args = target_c_args + _lib_files + get_variable('test_link_args' + target, test_link_args)
   _link_depends = get_variable('test_link_depends' + target, test_link_depends) + _libs
+
+  # sanitizer handlers format values with double, so skip it there
+  if nm.found() and (c_sanitize_flags == [] or sanitize_trap_on_error)
+    test('check-soft-fp' + target,
+         check_soft_fp,
+         args: [nm.full_path(), get_variable('lib_c_link' + target), '--'] + cc.cmd_array() + target_c_args,
+         suite: 'test-math')
+    test('check-libm-names' + target,
+         check_libm_names,
+         args: [nm.full_path(), get_variable('lib_c_link' + target), '--'] + cc.cmd_array() + target_c_args,
+         suite: 'test-math')
+  endif
   if have_cplusplus
     _cpp_args = target_c_args + get_variable('test_cpp_args' + target, test_cpp_args)
   endif
@@ -211,7 +290,7 @@ foreach params : targets
   # it is incompatible with the minimal crt0 when using stdout
   # (which lock-valid.c uses).
 
-  if is_variable('crt0_minimal' + target) and not posix_console and crt0_test_variant == 'semihost'
+  if is_variable('crt0_minimal' + target) and not posix_console and crt0_test_variant == 'semihost' and have_attr_ctor_dtor
     _objs_minimal = [get_variable('crt0_minimal'+ target)]
     t1 = 'constructor-skip'
 
@@ -346,6 +425,19 @@ foreach params : targets
            env: test_env)
     endif
 
+    t1 = 'test-math-cplusplus'
+    t1_src = t1 + '.cpp'
+    test(t1 + target,
+         executable(t1 + target, t1_src,
+                    cpp_args: _cpp_args,
+                    link_args: _cpp_args + _link_args,
+                    objects: _objs,
+                    link_depends: _link_depends,
+                    include_directories: inc),
+         depends: bios_bin,
+         suite: 'test',
+         env: test_env)
+
     t1 = 'test-cdefs-cxx03'
     t1_src = t1 + '.cpp'
     _cxx03_args = _cpp_args + ['-std=c++03']
@@ -359,6 +451,32 @@ foreach params : targets
          depends: bios_bin,
          suite: 'test',
          env: test_env)
+
+    # The C++ math names in the default and C++98 modes, and left to the
+    # application in strict C++98 and C++20 (which turns on C23 in C)
+    foreach t1, _math_std : {'test-cplusplus-math': '',
+                             'test-cplusplus-math-gnu++98': 'gnu++98',
+                             'test-cplusplus-math-strict-c++98': 'c++98',
+                             'test-cplusplus-math-strict-c++20': 'c++20'}
+      _math_args = _cpp_args
+      if _math_std != ''
+        if not cpp.has_argument('-std=' + _math_std)
+          continue
+        endif
+        _math_args += ['-std=' + _math_std]
+      endif
+      _math_src = t1.contains('strict') ? 'test-cplusplus-math-strict.cpp' : 'test-cplusplus-math.cpp'
+      test(t1 + target,
+           executable(t1 + target, _math_src,
+                      cpp_args: _math_args,
+                      link_args: _math_args + _link_args,
+                      objects: _objs,
+                      link_depends: _link_depends,
+                      include_directories: inc),
+           depends: bios_bin,
+           suite: 'test',
+           env: test_env)
+    endforeach
   endif
 
   foreach t1 : tests

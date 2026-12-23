@@ -41,8 +41,8 @@ int
 link(const char *path1, const char *path2)
 {
 #ifdef LINUX_SYS_link
-    return syscall(LINUX_SYS_link, path1, path2);
+    return _syscall(LINUX_SYS_link, path1, path2);
 #else
-    return syscall(LINUX_SYS_linkat, LINUX_AT_FDCWD, path1, LINUX_AT_FDCWD, path2, 0);
+    return _syscall(LINUX_SYS_linkat, LINUX_AT_FDCWD, path1, LINUX_AT_FDCWD, path2, 0);
 #endif
 }

@@ -36,6 +36,7 @@ set(tests
   test-memchr
   test-memchr-simple
   test-memmem
+  test-memmove
   test-memset
   test-strchr
   test-strncpy
@@ -49,6 +50,10 @@ set(tests
   test-strncat_s
   test-strncpy_s
   test-strnlen_s
+  test-strsep
+  test-strsignal
+  test-strverscmp
+  test-wcwidth
   )
 
 foreach(test IN LISTS tests)

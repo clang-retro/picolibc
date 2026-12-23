@@ -37,5 +37,6 @@ nav:
   - OS-9 and the Philips CD-i: os9.md
   - SGI IRIX: irix.md
   - Building: building.md
+  - Upstream merges: upstream.md
   - API reference: api/index.html
   - All clang-retro projects: https://clang-retro.github.io/

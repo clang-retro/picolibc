@@ -41,5 +41,5 @@ killpg(int pgrp, int sig)
     /* Signal 0 checks the processes only: it is 0 on Linux too. */
     if (sig != 0)
         sig = _signal_to_linux(sig);
-    return syscall(LINUX_SYS_kill, -pgrp, sig);
+    return _syscall(LINUX_SYS_kill, -pgrp, sig);
 }

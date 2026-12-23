@@ -34,12 +34,6 @@
 # OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
-dir="$(dirname "$0")"
-
-if $dir/check-ci "$1"; then
-    exit 77
-fi
-
 fvp_exe="FVP_Base_RevC-2xAEMvA"
 
 # select the program
@@ -84,21 +78,3 @@ $fvp_exe --quiet --application "$elf" --parameter "$cmdline_param=program-name $
     --parameter "cluster1.NUM_CORES=0" \
     --parameter "bp.secure_memory=0" \
     --parameter "cluster0.cpu0.CONFIG64=0"
-
-result=$?
-if [ $result != 0 ]; then
-    case "$elf" in
-        *test-argv*|*test-getrlimit*|*test-ftrunc*|*test-access*|*test-dirent*|*test-scmpu*|*test-setrlimit*|*test-lseek-overflow*|*test-getcwd*|*test-statvfs*|*test-sprintf-percent-n*|*test-long-long-int*|*iconvjp*|*semihost-exit-extended*)
-            result=77
-            ;;
-        *test-fread-fwrite*|*posix-io*|*semihost-seek*)
-            echo "SYS_SEEK broken in FVP"
-            result=77
-            ;;
-        *semihost-gettimeofday*)
-            echo "SYS_ELAPSED broken in FVP"
-            result=77
-            ;;
-    esac
-fi
-exit $result

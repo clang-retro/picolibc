@@ -1,0 +1,131 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Copyright © 2025 Keith Packard
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above
+ *    copyright notice, this list of conditions and the following
+ *    disclaimer in the documentation and/or other materials provided
+ *    with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+ * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+ * OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+load "../common/test-complex.5c"
+
+/* Worst cases found by an accuracy search against MPFR */
+complex[*][2] worst_values = {
+	/* binary32 */
+	{ cmplx(-0x1.4131a0p-4, -0x1.5e9770p+2), cmplx(-0x1.1c79c0p+4, 0x1.fe2864p+2) },
+	{ cmplx(-0x1.958c42p-6, -0x1.85f1e8p-1), cmplx(-0x1.81eac2p+3, -0x1.06f864p+1) },
+	{ cmplx(-0x1.000006p+0, 0x1.6d589cp-1), cmplx(0x1.0627b0p+5, 0) },
+	{ cmplx(0x1.f0084cp-5, 0x1.b91deap+2), cmplx(-0x1.51f40cp+3, 0x1.5c0402p-2) },
+	{ cmplx(-0x1.7094c2p-3, 0x1.f7a3d8p-1), cmplx(0x1.395144p+4, -0x1.0f62c0p+4) },
+	{ cmplx(0x1.6bc604p-4, 0x1.5ff366p-4), cmplx(0x1.0fd55ap+4, -0x1.cd5ae8p+2) },
+	/* binary64 */
+	{ cmplx(-0x1.501cd24787ae30p-1, -0x1.823a7488cdbd10p-1), cmplx(0x1.476e3aff836340p+3, 0x1.97067587939c00p-1) },
+	{ cmplx(-0x1.9d59597a351e00p-1, 0x1.2e22feddf32570p-1), cmplx(0x1.30ef01fdd91240p+3, 0x1.264ded68cbf8c0p+4) },
+	{ cmplx(-0x1.e2871092241af0p-1, -0x1.5668e8ef0f67c0p-2), cmplx(-0x1.e0626154cb2500p+2, -0x1.71164181397e20p+2) },
+	{ cmplx(-0x1.99df8ad3500790p+1, -0x1.74fc0a11bf1fa0p-6), cmplx(0x1.b0000000000000p+4, 0) },
+	{ cmplx(0x1.caf270c8e869f0p-1, -0x1.b2a68d47b90370p+2), cmplx(-0x1.62c976605c6290p-3, 0x1.507c5d82a87160p-5) },
+	{ cmplx(0x1.d23f27258421d0p-2, -0x1.c7d91e31f4b630p-1), cmplx(-0x1.17bb59157d0800p+6, 0) },
+	/* worst cases before exp, cos and sin were pairs */
+	{ cmplx(-0x1.1c7932p-1, 0x1.a9b2b6p-1), cmplx(-0x1.000000p+4, 0) },
+	{ cmplx(0x1.20b5abef9bd8d0p+0, 0), cmplx(0x1.09c4fade9dc180p-21, -0x1.5382a9c0ab3190p-5) },
+	/* worst cases with the pairs */
+	{ cmplx(-0x1.f946c080523410p+0, 0x1.3c36346a302890p+2), cmplx(0x1.b97a72f8e81200p+2, -0x1.0fe58c170fa5a0p+4) },
+	{ cmplx(-0x1.9a7e5f2503f865ecp+2, -0x1.00000000000012f0p+0), cmplx(0x1.e0p+3, 0) },
+	/* bases next to an axis to powers whose angle lands next to a zero of cos or sin */
+	{ cmplx(-1, 0x1.8p-966), cmplx(1.5, -0.25) },
+	{ cmplx(-1, 0x1.4p-16383), cmplx(1.5, -0.25) },
+	{ cmplx(-1, 0x1.8p-60), cmplx(1.5, -0.25) },
+	{ cmplx(-1, 0x1.8p-30), cmplx(1.5, -0.25) },
+	{ cmplx(-1, -0x1p-100), cmplx(2.5, 0.5) },
+	{ cmplx(1, 0x1p-100), cmplx(3.5, 0) },
+	{ cmplx(0x1p-100, 1), cmplx(1.5, -0.25) },
+	{ cmplx(-0x1p-100, -1), cmplx(5.5, 0.125) },
+	{ cmplx(-0x1.000000p+0, 0x1.4680a8p-27), cmplx(3.5, 0) },
+	{ cmplx(-0x1.fffedap-1, -0x1.62fec2p-28), cmplx(22, 0) },
+	{ cmplx(0x1.000000p+0, 0x1.0d9ffap-3), cmplx(-24, 0) },
+	/* near underflow, where the exact products lost bits without subnormals */
+	{ cmplx(0x1.f784p-126, 0x1.dcf922p+4), cmplx(0x1.c4ea9ep+27, 0) },
+	{ cmplx(0x1.f6a5a6p+119, -0x1.6aef06p-19), cmplx(3, 0) },
+	{ cmplx(0x1.60c6a4p+25, 0x1.a42862p-121), cmplx(0x1.100e66p+3, -0x1.0d92c4p-125) },
+	{ cmplx(-0x1.4b4d6aa8d9bafp-335, -0x1.8b926d6d73a92p+709), cmplx(2, 0) },
+	{ cmplx(0x1.658660a00ad7ep+959, -0x1.5e8136ab6a6d9p-69), cmplx(0x1.0c75ca07c375ap+1, -0x1.cf271aa710b78p-1006) },
+	/* angles below the subnormals beside a finite part */
+	{ cmplx(0x1.831ad6p+98, -0x1.36ed0ep-79), cmplx(2, 0) },
+	{ cmplx(-0x1.1521b8p+95, 0x1.89beb6p-66), cmplx(3, 0) },
+	{ cmplx(0x1.2c376e26dfa12p+648, 0x1.d9283ddc63123p-969), cmplx(2, 0) },
+	{ cmplx(-0x1.a83c06efa8e8fp+519, -0x1.361937bf9a577p-976), cmplx(3, 0) },
+	/*
+	 * Worst cases of the sampled MPC survey at 5bdbc6733f, with the
+	 * math-float-path (double, float, fixed), part and ulp error
+	 * of each, the largest of 4 x 250000 random inputs
+	 */
+	/* binary32 */
+	{ cmplx(-0x1.3ba9bcp-1, 0x1.adbcccp+124), cmplx(0x1.de50b4p-3, -0x1.bd1728p+4) },	/* double im 0.522 */
+	{ cmplx(0x1.05174ep+118, -0x1.29bd08p+124), cmplx(-0x1.20baap-1, -0x1.32a16ap+4) },	/* double re 0.513 */
+	{ cmplx(-0x1.fdbf74p-1, 0x1.7fc27ap-4), cmplx(0x1.d59586p+3, -0x1.135ffap+1) },	/* float im 0.768 */
+	{ cmplx(-0x1.e4ba56p-5, 0x1.f67e4p-6), cmplx(-0x1.cp+4, 0) },	/* float re 0.746 */
+	{ cmplx(-0x1.9d2b84p+111, -0x1.ba67e8p+54), cmplx(0x1.bbe08p-2, -0x1.4074aep-4) },	/* fixed im 0.524 */
+	{ cmplx(-0x1.69ab4p+2, -0x1.03c3fcp+26), cmplx(-0x1.884412p-26, 0x1.3b67a2p-6) },	/* fixed re 0.523 */
+	/* binary64 */
+	{ cmplx(0x1.262cdeab8c22p+70, -0x1.000001994706dp+0), cmplx(-0x1.55b72a9ef19ecp+3, 0x1.d27028846dd04p+3) },	/* double im 0.739 */
+	{ cmplx(0x1.7c2bacf4889b9p+1, -0x1.14ffc3eb60fc2p-5), cmplx(-0x1.197f4d61c6746p+6, 0) },	/* double re 0.758 */
+	{ cmplx(0x1.76b33436aea18p-131, 0x1.0000000000011p+0), cmplx(0x1.2fa8c0f1c253cp+3, -0x1.1604cd10baf1fp+4) },	/* fixed im 0.504 */
+	{ cmplx(0x1.bf6cbe25add99p-3, -0x1.7037a00358b94p-3), cmplx(-0x1p+4, 0) },	/* fixed re 0.504 */
+	/* binary80 */
+	{ cmplx(0x1.68bc7971908d1ffp-2, 0x1.df2d82e4cd777cdep-1), cmplx(-0x1.38c53c8d8991ap+3, 0x1.ecca235d08458p+2) },	/* double im 0.764 */
+	{ cmplx(-0x1.07eca9e83ba6c0f2p+2, -0x1.ffff5e76a4606acep-1), cmplx(0x1.7b3c2d6413bd6p+7, 0) },	/* double re 0.740 */
+};
+
+void
+main()
+{
+	real to_rad = pi_value(prec) / imprecise(180, prec);
+
+	for (real rx = 1e-5; rx < 1e5; rx *= 1111) {
+		real rxi = imprecise(rx, prec);
+		for (real ax = 2; ax < 360; ax += 63) {
+			real 		axi = imprecise(ax, prec);
+			complex  	x = polar  (rxi, axi * to_rad);
+			for (real ry = 1e-5; ry < 1e5; ry *= 1111) {
+				real ryi = imprecise(ry, prec);
+				for (real ay = 2; ay < 360; ay += 126) {
+					real 		ayi = imprecise(ay, prec);
+					complex  	y = polar  (ryi, ayi * to_rad);
+					compute_complex_complex(x, y, Complex::pow);
+				}
+			}
+		}
+	}
+	for (int i = 0; i < dim(worst_values); i++)
+		compute_complex_complex(worst_values[i][0], worst_values[i][1], Complex::pow);
+	split_reduce = false;
+	split_complex_complex(Complex::pow);
+}
+
+main();

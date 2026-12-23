@@ -8,6 +8,8 @@
 #ifndef _COMPLEX_H
 #define _COMPLEX_H
 
+#define __STDC_VERSION_COMPLEX_H__ 202311L
+
 #include <sys/cdefs.h>
 
 #define complex    _Complex
@@ -114,7 +116,7 @@ double         creal(double complex) __picolibc_export;
 float          crealf(float complex) __picolibc_export;
 
 #if __ISO_C_VISIBLE >= 2011
-#if __HAVE_BUILTIN_COMPLEX
+#ifdef __HAVE_BUILTIN_COMPLEX
 #define CMPLX(r, i)  __builtin_complex((double)(r), (double)(i))
 #define CMPLXF(r, i) __builtin_complex((float)(r), (float)(i))
 #define CMPLXL(r, i) __builtin_complex((long double)(r), (long double)(i))
@@ -138,8 +140,6 @@ long double complex cprojl(long double complex) __picolibc_export;
 long double         creall(long double complex) __picolibc_export;
 long double complex conjl(long double complex) __picolibc_export;
 long double         cimagl(long double complex) __picolibc_export;
-
-#ifdef __HAVE_LONG_DOUBLE_MATH
 long double         cargl(long double complex) __picolibc_export;
 long double complex casinl(long double complex) __picolibc_export;
 long double complex cacosl(long double complex) __picolibc_export;
@@ -159,7 +159,6 @@ long double complex cpowl(long double complex, long double complex) __picolibc_e
 #if __GNU_VISIBLE
 long double complex clog10l(long double complex) __picolibc_export;
 #endif
-#endif /* __HAVE_LONG_DOUBLE_MATH */
 
 #endif /* __HAVE_LONG_DOUBLE */
 

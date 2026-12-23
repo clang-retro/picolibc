@@ -54,6 +54,7 @@ inc_headers = [
   'fastmath.h',
   'fcntl.h',
   'fenv.h',
+  'float.h',
   'fnmatch.h',
   'getopt.h',
   'glob.h',
@@ -106,7 +107,7 @@ inc_headers = [
 ]
 
 if have_complex
-  inc_headers += ['complex.h']
+  inc_headers += ['complex.h', 'tgmath.h']
 endif
 
 inc_headers += ['picotls.h']
@@ -136,6 +137,13 @@ if enable_cdefs_tests
 
       test(test_name,
            validate_cdefs,
+           args: [meson.current_source_dir() / header] + cc.cmd_array() + c_args + inc_args,
+           suite: 'headers')
+    endif
+    # regdef.h and utmp.h need headers only some systems supply
+    if not header.startswith('_') and header not in ['regdef.h', 'utmp.h']
+      test('check-wundef-' + header,
+           check_wundef,
            args: [meson.current_source_dir() / header] + cc.cmd_array() + c_args + inc_args,
            suite: 'headers')
     endif

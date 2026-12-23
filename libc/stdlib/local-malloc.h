@@ -34,6 +34,7 @@
 #define _DEFAULT_SOURCE
 #include <assert.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>
@@ -77,7 +78,7 @@
 static inline unsigned int
 up_pot(size_t x)
 {
-#if __HAVE_BUILTIN_CONSTANT_P
+#ifdef __HAVE_BUILTIN_CONSTANT_P
     if (__builtin_constant_p(x))
         return UP_POT(x);
 #endif
@@ -169,8 +170,11 @@ typedef struct malloc_chunk {
 /* Maximum chunk size */
 #define MALLOC_CHUNK_MAX __align_down(SIZE_MAX - MALLOC_HEAD_SIZE, MALLOC_CHUNK_ALIGN)
 
-/* Maximum allocation size */
-#define MALLOC_ALLOC_MAX (MALLOC_CHUNK_MAX - MALLOC_HEAD_SIZE)
+/* Maximum allocation size, at most PTRDIFF_MAX so that indexing an object can't overflow */
+#define MALLOC_ALLOC_MAX                                       \
+    ((size_t)PTRDIFF_MAX < MALLOC_CHUNK_MAX - MALLOC_HEAD_SIZE \
+         ? (size_t)PTRDIFF_MAX                                 \
+         : MALLOC_CHUNK_MAX - MALLOC_HEAD_SIZE)
 
 static inline size_t *
 _size_ref(chunk_t *chunk)
@@ -270,6 +274,9 @@ extern chunk_t *__malloc_bucket_list[NUM_BUCKET_POT];
 #endif
 
 bool __malloc_grow_chunk(chunk_t *c, size_t new_size);
+
+/* Add a free chunk to the free lists; the caller holds the malloc lock */
+void __malloc_insert_free(chunk_t *c);
 
 /* Work around compiler optimizing away stores to 'size' field before
  * call to free.

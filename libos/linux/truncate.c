@@ -45,5 +45,5 @@ truncate(const char *path, off_t length)
         errno = EFBIG;
         return -1;
     }
-    return syscall(LINUX_SYS_truncate, path, (long)length);
+    return _syscall(LINUX_SYS_truncate, path, (long)length);
 }

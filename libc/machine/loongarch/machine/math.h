@@ -37,6 +37,14 @@
 #define _MACHINE_MATH_H_
 
 #ifndef __loongarch_soft_float
+#define __FLOAT_HW 1
+#endif
+
+#ifdef __loongarch_double_float
+#define __DOUBLE_HW 1
+#endif
+
+#ifndef __loongarch_soft_float
 
 #ifdef __MATH_ERRNO
 #include <errno.h>
@@ -62,7 +70,7 @@
 #if __loongarch_frlen >= 64
 
 /* anything with a 64-bit FPU has FMA */
-#define __HAVE_FAST_FMA 1
+#define __DOUBLE_FAST_FMA 1
 
 #define _fclass_d(_x)                                          \
     (__extension__({                                           \
@@ -76,7 +84,7 @@
 #if __loongarch_frlen >= 32
 
 /* anything with a 32-bit FPU has FMAF */
-#define __HAVE_FAST_FMAF 1
+#define __FLOAT_FAST_FMA 1
 
 #define _fclass_f(_x)                                          \
     (__extension__({                                           \
@@ -112,7 +120,7 @@ __declare_extern_inline(double)
 fmax(double x, double y)
 {
     double result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignaling(x) || __issignaling(y))
         return x + y;
 
     __asm__ volatile("fmax.d\t%0, %1, %2" : "=f"(result) : "f"(x), "f"(y));
@@ -123,7 +131,7 @@ __declare_extern_inline(double)
 fmin(double x, double y)
 {
     double result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignaling(x) || __issignaling(y))
         return x + y;
 
     __asm__ volatile("fmin.d\t%0, %1, %2" : "=f"(result) : "f"(x), "f"(y));
@@ -219,7 +227,7 @@ __declare_extern_inline(float)
 fmaxf(float x, float y)
 {
     float result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignalingf(x) || __issignalingf(y))
         return x + y;
 
     __asm__ volatile("fmax.s\t%0, %1, %2" : "=f"(result) : "f"(x), "f"(y));
@@ -230,7 +238,7 @@ __declare_extern_inline(float)
 fminf(float x, float y)
 {
     float result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignalingf(x) || __issignalingf(y))
         return x + y;
 
     __asm__ volatile("fmin.s\t%0, %1, %2" : "=f"(result) : "f"(x), "f"(y));

@@ -1,0 +1,138 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Copyright © 2026 Keith Packard
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above
+ *    copyright notice, this list of conditions and the following
+ *    disclaimer in the documentation and/or other materials provided
+ *    with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+ * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+ * OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+load "../common/test-float.5c"
+
+vector_modes = true;
+
+/* Round to an integer in the current rounding mode, ties to even when rounding to nearest */
+real
+rint(real x)
+{
+	if (is_nan(x))
+		raise nan();
+	x = in_format(x);
+	if (abs(x) >= plus_inf || abs(x) <= plus_zero)
+		return x;
+	int y = floor(x);
+	real d = x - y;
+	switch (current_mode) {
+	case RN:
+		if (d > 0.5 || (d == 0.5 && (y & 1) != 0))
+			y += 1;
+		break;
+	case RU:
+		if (d != 0)
+			y += 1;
+		break;
+	case RD:
+		break;
+	case RZ:
+		if (d != 0 && x < 0)
+			y += 1;
+		break;
+	}
+	/* Zero results keep the sign of x */
+	if (y == 0)
+		return copysign(plus_zero, x);
+	return y;
+}
+
+/* Ties, values near integers and near the limits of long and long long */
+void
+round_inputs(void(real) f)
+{
+	/* the values test-rint and test-rounding-mode checked */
+	real[*] extra = {
+		0.25, 0.5, 0.75, 1.5, 2.5, 3,
+		0x1.fffffffffffffp51, 0x1.0000000000001p52, 0x1p300,
+		0x1.fffffep22, 0x1p100,
+		1, 1/3, 2/3,
+	};
+	for (int i = 0; i < dim(extra); i++) {
+		f(extra[i]);
+		f(-extra[i]);
+	}
+	real[*] edges = edge_values();
+	for (int i = 0; i < dim(edges); i++)
+		f(edges[i]);
+	for (int k = 0; k <= 8; k++) {
+		for (real frac = 0.25; frac < 1; frac += 0.25) {
+			f(k + frac);
+			f(-(k + frac));
+		}
+	}
+	for (int b = 0; b <= 113; b++) {
+		for (real frac = 0.25; frac < 1; frac *= 2) {
+			real value = 2**b - frac;
+			f(value);
+			f(-value);
+			value = 2**b + frac;
+			f(value);
+			f(-value);
+		}
+	}
+	int[*] bits = { 31, 32, 63, 64 };
+	real[*] offsets = { -1.5, -1, -0.5, -0.25, 0, 0.25, 0.5, 1, 1.5 };
+	for (int i = 0; i < dim(bits); i++) {
+		for (int j = 0; j < dim(offsets); j++) {
+			f(2**bits[i] + offsets[j]);
+			f(-(2**bits[i]) + offsets[j]);
+		}
+	}
+}
+
+void
+compute(real x)
+{
+	compute_real_one(x, rint);
+}
+
+/* Special cases, with the exceptions and errno they raise */
+void
+specials()
+{
+	special_real_one(nan_arg, nan_arg, 0, 0, 0);
+	special_real_one(snan_arg, nan_arg, E_INVALID, 0, 0);
+	special_real_one(plus_inf, plus_inf, 0, 0, 0);
+	special_real_one(minus_inf, minus_inf, 0, 0, 0);
+	special_real_one(big_arg, (poly[*]) { big_arg, big_arg, big_arg, big_arg }, 0, 0, 0);
+	special_real_one(neg_arg(big_arg), (poly[*]) { neg_arg(big_arg), neg_arg(big_arg), neg_arg(big_arg), neg_arg(big_arg) }, 0, 0, 0);
+	special_real_one(0.5, (poly[*]) { plus_zero, 1, plus_zero, plus_zero }, 0, 0, 0);
+	special_real_one(0.5, (poly[*]) { plus_zero, 1, plus_zero, plus_zero }, 0, 0, 0);
+}
+
+specials();
+round_inputs(compute);

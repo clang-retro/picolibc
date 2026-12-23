@@ -50,14 +50,14 @@ if cc.get_define('__HUGE__') == ''
   ]
 endif
 
-foreach params : targets
+foreach params : lib_variants
   target = params['name']
   target_dir = params['dir']
   target_c_args = params['c_args']
   set_variable('lib_machine' + target,
 	       static_library('machine' + target,
 			      srcs_machine,
-			      pic: use_pic,
+			      pic: params['pic'],
 			      include_directories: inc,
 			      c_args: target_c_args + c_args + arg_fnobuiltin))
 endforeach
@@ -67,8 +67,6 @@ subdir('sys')
 # The DOS headers; CP/M-86 has <cpm.h> from libos/cpm86 instead.
 if really_install and not get_option('os-cpm86')
   install_headers(['alloc.h', 'bios.h', 'conio.h', 'dir.h', 'direct.h', 'dos.h', 'ems.h', 'i86.h', 'io.h', 'mem.h', 'process.h', 'share.h', 'xms.h'], install_dir: include_dir)
-  # Installed as float.h, which the compiler's float.h includes. It is not
-  # in this directory, where it would hide the compiler's float.h from the
-  # sources of the library.
-  install_headers('x87/float.h', install_dir: include_dir)
+  # The x87 control functions. The C library's float.h includes it.
+  install_headers('x87/float.h', install_dir: include_dir / 'x87')
 endif

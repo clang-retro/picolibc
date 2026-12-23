@@ -73,7 +73,13 @@ main(void)
     errno = 0;
     r = malloc(0);
     //        printf("malloc(0): %p\n", r);
+#ifdef __PICOLIBC__
+    /* picolibc leaves errno alone when malloc succeeds */
     if (errno != 0) {
+#else
+    /* other C libraries may set errno even when malloc succeeds */
+    if (r == NULL && errno != 0) {
+#endif
         printf("malloc(0) failed: %s. got %p\n", strerror(errno), r);
         result = 1;
     }
@@ -170,6 +176,13 @@ main(void)
     //        printf("malloc(SIZE_MAX): %p\n", r);
     if (r || CHECK_ERRNO()) {
         printf("malloc(SIZE_MAX) should have failed. got %p error %s\n", r, strerror(errno));
+        result = 1;
+    }
+
+    errno = 0;
+    r = malloc((size_t)PTRDIFF_MAX + 1);
+    if (r || CHECK_ERRNO()) {
+        printf("malloc(PTRDIFF_MAX + 1) should have failed. got %p error %s\n", r, strerror(errno));
         result = 1;
     }
 
