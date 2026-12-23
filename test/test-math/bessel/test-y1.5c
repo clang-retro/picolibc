@@ -1,0 +1,116 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Copyright © 2026 Keith Packard
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above
+ *    copyright notice, this list of conditions and the following
+ *    disclaimer in the documentation and/or other materials provided
+ *    with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+ * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+ * OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+load "../common/test-float.5c"
+
+real[] test_values = {
+	0,
+	0x1.4bffc0p+1,
+};
+
+/* Worst cases found by searching each format, see worst_real_one */
+real[] worst_values = {
+	/* binary32 */
+	0x1.b9931p+124,
+	0x1.6332fep-23,
+	/* binary64 */
+	0x1.71aca055e1aa9p+112,
+	0x1.c87262d0801abp+3,
+	0x1.778e947cce6a6p+4,
+	0x1.193bed4dff243p+1,
+	0x1.2391e4c8faa6p+26,
+	0x1.782b7a20df6d4p+66,
+	0x1.c513c569fe78ep+0,
+	0x1.e9e480605283cp+4,
+	/*
+	 * Worst cases from picolibc's accuracy measurements, with the ulp
+	 * error of each build at the input:
+	 * accuracy.pdf method: section 3.1 of Gladman, Innocente, Mather,
+	 *   Ozaki and Zimmermann (binary32 one-argument functions exhaustive),
+	 *   at 746567702c with
+	 *   new = default path, flt = float path, fix = fixed point, and at
+	 *   main = upstream-main b0aa7ea78a
+	 * sampled MPFR survey: math-float-path double, float or fixed, or
+	 *   the -O2 build (O2)
+	 */
+	/* binary32, accuracy.pdf method (exhaustive) at picolibc 746567702c */
+	0x1.3d1bf2p+3,	/* new 0.501, fix 0.501 */
+	0x1.5e0caap+52,	/* flt 0.578 */
+	/* binary32, accuracy.pdf method (exhaustive) at upstream-main b0aa7ea78a, before the math rework */
+	0x1.da821p+127,	/* main 6.18e+06 */
+	/* binary32, sampled MPFR survey at 5bdbc6733f */
+	0x1.46bd8ap+3,	/* double 0.5006, fixed 0.5006 */
+	0x1.8a05a2p+112,	/* float 0.568 */
+	0x1.a43b54p-29,	/* O2 0.5002 */
+	/* binary64, accuracy.pdf method (search) at picolibc 746567702c */
+	0x1.ae0990f2dacd2p+194,	/* new 0.572 */
+	0x1.1f95afdc65e4ep+289,	/* fix 0.518 */
+	/* binary64, sampled MPFR survey at 5bdbc6733f */
+	0x1.e55f23b95cb8cp+8,	/* double 0.565, float 0.565, O2 0.565 */
+	0x1.d21f33abde2acp+5,	/* fixed 0.522 */
+	/* binary80, accuracy.pdf method (search) at picolibc 746567702c */
+	0x1.55792cbp+13510,	/* new 0.573 */
+	/* binary80, sampled MPFR survey at 5bdbc6733f */
+	0x1.8ee7b692d6414e64p+48,	/* double 0.564, O2 0.564 */
+};
+
+/* Special cases, with the exceptions and errno they raise */
+void
+specials()
+{
+	special_real_one(big_arg, plus_zero, 0, 0, F_ANY);
+	special_real_one(plus_inf, plus_zero, 0, 0, 0);
+	special_real_one(nan_arg, nan_arg, 0, 0, 0);
+	special_real_one(snan_arg, nan_arg, E_INVALID, 0, 0);
+	special_real_one(plus_zero, minus_inf, E_DIVBYZERO, ERR_ERANGE, 0);
+	special_real_one(-1, nan_arg, E_INVALID, ERR_EDOM, 0);
+}
+
+void
+main()
+{
+	specials();
+	worst_real_one(worst_values, y1);
+	for (int i = 0; i < dim(test_values); i++)
+		compute_real_one(test_values[i], y1);
+	for (real r = 1e-38; r < 1000; r *= 4.5) {
+		real ri = imprecise(r, prec);
+		compute_real_one(ri, y1);
+		compute_real_one(-ri, y1);
+	}
+	split_real_one(y1);
+}
+
+main();

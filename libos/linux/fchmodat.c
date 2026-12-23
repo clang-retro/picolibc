@@ -50,12 +50,12 @@ fchmodat(int fd, const char *path, mode_t mode, int flags)
     if (flags) {
 #ifdef LINUX_SYS_fchmodat2
         int ret
-            = syscall(LINUX_SYS_fchmodat2, _linux_at_fd(fd), path, mode, _linux_at_flags(flags));
+            = _syscall(LINUX_SYS_fchmodat2, _linux_at_fd(fd), path, mode, _linux_at_flags(flags));
         if (ret == 0 || errno != ENOSYS)
             return ret;
 #endif
         errno = EOPNOTSUPP;
         return -1;
     }
-    return syscall(LINUX_SYS_fchmodat, _linux_at_fd(fd), path, mode);
+    return _syscall(LINUX_SYS_fchmodat, _linux_at_fd(fd), path, mode);
 }

@@ -152,7 +152,7 @@ typedef __pid_t pid_t; /* process id */
 
 #endif
 
-#if defined(_POSIX_MONOTONIC_CLOCK) || __GNU_VISIBLE
+#if __GNU_VISIBLE || __POSIX_VISIBLE >= 200112
 
 /*  The identifier for the system-wide monotonic clock, which is defined
  *  as a clock whose value cannot be set via clock_settime() and which
@@ -183,10 +183,18 @@ extern __picolibc_export int  daylight;
 #endif
 
 #if __POSIX_VISIBLE
+/*
+ * The library defines tzname as const so that it stays in read-only
+ * storage; applications see the POSIX type.
+ */
+#ifdef _LIBC
 extern __picolibc_export char * const tzname[2];
+#else
+extern __picolibc_export char *tzname[2];
+#endif
 #endif /* __POSIX_VISIBLE */
 
-char *asctime(const struct tm *_tblock) __deprecated __picolibc_export;
+char *asctime(const struct tm *_tblock) __deprecated_c23 __picolibc_export;
 
 #if __POSIX_VISIBLE
 #define __ASCTIME_SIZE 26
@@ -212,7 +220,7 @@ int clock_nanosleep(clockid_t clock_id, int flags, const struct timespec *rqtp,
 int clock_settime(clockid_t clock_id, const struct timespec *tp) __picolibc_export;
 #endif
 
-char *ctime(const time_t *_time) __deprecated __picolibc_export;
+char *ctime(const time_t *_time) __deprecated_c23 __picolibc_export;
 
 #if __POSIX_VISIBLE
 char *ctime_r(const time_t *, char[__restrict_arr __min_size(__ASCTIME_SIZE)]) __picolibc_export;
@@ -254,7 +262,7 @@ size_t strftime(char * __restrict _s, size_t _maxsize, const char * __restrict _
 int    timespec_get(struct timespec *_ts, int _base) __picolibc_export;
 
 #if __ISO_C_VISIBLE >= 2023
-int timespec_getres(struct timespec *_ts, int base) __picolibc_export;
+int timespec_getres(struct timespec *_ts, int _base) __picolibc_export;
 #endif
 
 #if __POSIX_VISIBLE
@@ -299,7 +307,7 @@ void tzset(void) __picolibc_export;
 int stime(const time_t *__tp) __picolibc_export;
 #endif
 
-#if __STDC_WANT_LIB_EXT1__ == 1
+#if defined(__STDC_WANT_LIB_EXT1__) && __STDC_WANT_LIB_EXT1__ == 1
 #ifndef __STDC_LIB_EXT1__
 #define __STDC_LIB_EXT1__ 1
 #endif

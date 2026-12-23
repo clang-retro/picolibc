@@ -90,6 +90,9 @@
 #error "Buffer overrun: MAX_OFFSET + MAX_BLOCK_SIZE + MAX_DIFF + MAX_LEN + MAX_ZEROS >= BUFF_SIZE."
 #endif
 
+/* Bytes a test case can touch; only these need resetting between cases */
+#define WINDOW          (MAX_OFFSET + MAX_BLOCK_SIZE + MAX_DIFF + MAX_LEN + MAX_ZEROS + 1)
+
 #define TOO_MANY_ERRORS 11
 int        errors = 0;
 
@@ -130,7 +133,7 @@ int
 main(void)
 {
     /* Allocate buffers to read and write from.  */
-    char src[BUFF_SIZE], dest[BUFF_SIZE];
+    char src[BUFF_SIZE], dest[BUFF_SIZE], pattern[BUFF_SIZE];
 
     /* Fill the source buffer with non-null values, reproducable random data.  */
     srand(1539);
@@ -141,6 +144,16 @@ main(void)
     char    *p;
     int      ret;
 
+    /* Fill the pattern with A..Z repeated.  */
+    j = 'A';
+    for (i = 0; i < BUFF_SIZE; i++) {
+        pattern[i] = j;
+        if (j++ == 'Z')
+            j = 'A';
+    }
+    memcpy(src, pattern, BUFF_SIZE);
+    memcpy(dest, pattern, BUFF_SIZE);
+
     /* Make calls to strcmp with block sizes ranging between 1 and
        MAX_BLOCK_SIZE bytes, aligned and misaligned source and destination.  */
     for (sa = 0; sa <= MAX_OFFSET; sa++)
@@ -149,16 +162,11 @@ main(void)
                 for (m = 1; m < n + MAX_DIFF; m++)
                     for (len = 0; len < MAX_LEN; len++)
                         for (zeros = 1; zeros < MAX_ZEROS; zeros++) {
-                            if (n - m > MAX_DIFF)
+                            if (n > m + MAX_DIFF)
                                 continue;
                             /* Make a copy of the source.  */
-                            j = 'A';
-                            for (i = 0; i < BUFF_SIZE; i++) {
-                                src[i] = j;
-                                if (j++ == 'Z')
-                                    j = 'A';
-                                dest[i] = src[i];
-                            }
+                            memcpy(src, pattern, WINDOW);
+                            memcpy(dest, pattern, WINDOW);
                             memcpy(dest + da, src + sa, n);
 
                             /* Make src 0-terminated.  */

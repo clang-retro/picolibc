@@ -94,7 +94,7 @@ src_cpart += get_variable('src_os_xbox', [])
 
 subdir('include')
 
-foreach params : targets
+foreach params : lib_variants
   target = params['name']
   target_dir = params['dir']
   target_c_args = params['c_args']
@@ -112,7 +112,7 @@ foreach params : targets
 
   if libobjs != []
     local_lib_cpart_target = static_library('cpart' + target,
-				            pic: use_pic,
+				            pic: params['pic'],
 				            objects : libobjs,
 					    include_directories: inc,
 					    c_args: target_c_args + c_args)

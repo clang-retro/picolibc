@@ -37,8 +37,20 @@
 #define _MACHINE_MATH_H_
 
 #if defined(__riscv_flen) || defined(__riscv_zfinx)
+#define __FLOAT_HW 1
+#endif
 
-#if (__riscv_flen >= 64) || defined(__riscv_zdinx)
+#if (defined(__riscv_flen) && __riscv_flen >= 64) || defined(__riscv_zdinx)
+#define __DOUBLE_HW 1
+#endif
+
+#if defined(__riscv_flen) && __riscv_flen >= 128
+#define __LONG_DOUBLE_HW 1
+#endif
+
+#if defined(__riscv_flen) || defined(__riscv_zfinx)
+
+#if (defined(__riscv_flen) && __riscv_flen >= 64) || defined(__riscv_zdinx)
 #define __RISCV_HARD_FLOAT 64
 #else
 #define __RISCV_HARD_FLOAT 32
@@ -68,7 +80,7 @@
 #if __RISCV_HARD_FLOAT >= 64
 
 /* anything with a 64-bit FPU has FMA */
-#define __HAVE_FAST_FMA 1
+#define __DOUBLE_FAST_FMA 1
 
 #define _fclass_d(_x)                                          \
     (__extension__({                                           \
@@ -82,7 +94,7 @@
 #if __RISCV_HARD_FLOAT >= 32
 
 /* anything with a 32-bit FPU has FMAF */
-#define __HAVE_FAST_FMAF 1
+#define __FLOAT_FAST_FMA 1
 
 #define _fclass_f(_x)                                          \
     (__extension__({                                           \
@@ -118,7 +130,7 @@ __declare_extern_inline(double)
 fmax(double x, double y)
 {
     double result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignaling(x) || __issignaling(y))
         return x + y;
 
     __asm__ volatile("fmax.d\t%0, %1, %2" : "=f"(result) : "f"(x), "f"(y));
@@ -129,7 +141,7 @@ __declare_extern_inline(double)
 fmin(double x, double y)
 {
     double result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignaling(x) || __issignaling(y))
         return x + y;
 
     __asm__ volatile("fmin.d\t%0, %1, %2" : "=f"(result) : "f"(x), "f"(y));
@@ -143,11 +155,13 @@ __finite(double x)
     return (fclass & (FCLASS_INF | FCLASS_NAN)) == 0;
 }
 
+#if __MISC_VISIBLE
 __declare_extern_inline(int)
 finite(double x)
 {
     return __finite(x);
 }
+#endif
 
 __declare_extern_inline(int)
 __isinfd(double x)
@@ -225,7 +239,7 @@ __declare_extern_inline(float)
 fmaxf(float x, float y)
 {
     float result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignalingf(x) || __issignalingf(y))
         return x + y;
 
     __asm__ volatile("fmax.s\t%0, %1, %2" : "=f"(result) : "f"(x), "f"(y));
@@ -236,7 +250,7 @@ __declare_extern_inline(float)
 fminf(float x, float y)
 {
     float result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignalingf(x) || __issignalingf(y))
         return x + y;
 
     __asm__ volatile("fmin.s\t%0, %1, %2" : "=f"(result) : "f"(x), "f"(y));
@@ -250,11 +264,13 @@ __finitef(float x)
     return (fclass & (FCLASS_INF | FCLASS_NAN)) == 0;
 }
 
+#if __MISC_VISIBLE
 __declare_extern_inline(int)
 finitef(float x)
 {
     return __finitef(x);
 }
+#endif
 
 __declare_extern_inline(int)
 __isinff(float x)

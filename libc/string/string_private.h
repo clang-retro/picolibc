@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: BSD-3-Clause
  *
- * Copyright © 2024-2026, MIPS Holding Inc.
+ * Copyright © 2024-2026 MIPS Holding, Inc.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -40,5 +40,10 @@
 #define MAX_ERROR_MSG 100
 
 char *_strerror_r(int errnum, int internal, int *errptr);
+
+/* Room for "Real-time signal", a space, two digits and a null */
+#define __STRSIGNAL_BUF 24
+
+char *__strsignal_r(int signal, char buf[__STRSIGNAL_BUF]);
 
 #endif // STRING_PRIVATE_H_

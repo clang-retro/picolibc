@@ -34,20 +34,38 @@
 #
 
 tests = [
+  'test-a64l',
   'test-atexit',
   'test-bsearch',
+  'test-c-locale-bytes',
   'test-call-once',
   'test-double-free',
   'test-efcvt',
+  'test-getsubopt',
   'test-malloc',
   'test-malloc-stress',
   'test-many-malloc',
+  'test-mb-internal-state',
+  'test-mbsrtowcs-null-ps',
+  'test-mbstowcs-null',
   'test-memalignment',
   'test-on_exit',
+  'test-optind',
   'test-quick-exit',
+  'test-qsort-r',
+  'test-qsort-r-posix',
   'test-rand',
+  'test-rand-sequence',
+  'test-realloc-zero',
+  'test-setenv',
   'test-stdckdint',
   'test-strtod',
+  'test-uchar-null',
+  'test-wcrtomb-invalid',
+  ]
+
+tests_cpp = [
+  'test-qsort-r-cplusplus'
   ]
 
 tests_failure = [
@@ -65,7 +83,14 @@ if enable_native_tests and oslib_test_variant == ''
   }
 endif
 
-test_extra_c_args = {}
+# clang assumes the allocation functions never set errno, and reuses the
+# value stored before the call
+test_extra_c_args = {'test-realloc-zero': ['-fno-builtin']}
+
+# Reading getopt's diagnostics back needs dup2 and files
+if has_os_posix
+  test_extra_c_args += {'test-optind': ['-DTEST_OPTIND_DIAGNOSTICS']}
+endif
 
 test_args = {}
 
@@ -102,6 +127,10 @@ foreach params : targets
   _c_args = target_c_args + get_variable('test_c_args' + target, test_c_args)
   _link_args = target_c_args + _lib_files + get_variable('test_link_args' + target, test_link_args)
   _link_depends = get_variable('test_link_depends' + target, test_link_depends) + _libs
+  if have_cplusplus
+    _cpp_args = target_c_args + get_variable('test_cpp_args' + target, test_cpp_args)
+  endif
+
   foreach t1 : tests
     t1_src = t1 + '.c'
     test_file_name_arg=['-DTEST_FILE_NAME="' + t1 + target + '.txt"']
@@ -154,6 +183,22 @@ foreach params : targets
          should_fail: true)
   endforeach
 
+  if have_cplusplus
+    foreach t1 : tests_cpp
+      t1_src = t1 + '.cpp'
+      test(t1 + target,
+           executable(t1 + target, t1_src,
+                      cpp_args: _cpp_args,
+                      link_args: _cpp_args + _link_args,
+                      objects: _objs,
+                      link_depends: _link_depends,
+                      include_directories: inc),
+           depends: bios_bin,
+           suite: 'test-stdlib',
+           env: test_env)
+    endforeach
+  endif
+
 endforeach
 
 # Host libc may not provide memalignment or call_once in stdlib.h yet.
@@ -161,6 +206,8 @@ test_skip_native = [
   'test-call-once',
   'test-call-once-threads',
   'test-memalignment',
+  'test-qsort-r',
+  'test-qsort-r-posix',
 ]
 
 if enable_native_tests

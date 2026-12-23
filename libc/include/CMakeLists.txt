@@ -54,6 +54,7 @@ picolibc_headers(""
   fastmath.h
   fcntl.h
   fenv.h
+  float.h
   fnmatch.h
   getopt.h
   glob.h
@@ -106,8 +107,14 @@ picolibc_headers(""
   wordexp.h
   )
 
+# For compatibility with libc++'s __mbstate_t.h
+picolibc_headers("bits/types"
+  bits/types/mbstate_t.h
+  )
+
 if(${__HAVE_COMPLEX})
   picolibc_headers(""
     complex.h
+    tgmath.h
     )
 endif()

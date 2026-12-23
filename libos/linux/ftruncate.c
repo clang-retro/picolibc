@@ -45,5 +45,5 @@ ftruncate(int fd, off_t length)
         errno = EFBIG;
         return -1;
     }
-    return syscall(LINUX_SYS_ftruncate, fd, (long)length);
+    return _syscall(LINUX_SYS_ftruncate, fd, (long)length);
 }

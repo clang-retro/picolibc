@@ -25,8 +25,8 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
    _FLT_NO_DENORMALS
 
-        Defined if the float format does not support IEEE denormals.  Every
-        float with a zero exponent is taken to be a zero representation.
+        Never defined: <float.h> sets FLT_HAS_SUBNORM (and DBL_HAS_SUBNORM
+        and LDBL_HAS_SUBNORM) to 0 where the hardware flushes subnormals.
 
    ??? At the moment, there are no equivalent macros above for doubles and
    the macros are not fully supported by --enable-newlib-hw-fp.
@@ -59,24 +59,6 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
         This represents what type a float arg is passed as.  It is used when the type is
         not promoted to double.
-
-
-   __OBSOLETE_MATH_DEFAULT
-
-        Default value for __OBSOLETE_MATH if that's not set by the user.
-        It should be set here based on predefined feature macros.
-
-   __OBSOLETE_MATH
-
-        If set to 1 then some new math code will be disabled and older libm
-        code will be used instead.  This is necessary because the new math
-        code does not support all targets, it assumes that the toolchain has
-        ISO C99 support (hexfloat literals, standard fenv semantics), the
-        target has IEEE-754 conforming binary32 float and binary64 double
-        (not mixed endian) representation, standard SNaN representation,
-        double and single precision arithmetics has similar latency and it
-        has no legacy SVID matherr support, only POSIX errno and fenv
-        exception based error handling.
 */
 
 #if !defined(__IEEE_BIG_ENDIAN) && !defined(__IEEE_LITTLE_ENDIAN)
@@ -91,15 +73,11 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #endif
 
 #if (defined(__arm__) || defined(__thumb__)) && !defined(__MAVERICK__)
-/* arm with hard fp and soft dp cannot use new float code */
-#if (__ARM_FP & 4) && !(__ARM_FP & 8)
-#define __OBSOLETE_MATH_DEFAULT_FLOAT 1
-#endif
 /* ARM traditionally used big-endian words; and within those words the
    byte ordering was big or little endian depending upon the target.
    Modern floating-point formats are naturally ordered; in this case
    __VFP_FP__ will be defined, even if soft-float.  */
-#if defined(__VFP_FP__) || __ARM_FP == 0
+#if defined(__VFP_FP__) || !defined(__ARM_FP) || __ARM_FP == 0
 #ifdef __ARMEL__
 #define __IEEE_LITTLE_ENDIAN
 #else
@@ -111,8 +89,8 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #define __IEEE_BYTES_LITTLE_ENDIAN
 #endif
 #endif
-#if __ARM_FP != 0
-#define _SUPPORTS_ERREXCEPT
+#if defined(__ARM_FP) && __ARM_FP != 0
+#define __MATH_ERREXCEPT
 #endif
 /* As per ISO/IEC TS 18661 '__FLT_EVAL_METHOD__' will be defined to 16
    (if compiling with +fp16 support) so it can't be used by math.h to
@@ -129,8 +107,8 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #else
 #define __IEEE_BIG_ENDIAN
 #endif
-#if __ARM_FP != 0
-#define _SUPPORTS_ERREXCEPT
+#if defined(__ARM_FP) && __ARM_FP != 0
+#define __MATH_ERREXCEPT
 #else
 #ifdef __clang__
 #include <float.h>
@@ -199,7 +177,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #if defined(__m68k__) || defined(__mc68000__)
 #define __IEEE_BIG_ENDIAN
 #ifdef __HAVE_68881__
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 #endif
 
@@ -226,7 +204,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #define __IEEE_BIG_ENDIAN
 #endif
 #ifdef __SH_FPU_ANY__
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 #endif
 
@@ -241,7 +219,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #ifdef __i386__
 #define __IEEE_LITTLE_ENDIAN
 #ifndef _SOFT_FLOAT
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 #endif
 
@@ -252,7 +230,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #define __IEEE_LITTLE_ENDIAN
 #endif
 #ifndef __loongarch_soft_float
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 #endif
 
@@ -263,7 +241,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #define __IEEE_LITTLE_ENDIAN
 #endif
 #if defined(__riscv_flen) || defined(__riscv_zfinx)
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 #endif
 
@@ -276,7 +254,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #endif
 
 #ifndef _SOFT_FLOAT
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 
 #endif
@@ -318,7 +296,7 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #define _IEEE_754_2008_SNAN 0
 #endif
 #ifndef __mips_soft_float
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 #endif
 
@@ -365,6 +343,9 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
 #ifdef __v850
 #define __IEEE_LITTLE_ENDIAN
+#ifdef __FPU_OK__
+#define __MATH_ERREXCEPT
+#endif
 #endif
 
 #ifdef __D10V__
@@ -494,13 +475,13 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
 #ifdef __HEXAGON_ARCH__
 #define __IEEE_LITTLE_ENDIAN
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 
 #ifdef __x86_64__
 #define __IEEE_LITTLE_ENDIAN
 #ifndef _SOFT_FLOAT
-#define _SUPPORTS_ERREXCEPT
+#define __MATH_ERREXCEPT
 #endif
 #endif
 
@@ -624,42 +605,8 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 #define _DOUBLE_IS_32BITS
 #endif
 
-/* New math code requires 64-bit doubles */
-#ifdef _DOUBLE_IS_32BITS
-#undef __OBSOLETE_MATH
-#undef __OBSOLETE_MATH_DOUBLE
-#undef __OBSOLETE_MATH_FLOAT
-#undef __OBSOLETE_MATH_DEFAULT_FLOAT
-#undef __OBSOLETE_MATH_DEFAULT_DOUBLE
-#define __OBSOLETE_MATH 1
-#endif
-
 #ifdef __XTENSA_EB__
 #define __IEEE_BIG_ENDIAN
-#endif
-
-#ifndef __OBSOLETE_MATH_DEFAULT
-#define __OBSOLETE_MATH_DEFAULT 1
-#endif
-
-#ifndef __OBSOLETE_MATH
-#define __OBSOLETE_MATH __OBSOLETE_MATH_DEFAULT
-#endif
-
-#ifndef __OBSOLETE_MATH_FLOAT
-#ifdef __OBSOLETE_MATH_DEFAULT_FLOAT
-#define __OBSOLETE_MATH_FLOAT __OBSOLETE_MATH_DEFAULT_FLOAT
-#else
-#define __OBSOLETE_MATH_FLOAT __OBSOLETE_MATH
-#endif
-#endif
-
-#ifndef __OBSOLETE_MATH_DOUBLE
-#ifdef __OBSOLETE_MATH_DEFAULT_DOUBLE
-#define __OBSOLETE_MATH_DOUBLE __OBSOLETE_MATH_DEFAULT_DOUBLE
-#else
-#define __OBSOLETE_MATH_DOUBLE __OBSOLETE_MATH
-#endif
 #endif
 
 /* Use __FLOAT_WORD_ORDER__ if we don't have

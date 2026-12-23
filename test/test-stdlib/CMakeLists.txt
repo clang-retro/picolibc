@@ -37,15 +37,29 @@ set(tests
   test-atexit
   test-bsearch
   test-efcvt
+  test-mbstowcs-null
+  test-mbsrtowcs-null-ps
+  test-mb-internal-state
+  test-wcrtomb-invalid
+  test-uchar-null
   test-malloc
   test-malloc-stress
   test-on_exit
   test-quick-exit
+  test-qsort-r
+  test-qsort-r-posix
   test-rand
   test-strtod
   test-memalignment
   test-call-once
+  test-c-locale-bytes
   test-stdckdint
+  test-setenv
+  test-rand-sequence
+  test-a64l
+  test-getsubopt
+  test-realloc-zero
+  test-optind
   )
 
 set(tests_fail

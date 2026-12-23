@@ -34,7 +34,7 @@ POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "local-complex.h"
-#include "../common/fdlibm.h"
+#include "local-math.h"
 
 float complex
 conjf(float complex z)

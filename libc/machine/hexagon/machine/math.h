@@ -36,8 +36,11 @@
 #ifndef _MACHINE_MATH_H_
 #define _MACHINE_MATH_H_
 
-#define __HAVE_FAST_FMA  1
-#define __HAVE_FAST_FMAF 1
+#define __FLOAT_HW 1
+
+/* Double divide and fma are runtime calls here: no __DOUBLE_HW or fast fma */
+
+#define __FLOAT_FAST_FMA 1
 
 #ifdef __declare_extern_inline
 
@@ -56,7 +59,7 @@ __declare_extern_inline(double)
 fmax(double x, double y)
 {
     double result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignaling(x) || __issignaling(y))
         return x + y;
 
     __asm__("%0 = dfmax(%1, %2)" : "=r"(result) : "r"(x), "r"(y));
@@ -67,7 +70,7 @@ __declare_extern_inline(double)
 fmin(double x, double y)
 {
     double result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignaling(x) || __issignaling(y))
         return x + y;
 
     __asm__("%0 = dfmin(%1, %2)" : "=r"(result) : "r"(x), "r"(y));
@@ -97,7 +100,7 @@ __declare_extern_inline(float)
 fmaxf(float x, float y)
 {
     float result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignalingf(x) || __issignalingf(y))
         return x + y;
 
     __asm__("%0 = sfmax(%1, %2)" : "=r"(result) : "r"(x), "r"(y));
@@ -108,7 +111,7 @@ __declare_extern_inline(float)
 fminf(float x, float y)
 {
     float result;
-    if (issignaling(x) || issignaling(y))
+    if (__issignalingf(x) || __issignalingf(y))
         return x + y;
 
     __asm__("%0 = sfmin(%1, %2)" : "=r"(result) : "r"(x), "r"(y));

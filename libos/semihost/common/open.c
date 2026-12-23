@@ -69,14 +69,32 @@ open(const char *pathname, int flags, ...)
     default:
         if (flags & O_TRUNC)
             semiflags = SH_OPEN_W_PLUS_B; /* 'wb+' */
-        else
+        else if (flags & O_CREAT)
             semiflags = SH_OPEN_A_PLUS_B; /* 'ab+' */
+        else
+            semiflags = SH_OPEN_R_PLUS_B; /* 'rb+' */
         break;
     }
 
     /* Make sure any stdout/stderr fds are allocated first */
     (void)_map_stdio(0);
     int ret;
+
+    /*
+     * Semihosting has no exclusive create. Emulate O_EXCL by checking
+     * whether the file can be opened for reading first. This isn't
+     * atomic, so two targets sharing a host directory can still race,
+     * and it misses files that exist but can't be read.
+     */
+    if ((flags & (O_CREAT | O_EXCL)) == (O_CREAT | O_EXCL)) {
+        ret = sys_semihost_open(pathname, SH_OPEN_R_B);
+        if (ret >= 0) {
+            (void)sys_semihost_close(ret);
+            errno = EEXIST;
+            return -1;
+        }
+    }
+
     do {
         ret = sys_semihost_open(pathname, semiflags);
     } while (0 <= ret && ret <= 2);

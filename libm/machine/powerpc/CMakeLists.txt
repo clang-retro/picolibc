@@ -35,4 +35,5 @@
 
 picolibc_sources(
   complex128.c
+  fabs_32.c
   )

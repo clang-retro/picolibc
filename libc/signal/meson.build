@@ -35,8 +35,14 @@
 srcs_signal = [
     'psignal.c',
     'sig2str.c',
+    'sigaddset.c',
+    'sigdelset.c',
+    'sigemptyset.c',
+    'sigfillset.c',
+    'sigismember.c',
     'sigjmp_getsigs.c',
     'sigjmp_setsigs.c',
+    'siglongjmp.c',
 ]
 
 srcs_signal_use = []

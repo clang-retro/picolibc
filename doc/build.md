@@ -43,6 +43,7 @@ These options control some general build configuration values.
 | analyzer                    | false   | Enable the analyzer while compiling with -fanalyzer                                  |
 | assert-verbose              | false   | Display file, line and expression in assert() messages                               |
 | fast-strcmp                 | true    | Always optimize strcmp for performance (to make Dhrystone happy)                     |
+| fast-memfuncs               | false   | Always optimize memcpy, memmove and memset for performance                           |
 | strcmp-pair                 | false   | Use RISC-V paired-word strcmp (dual-issue / fused-load cores)                        |
 | picolibc-export             | true    | Annotate public picolibc APIs with default (exported) visibility                     |
 | ndebug                      | auto    | Build the library with -DNDEBUG (auto: unless buildtype is debug)                    |
@@ -86,6 +87,7 @@ testing the library using the host compiler and host C library.
 | tests-enable-posix-io       | true    | Include tests which require full POSIX API                                           |
 | test-long-double            | true    | Enable long double tests.                                                            |
 | test-stdin                  | false   | Include tests which require working stdin                                            |
+| test-math-group             | auto    | One math test program per section, not per function. auto: test_math_group cross property, else true |
 | test-machine                | qemu    | Target machine type for tests. AArch64 also supports 'fvp'                           |
 | use-hlt-semihosting         | false   | Selects the HLT trap instruction for semihosting on AArch32 targets with Armv8 or later |
 | use-stdlib                  | false   | Do not link tests with -nostdlib. Useful for native testing.                         |
@@ -125,8 +127,11 @@ definitions which use the same POSIX I/O functions.
 These options control how much internationalization support is included
 in the library. Picolibc supports locale names of the form '<locale>' or
 '<locale>.<charset>'; e.g. POSIX or C.UTF-8. When no charset is
-specified, picolibc selects ASCII when multi-byte support is disabled
-or locale is C. Otherwise, picolibc selects UTF-8.
+specified, picolibc selects ISO-8859-1 when multi-byte support is disabled
+or locale is C. Otherwise, picolibc selects UTF-8. A name of "" takes
+the locale from the LC_ALL, LC_* and LANG environment variables, as
+POSIX describes; setlocale and newlocale fail when that names a
+charset the library doesn't have.
 
 Picolibc supports the same charsets for locales and iconv.
 
@@ -203,13 +208,10 @@ As a separate option, you can make `errno` not use TLS if necessary.
 
 ### Math options
 
-There are two versions of many libm functions, old ones from SunPro
-and new ones from ARM. The new ones are generally faster for targets
-with hardware double support, except that the new float-valued
-functions use double-precision computations. On systems without
-hardware double support, that's going to pull in soft double
-code. Measurements show the old routines are generally more accurate,
-which is why they are enabled by default.
+There is one version of each libm function; [math.md](math.md)
+describes how they are computed on each kind of target and how big,
+fast and accurate they are. The `newlib-obsolete-math` options are
+deprecated and have no effect.
 
 POSIX requires many of the math functions to set errno when exceptions
 occur; disabling that makes them only support fenv() exception
@@ -218,14 +220,27 @@ require.
 
 | Option                      | Default | Description                                             |
 | ------                      | ------- | -----------                                             |
-| newlib-obsolete-math        | true    | Use old code for both float and double valued functions |
-| newlib-obsolete-math-float  | auto    | Use old code for float-valued functions                 |
-| newlib-obsolete-math-double | auto    | Use old code for double-valued functions                |
 | want-math-errno             | false   | Set errno when exceptions occur                         |
+| math-float-path             | auto    | How the float math functions compute (see below)        |
 
-newlib-obsolete-math provides the default value for the
-newlib-obsolete-math-float and newlib-obsolete-math-double parameters;
-those control the compilation of the individual functions.
+On avr, avr-gcc's binary64 type (double with `-mdouble=64`, long
+double otherwise) is implemented by libgcc's libf7, which is not IEEE
+754: it flushes subnormals to zero, has a single NaN for which `x !=
+NaN` is false, truncates when converting to float and rounds 64-bit
+integer conversions within 1 ulp. Picolibc's binary64 functions and
+printf/strtod of doubles inherit these limits there, and the tests skip
+them.
+
+math-float-path selects how the float math
+functions compute, overriding the choice made from the target's
+floating point hardware: `double` evaluates them in binary64 (double,
+or long double where double is 32 bits) treated as hardware, `float` in
+float with binary64 treated as software, and `fixed` in fixed point,
+both float and double functions, where float and double operations
+have neither exceptions nor rounding modes, as on soft float targets.
+Each choice works on any target, `double` computing in float where
+there is no binary64 type, which lets a native build test the
+float-only and fixed point code exhaustively.
 
 ## Building for embedded RISC-V and ARM systems
 

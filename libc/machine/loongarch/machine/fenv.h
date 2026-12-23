@@ -36,12 +36,15 @@
 #ifndef _MACHINE_FENV_H
 #define _MACHINE_FENV_H
 
-#include <stddef.h>
-
 typedef unsigned int fenv_t;
 typedef unsigned int fexcept_t;
 
 #ifndef __loongarch_soft_float
+
+#ifdef __loongarch_double_float
+/* operations on signaling NaNs raise invalid (C23 F.2.2) */
+#define __FE_SNANS_ALWAYS_SIGNAL
+#endif
 
 /* LoongArch FPU floating point control register bits.
  *

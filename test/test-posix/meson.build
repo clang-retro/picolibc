@@ -35,17 +35,26 @@
 
 tests = [
   'test-access',
+  'test-clock-ids',
   'test-fnmatch',
   'test-ftrunc',
   'test-getcwd',
   'test-getdelim',
   'test-getrlimit',
   'test-grp',
+  'test-hsearch',
+  'test-ndbm',
+  'test-ndbm_h',
   'test-dirent',
+  'test-langinfo',
+  'test-locale',
+  'test-locale_t',
   'test-posix-time',
   'test-pwd',
   'test-rename',
+  'test-search_h',
   'test-setrlimit',
+  'test-sig2str',
   'test-signal',
   'test-stat',
   'test-statvfs',
@@ -63,9 +72,23 @@ endif
 if has_os_posix
   tests += [
     'test-alarm',
+    'test-dprintf-leak',
+    'test-fclose-std',
+    'test-fflush-all',
+    'test-fopencookie-flush',
     'test-mmap',
+    'test-pclose',
     'test-popen',
+    'test-poll',
+    'test-sbrk-blocked',
+    'test-siginfo',
+    'test-sigsuspend',
+    'test-clock-nanosleep',
+    'test-main-envp',
+    'test-syscall-name',
     'test-system',
+    'test-time64',
+    'test-wcsnlen',
   ]
 elif host_cpu_family == 'hexagon'
   tests += ['test-system']
@@ -82,7 +105,10 @@ if tests_enable_posix_io
   args_test_posix += ['-DTESTS_ENABLE_POSIX_IO']
 endif
 
-test_extra_c_args = {}
+# Keep the compiler from removing the allocations the test makes
+test_extra_c_args = {
+  'test-sbrk-blocked': ['-fno-builtin'],
+}
 test_args = {}
 
 foreach params : targets
@@ -170,9 +196,16 @@ foreach params : targets
 
 endforeach
 
+# picolibc's sbrk falls back to mmap; other C libraries' doesn't
+# glibc has no <ndbm.h>, sig2str or str2sig
+test_skip_native = ['test-sbrk-blocked', 'test-ndbm', 'test-ndbm_h', 'test-sig2str']
+
 if enable_native_tests
 
   foreach t1 : tests
+    if t1 in test_skip_native
+      continue
+    endif
     t1_src = t1 + '.c'
     t1_name = t1 + '-native'
     test_file_name_arg=['-DTEST_FILE_NAME="' + t1_name + '.txt"']

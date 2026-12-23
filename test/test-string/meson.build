@@ -39,6 +39,7 @@ tests_mem = [
   'test-memchr-simple',
   'test-memcpy_s',
   'test-memmem',
+  'test-memmove',
   'test-memmove_s',
   'test-memset',
   'test-memset_s',
@@ -52,6 +53,10 @@ tests_mem = [
   'test-strncpy',
   'test-strncpy_s',
   'test-strnlen_s',
+  'test-strsep',
+  'test-strsignal',
+  'test-strverscmp',
+  'test-wcwidth',
   ]
 
 tests_string = tests_mem

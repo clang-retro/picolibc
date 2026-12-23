@@ -1,0 +1,214 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Copyright © 2026 Keith Packard
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above
+ *    copyright notice, this list of conditions and the following
+ *    disclaimer in the documentation and/or other materials provided
+ *    with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+ * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+ * OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+load "../common/test-float.5c"
+
+typedef struct {
+	real a, b, c;
+} test_vector_t;
+
+test_vector_t[] test_values;
+test_vector_t[] test_extra;
+
+test_values = (test_vector_t[0]) {};
+test_extra = (test_vector_t[0]) {};
+
+typedef struct {
+	string	x1, x2, x3, y;
+} special_t;
+
+special_t[] specials;
+
+specials = (special_t[0]) {};
+
+real
+single_round_one(real a);
+
+real
+single_round_two(real a, real b);
+
+real
+single_round_three(real a, real b, real c);
+
+real
+range32(real a)
+{
+	a = real32(a);
+	if (abs(a) > max_binary32)
+		raise infinity(a < 0);
+	/* Results which round to zero keep their sign */
+	if (abs(a) < min_denorm_binary32)
+		return copysign(plus_zero, a);
+	return a;
+}
+
+real
+range64(real a)
+{
+	a = real64(a);
+	if (abs(a) > max_binary64)
+		raise infinity(a < 0);
+	/* Results which round to zero keep their sign */
+	if (abs(a) < min_denorm_binary64)
+		return copysign(plus_zero, a);
+	return a;
+}
+
+real
+range80(real a)
+{
+	a = real80(a);
+	if (abs(a) > max_binary80)
+		raise infinity(a < 0);
+	/* Results which round to zero keep their sign */
+	if (abs(a) < min_denorm_binary80)
+		return copysign(plus_zero, a);
+	return a;
+}
+
+real
+range80m(real a)
+{
+	a = real80m(a);
+	if (abs(a) > max_binary80m)
+		raise infinity(a < 0);
+	/* Results which round to zero keep their sign */
+	if (abs(a) < min_denorm_binary80m)
+		return copysign(plus_zero, a);
+	return a;
+}
+
+real
+range128(real a)
+{
+	a = real128(a);
+	if (abs(a) > max_binary128)
+		raise infinity(a < 0);
+	/* Results which round to zero keep their sign */
+	if (abs(a) < min_denorm_binary128)
+		return copysign(plus_zero, a);
+	return a;
+}
+
+int[] bits = { 64, 80, 128 };
+
+/*
+ * f(i) for each test value, inside #ifdef for the input format,
+ * as make-narrowing lists equal numbers of values from each
+ */
+void
+each_value(void(int) f)
+{
+	int n = dim(test_values);
+	int groups = n % 3 == 0 ? 3 : 2;
+	for (int g = 0; g < groups; g++) {
+		int b = bits[g + 3 - groups];
+		push_directive(sprintf("#ifdef HAS_BINARY%d", b), sprintf("#endif /* HAS_BINARY%d */", b));
+		for (int i = g * n // groups; i < (g + 1) * n // groups; i++)
+			f(i);
+		pop_cond();
+	}
+}
+
+/* a C constant in each format, with infinities as they are */
+field_t
+value_field(string name, bool result, string v)
+{
+	string text(int i) {
+		if (String::index(v, "INF") >= 0)
+			return v;
+		return sprintf("%s(%s)", real_convs[i].macro, v);
+	}
+	return field(name, result, "REAL", (string[nformat]) { [i] = text(i) });
+}
+
+/* specials end without a space before the brace */
+void
+add_special(field_t[*] fields)
+{
+	add_row_as(fields, ", ", "},\n");
+}
+
+void
+test_one()
+{
+	for (int i = 0; i < dim(specials); i++)
+		add_special((field_t[*]) {
+				value_field("x", false, specials[i].x1),
+				value_field("y", true, specials[i].y),
+			});
+	for (int i = 0; i < dim(test_extra); i++)
+		compute_real_one(test_extra[i].a, single_round_one);
+	each_value(void func(int i) {
+			compute_real_one(test_values[i].a, single_round_one);
+		});
+}
+
+void
+test_two()
+{
+	for (int i = 0; i < dim(specials); i++)
+		add_special((field_t[*]) {
+				value_field("x1", false, specials[i].x1),
+				value_field("x2", false, specials[i].x2),
+				value_field("y", true, specials[i].y),
+			});
+	for (int i = 0; i < dim(test_extra); i++)
+		compute_real_real(test_extra[i].a, test_extra[i].b,
+				  single_round_two);
+	each_value(void func(int i) {
+			compute_real_real(test_values[i].a, test_values[i].b,
+					  single_round_two);
+		});
+}
+
+void
+test_three()
+{
+	for (int i = 0; i < dim(specials); i++)
+		add_special((field_t[*]) {
+				value_field("x1", false, specials[i].x1),
+				value_field("x2", false, specials[i].x2),
+				value_field("x3", false, specials[i].x3),
+				value_field("y", true, specials[i].y),
+			});
+	for (int i = 0; i < dim(test_extra); i++)
+		compute_real_real_real(test_extra[i].a, test_extra[i].b,
+				       test_extra[i].c, single_round_three);
+	each_value(void func(int i) {
+			compute_real_real_real(test_values[i].a, test_values[i].b,
+					       test_values[i].c, single_round_three);
+		});
+}

@@ -46,5 +46,5 @@ open(const char *path, int flags, ...)
     mode = va_arg(ap, int);
     va_end(ap);
 
-    return syscall(LINUX_SYS_openat, LINUX_AT_FDCWD, path, _linux_open_flags(flags), mode);
+    return _syscall(LINUX_SYS_openat, LINUX_AT_FDCWD, path, _linux_open_flags(flags), mode);
 }

@@ -32,13 +32,21 @@
  * Marco Atzeri <marco_atzeri@yahoo.it>
  */
 
+#define CX_FLOAT
 #include "local-complex.h"
 
-float complex
-casinhf(float complex z)
-{
-    float complex w;
+#ifdef CX_IMPL
 
-    w = -1.0f * I * casinf(z * I);
-    return w;
+#include "casin_inc.c"
+
+cfloat_t
+name(casinh)(cfloat_t z)
+{
+    return name(cx_casinh)(z);
 }
+
+#elif defined(CX_ALIAS)
+
+CX_ALIAS(casinh)
+
+#endif

@@ -1,0 +1,95 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Copyright © 2025 Keith Packard
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above
+ *    copyright notice, this list of conditions and the following
+ *    disclaimer in the documentation and/or other materials provided
+ *    with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+ * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+ * OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+load "../common/test-complex.5c"
+
+/* Worst cases found by an accuracy search against MPFR */
+complex[] worst_values = {
+	/* where cosh overflowed with the product finite */
+	cmplx(-0x1.2d97c8p+2, 0x1.6564a0p+6),
+	cmplx(0x1.921fb54442d180p+1, -0x1.740000p+9),
+	/* worst cases of the previous code */
+	cmplx(-0x1.a4f932p+6, -0x1.01cdc4p-1),
+	cmplx(-0x1.66243d70cbb7c0p+6, -0x1.05d30176d35c70p-1),
+	/* worst cases with the pairs */
+	cmplx(-0x1.8f26cep+117, 0x1.82d008p-6),
+	cmplx(0x1.a34393cf45a4c0p+1002, 0x1.766b84d06ce1f0p-996),
+	cmplx(0x1.09cc5a80c0fc90p+108, 0x1.65f68dcf1947d0p-989),
+	/* near underflow, where the exact products lost bits without subnormals */
+	cmplx(0x1.eccffep-115, 0x1.630872p-110),
+	cmplx(0x1.a60ffep-124, 0x1.56f9e8p-123),
+	cmplx(0x1.dcf180c003376p-997, -0x1.b3fc97c6e5076p-1009),
+	cmplx(0x1.a9ea42bff35fap-1002, -0x1.6bc4607b705dfp-971),
+	/*
+	 * Worst cases of the sampled MPC survey at 5bdbc6733f, with the
+	 * math-float-path (double, float, fixed), part and ulp error
+	 * of each, the largest of 4 x 250000 random inputs
+	 */
+	/* binary32 */
+	cmplx(0x1.a26106p+7, 0x1.84231ep+2),	/* double im 0.503 */
+	cmplx(-0x1.b6d07ep+6, 0x1.24c0f8p-59),	/* double re 0.503 */
+	cmplx(0x1.fb16c8p+1, -0x1.ffff8ap-1),	/* float im 0.740 */
+	cmplx(0x1.2a9fd2p+6, -0x1.51acaap-53),	/* float re 0.724 */
+	cmplx(-0x1.444554p+9, -0x1.0007fep+0),	/* fixed im 0.522 */
+	cmplx(-0x1.bbbce6p-1, 0x1.c553cep+2),	/* fixed re 0.531 */
+	/* binary64 */
+	cmplx(0x1.a4d0120de3672p+5, -0x1.6807a17282545p-153),	/* double im 0.744 */
+	cmplx(0x1.15ffd6e017734p+3, -0x1.8e8e00098b6c8p+1),	/* double re 0.724 */
+	cmplx(-0x1.f0239d8adf357p+2, 0x1.fffd898b368b9p-1),	/* fixed im 0.506 */
+	cmplx(0x1.a9a515782f6e3p+9, 0x1.dadd9bcb0454ep+3),	/* fixed re 0.504 */
+	/* binary80 */
+	cmplx(-0x1.54f1f11ceb22b8dep+7, -0x1.3c3202e8f59ff03ep+1),	/* double im 0.814 */
+	cmplx(-0x1.2ffcfb65ad736c9ap+1, -0x1.a6e44ef3c1294318p+6),	/* double re 0.763 */
+};
+
+void
+main()
+{
+	real to_rad = pi_value(prec) / imprecise(180, prec);
+
+	for (real r = 1e-38; r < 1e38; r *= 1111) {
+		real ri = imprecise(r, prec);
+		for (real a = 2; a < 360; a += 30) {
+			real 		ai = imprecise(a, prec);
+			complex z = polar(ri, ai * to_rad);
+			compute_complex_one(z, Complex::sin);
+		}
+	}
+	for (int i = 0; i < dim(worst_values); i++)
+		compute_complex_one(worst_values[i], Complex::sin);
+	split_complex_one(Complex::sin);
+}
+
+main();
