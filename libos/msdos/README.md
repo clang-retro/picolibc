@@ -106,8 +106,11 @@ use INT 21h. DOS error codes become `errno` values in `error.c`.
   other processes. `pipe` makes a pipe from two handles of the NUL device
   that the kernel serves; `kill`, `sigqueue` and `killpg` send signals to
   the other processes; `setpgid`, `getpgid` and `getpgrp` use the process
-  groups of the kernel. Without the kernel, and in the other targets,
-  `fork` and `pipe` fail with `ENOSYS` and `waitpid` with `ECHILD`.
+  groups of the kernel. A child can run another DOS program in place of
+  itself (`execve`), and `posix_spawn` (`posix_spawn.c`) forks and does
+  that. Without the kernel, and in the other targets, `fork` and `pipe`
+  fail with `ENOSYS` and `waitpid` with `ECHILD`; `posix_spawn` runs the
+  program to its end, and `waitpid` then gives its exit code.
   Terminal attributes fail with `ENOTTY`. `execve` and the other `exec`
   functions run the program and exit with its exit code (refer to
   "Programs, drives and the BIOS" below).
@@ -210,10 +213,11 @@ These headers (in `libc/machine/i8086`) have the functions of Microsoft C
 and Turbo C with the same names:
 
 - `<process.h>` (`spawn.c`, `execvpe.c`, `system.c`, `cexit.c`): the
-  `spawn` functions use INT 21h function 4Bh. DOS runs one program at a
-  time. Thus `P_WAIT` runs the program and returns its exit code
-  (function 4Dh), `P_OVERLAY` runs it and then exits with that code, and
-  `P_NOWAIT` fails with `EINVAL`. Before the child runs, the program gives
+  `spawn` functions use INT 21h function 4Bh. `P_WAIT` runs the program
+  and returns its exit code (function 4Dh), and `P_OVERLAY` runs it and
+  then exits with that code. `P_NOWAIT` forks with the process kernel and
+  runs the program in the child; without the kernel it fails with
+  `EINVAL`. Before the child runs, the program gives
   the memory that its heap does not use back to DOS
   (`__msdos_release_memory` in `dosmem.c`). A name without an extension
   gets `.COM` and then `.EXE`. The `p` functions look in the current

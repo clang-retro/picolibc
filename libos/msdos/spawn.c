@@ -35,14 +35,17 @@
 
 /*
  * Starting programs: the spawn functions of <process.h>, with INT 21h
- * function 4Bh. DOS runs one program at a time, so P_WAIT runs the child
- * and returns its exit code (INT 21h function 4Dh), P_OVERLAY runs it and
- * then exits with that code (this is how exec works here), and P_NOWAIT
- * gives EINVAL. Before the child runs, the program gives the memory that
- * its heap does not use back to DOS. The child gets the arguments as a
- * command tail, quoted as start.c splits them: a space separates them,
- * double quotes group them, and \" is a quote. 16-bit Windows cannot do
- * this, and gives ENOSYS.
+ * function 4Bh. P_WAIT runs the child and returns its exit code (INT 21h
+ * function 4Dh), and P_OVERLAY runs it and then exits with that code
+ * (this is how exec works here). P_NOWAIT needs the process kernel of
+ * dos-sdk (KERNEL.COM): the program forks, and the child runs the program
+ * with P_OVERLAY; the parent gets the process ID of the child. Without
+ * the kernel, DOS runs one program at a time, and P_NOWAIT gives EINVAL.
+ * In a kernel session, the program runs in the memory of the process, and
+ * the other processes continue while it runs. Before the child runs, the program gives the memory
+ * that its heap does not use back to DOS. The child gets the arguments as a command tail, quoted as
+ * start.c splits them: a space separates them, double quotes group them, and \" is a quote. 16-bit
+ * Windows cannot do this, and gives ENOSYS.
  *
  * On 32-bit DOS (DOS/32A), DOS runs the child in real mode. The path,
  * the command tail and the parameter block go to the transfer buffer
@@ -140,8 +143,8 @@ __msdos_find_program(char *buf, size_t size, const char *name, int search)
 
 /* Make the command tail of ARGV in TAIL (128 bytes). Return 0, or -1
  * with E2BIG when the arguments do not fit in 126 bytes. */
-static int
-make_tail(char *tail, char * const argv[])
+int
+__msdos_make_tail(char *tail, char * const argv[])
 {
     char *d = tail + 1, *end = tail + 127;
     for (size_t i = 1; argv && argv[0] && argv[i]; i++) {
@@ -300,10 +303,33 @@ dpmi_exec(int mode, const char *path, const char *tail, char * const envp[])
 }
 #endif
 
+#ifdef __MSDOS_KERNEL
+/* Tell the kernel that this process runs a program in place of itself
+ * (ON 1), or that the program did not start (ON 0): KERNEL_EXEC. */
+static void
+set_exec(int on)
+{
+    uint16_t bx = (uint16_t)on, cx = 0, dx = 0;
+    __msdos_kernel_call(__MSDOS_KEXEC, &bx, &cx, &dx);
+}
+#endif
+
 /* Run program PATH. See local-msdos.h. */
 int
 __msdos_exec(int mode, const char *path, const char *tail, char * const envp[])
 {
+#ifdef __MSDOS_KERNEL
+    if (mode == P_NOWAIT && __msdos_kernel_session()) {
+        fflush(stdout);
+        fflush(stderr);
+        pid_t pid = fork();
+        if (pid == 0) {
+            __msdos_exec(P_OVERLAY, path, tail, envp);
+            _exit(127);
+        }
+        return pid;
+    }
+#endif
     if (mode != P_WAIT && mode != P_OVERLAY) {
         errno = EINVAL;
         return -1;
@@ -339,7 +365,18 @@ __msdos_exec(int mode, const char *path, const char *tail, char * const envp[])
                               .ds = __MSDOS_SEG(path),
                               .bx = __MSDOS_OFF(&pb),
                               .es = __MSDOS_SEG(&pb) };
-    int                 err = __msdos_int21(&r);
+#ifdef __MSDOS_KERNEL
+    /* The kernel ends the process on a signal while the program runs in
+     * its place, as the default action of the program does. */
+    int over = mode == P_OVERLAY && __msdos_ksession;
+    if (over)
+        set_exec(1);
+#endif
+    int err = __msdos_int21(&r);
+#ifdef __MSDOS_KERNEL
+    if (over && err)
+        set_exec(0);
+#endif
     uint16_t            code = r.ax;
     struct __msdos_regs f = { .ax = 0x4900, .es = env };
     __msdos_int21(&f);
@@ -360,11 +397,12 @@ static int
 spawn(int mode, const char *name, char * const argv[], char * const envp[], int search)
 {
     char path[128], tail[128];
-    if (mode != P_WAIT && mode != P_OVERLAY) {
+    if (mode != P_WAIT && mode != P_OVERLAY && mode != P_NOWAIT) {
         errno = EINVAL;
         return -1;
     }
-    if (make_tail(tail, argv) < 0 || __msdos_find_program(path, sizeof(path), name, search) < 0)
+    if (__msdos_make_tail(tail, argv) < 0
+        || __msdos_find_program(path, sizeof(path), name, search) < 0)
         return -1;
     return __msdos_exec(mode, path, tail, envp);
 }

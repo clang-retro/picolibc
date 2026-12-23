@@ -102,6 +102,7 @@ struct __msdos_regs {
 #define __MSDOS_KKILL    0x09
 #define __MSDOS_KSETPGID 0x0a
 #define __MSDOS_KGETPGID 0x0b
+#define __MSDOS_KEXEC    0x0c
 #define __MSDOS_KEBUSY   1 /* the errors */
 #define __MSDOS_KENOXMS  2
 #define __MSDOS_KENOMEM  3
@@ -165,6 +166,13 @@ int             __msdos_find_program(char *buf, size_t size, const char *name, i
 /* Run program PATH with the command tail TAIL (a length byte, at most
  * 126 bytes, a CR) and the environment ENVP (environ when null). */
 int             __msdos_exec(int mode, const char *path, const char *tail, char             *const envp[]);
+/* Make the command tail of ARGV in TAIL (128 bytes): spawn.c. Returns 0,
+ * or -1 with E2BIG. */
+int             __msdos_make_tail(char *tail, char             *const argv[]);
+/* Record a program that posix_spawn ran to its end without the process
+ * kernel, with wait status STATUS: waitpid.c. Returns a process ID for
+ * waitpid, or -1 when the table is full. */
+pid_t           __msdos_spawn_done(int status);
 
 /* Segment of the program segment prefix. */
 extern uint16_t __msdos_psp;

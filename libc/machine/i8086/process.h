@@ -45,9 +45,11 @@
 _BEGIN_STD_C
 
 /*
- * Start programs. DOS runs one program at a time. Thus P_WAIT runs the
- * program and returns its exit code, P_OVERLAY runs it and then exits
- * with its exit code (as exec does), and P_NOWAIT gives EINVAL. A name
+ * Start programs. P_WAIT runs the program and returns its exit code, and
+ * P_OVERLAY runs it and then exits with its exit code (as exec does).
+ * P_NOWAIT starts it as a child process and returns its process ID (for
+ * waitpid); this needs the process kernel of dos-sdk, else it gives
+ * EINVAL. A name
  * without an extension gets .COM and then .EXE. The p forms look in the
  * current directory and then in the PATH. The e forms give the program
  * the environment __envp, the others environ.
