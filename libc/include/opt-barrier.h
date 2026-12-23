@@ -115,8 +115,10 @@
  * operand. The compact, large and huge models keep data in far memory,
  * so they use the volatile barriers.
  */
-#if defined(__GNUC__) \
-    && !(defined(__I86__) && (defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)))
+#if defined(__I86__) && (defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__))
+#define __OPT_BARRIER_FAR_DATA
+#endif
+#if defined(__GNUC__) && !defined(__OPT_BARRIER_FAR_DATA)
 #define __OPT_BARRIER_ASM
 #endif
 
