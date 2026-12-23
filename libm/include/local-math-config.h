@@ -243,9 +243,13 @@ __asr(signed char, signed_char) __asr(short, short) __asr(int, int) __asr(long, 
 #define __FLOAT_MATH_FIXED
 #endif
 
-/* likewise for double in 64-bit fixed point */
+/*
+ * likewise for double in 64-bit fixed point. Not on 16-bit x86: there the
+ * 64-bit fixed point code is larger than the software double operations,
+ * which programs that use double link in anyway.
+ */
 #if defined(_NEED_FLOAT64) && !defined(__DOUBLE_HW) && defined(__DOUBLE_NOEXCEPT) \
-    && defined(__DOUBLE_NOROUND)
+    && defined(__DOUBLE_NOROUND) && !defined(__I86__)
 #define __DOUBLE_MATH_FIXED
 #endif
 

@@ -56,6 +56,13 @@
 #ifndef _FLOAT_H_
 #define _FLOAT_H_
 
+/* DOS and 16-bit Windows: the x87 control functions of the DOS compilers */
+#if defined(__I86__) && defined(__has_include)
+#if __has_include(<x87/float.h>)
+#include <x87/float.h>
+#endif
+#endif
+
 /*
  * picocrt's rx crt0 sets FPSW.DN, as the FPU traps on subnormal operands
  * otherwise, so it flushes subnormal operands and results to zero
