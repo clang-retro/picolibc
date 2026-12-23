@@ -27,6 +27,14 @@
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 #include "local-math.h"
+
+/*
+ * With FLT_EVAL_METHOD 2 (x87 without SSE), double_t is long double.
+ * The double tables then convert to double_t on purpose, so do not
+ * warn about the promotion.
+ */
+#pragma GCC diagnostic ignored "-Wpragmas"
+#pragma GCC diagnostic ignored "-Wdouble-promotion"
 #if !defined(__FLOAT_MATH_FIXED) && defined(__FLOAT64_HW)
 
 #include <math.h>
