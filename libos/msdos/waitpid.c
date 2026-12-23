@@ -39,12 +39,57 @@
 #include <termios.h>
 #include <unistd.h>
 
+/* The programs that posix_spawn ran to their end without the process
+ * kernel, and that waitpid did not give yet. A process ID of 0 marks a
+ * free entry. */
+#define DONE_MAX 8
+static struct {
+    pid_t pid;
+    int   status;
+} done[DONE_MAX];
+static pid_t done_pid;
+
+/* Record a program that ended. See local-msdos.h. */
+pid_t
+__msdos_spawn_done(int status)
+{
+    for (int i = 0; i < DONE_MAX; i++)
+        if (!done[i].pid) {
+            /* IDs 2 to 5Fh, as the children of the kernel have. */
+            done_pid = done_pid >= 0x5f || done_pid < 2 ? 2 : done_pid + 1;
+            done[i].pid = done_pid;
+            done[i].status = status;
+            return done_pid;
+        }
+    return -1;
+}
+
+/* Give the first recorded program that PID matches (-1 or less, or 0, for
+ * any): its wait status in *STATUS. Returns its process ID, or 0. */
+static pid_t
+reap_done(pid_t pid, int *status)
+{
+    for (int i = 0; i < DONE_MAX; i++)
+        if (done[i].pid && (pid <= 0 || done[i].pid == pid)) {
+            pid_t p = done[i].pid;
+            if (status)
+                *status = done[i].status;
+            done[i].pid = 0;
+            return p;
+        }
+    return 0;
+}
+
 /* Child processes exist only in a session of the process kernel of
- * dos-sdk (kernel.c); else there are none. pid 0 and pid < -1 mean any
+ * dos-sdk (kernel.c), or as programs that posix_spawn ran to their end
+ * without the kernel; else there are none. pid 0 and pid < -1 mean any
  * child. A signal that runs no handler does not stop the wait. */
 pid_t
 waitpid(pid_t pid, int *status, int options)
 {
+    pid_t p = reap_done(pid, status);
+    if (p)
+        return p;
 #ifdef __MSDOS_KERNEL
     if (__msdos_ksession) {
         for (;;) {

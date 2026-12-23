@@ -82,6 +82,11 @@ __msdos_kernel_session(void)
                      : "+a"(ax), "+b"(bx), "+c"(cx), "+d"(dx)
                      : [es] "rm"(es)
                      : "si", "di", "memory", "cc");
+    /* AX is 0, or an error (the carry flag is set). A program that a
+     * process of a session started cannot start its own session: it runs
+     * as a plain DOS program. */
+    if (ax)
+        return 0;
     __msdos_sig_init();
     __msdos_ksession = 1;
     return 1;
