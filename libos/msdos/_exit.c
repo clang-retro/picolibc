@@ -36,16 +36,31 @@
 #include "local-msdos.h"
 #include <unistd.h>
 
+#ifdef __MSDOS_KERNEL
+/* The state of the process kernel of dos-sdk (kernel.c). It is here, so a
+ * program that does not use the kernel does not link kernel.c. */
+
+/* Set in a process of a kernel session: its process ID and that of its
+ * parent (0 in the first process, which keeps the PSP as its ID). */
+pid_t         __msdos_kpid, __msdos_kppid;
+
+/* Nonzero when this program is in a kernel session. */
+unsigned char __msdos_ksession;
+#endif
+
 void
 _exit(int status)
 {
     struct __msdos_regs r;
 #ifdef __MSDOS_KERNEL
-    /* A child of a kernel session ends here; the first process ends the
-     * session, then exits through DOS. */
+    /* A child of a kernel session ends here (KERNEL_EXIT); the first
+     * process ends the session, then exits through DOS. */
     if (__msdos_ksession) {
-        uint16_t bx = (uint16_t)((status & 0xff) << 8), cx = 0, dx = 0;
-        __msdos_kernel_call(__MSDOS_KEXIT, &bx, &cx, &dx);
+        uint16_t ax = __MSDOS_KMUX << 8 | __MSDOS_KEXIT;
+        __asm__ volatile("int $0x2f"
+                         : "+a"(ax)
+                         : "b"((uint16_t)((status & 0xff) << 8))
+                         : "cx", "dx", "si", "di", "memory", "cc");
     }
 #endif
     for (;;) {
