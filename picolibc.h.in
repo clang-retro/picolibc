@@ -6,6 +6,9 @@
 /* Always optimize strcmp for performance */
 #cmakedefine __FAST_STRCMP
 
+/* Always optimize memcpy, memmove and memset for performance */
+#cmakedefine __FAST_MEMFUNCS
+
 /* Use RISC-V paired-word strcmp (dual-issue / fused-load cores) */
 #cmakedefine __STRCMP_PAIR
 
@@ -134,6 +137,15 @@
 /* math library sets errno */
 #cmakedefine __MATH_ERRNO
 
+/* math library computes float functions in double (math-float-path) */
+#cmakedefine __MATH_FLOAT_PATH_DOUBLE
+
+/* math library computes float functions in float (math-float-path) */
+#cmakedefine __MATH_FLOAT_PATH_FLOAT
+
+/* math library computes float functions in fixed point (math-float-path) */
+#cmakedefine __MATH_FLOAT_PATH_FIXED
+
 #cmakedefine _WANT_REGISTER_FINI
 
 #cmakedefine __WIDE_ORIENT
@@ -152,15 +164,6 @@
 
 /* The newlib version in string format. */
 #define __NEWLIB_VERSION__ "@NEWLIB_VERSION@"
-
-/* Use old math code (undef auto, 0 no, 1 yes) */
-@__OBSOLETE_MATH_DEFINE@
-
-/* Use old math code for float funcs (undef auto, 0 no, 1 yes) */
-@__OBSOLETE_MATH_FLOAT_DEFINE@
-
-/* Use old math code for double funcs (undef auto, 0 no, 1 yes) */
-@__OBSOLETE_MATH_DOUBLE_DEFINE@
 
 /* Compute static memory area sizes at runtime instead of link time */
 #cmakedefine __PICOCRT_RUNTIME_SIZE

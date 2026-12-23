@@ -40,5 +40,5 @@
 int
 fchmod(int fd, mode_t mode)
 {
-    return syscall(LINUX_SYS_fchmod, fd, mode);
+    return _syscall(LINUX_SYS_fchmod, fd, mode);
 }

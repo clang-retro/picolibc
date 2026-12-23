@@ -1,0 +1,107 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Copyright © 2025 Keith Packard
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above
+ *    copyright notice, this list of conditions and the following
+ *    disclaimer in the documentation and/or other materials provided
+ *    with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+ * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+ * OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+load "../common/test-complex.5c"
+
+/* Worst cases found by an accuracy search against MPFR */
+complex[] worst_values = {
+	/* binary32 */
+	cmplx(-0x1.06512ap-9, 0x1.599340p+6),
+	cmplx(-0x1.f1e5acp-4, 0x1.9eb0b2p+5),
+	cmplx(-0x1.a3392cp-24, -0x1.46bdaep+4),
+	cmplx(0x1.3c2a3cp-25, 0x1.599172p+6),
+	/* binary64 */
+	cmplx(0x1.1e9cef4962ceb0p-20, -0x1.78fdb9effea480p+4),
+	cmplx(-0x1.515c906adb9e00p-15, 0x1.a4f931b69c3e40p+6),
+	cmplx(-0x1.b5a428c4fbfb50p-31, -0x1.857f7b7c1f98f0p+5),
+	cmplx(-0x1.3c22bad58d8180p-44, -0x1.1475cc9eee5580p+4),
+	/* worst cases with tan and expm1 as pairs */
+	cmplx(-0x1.35e948p+4, -0x1.f0e81ap+53),
+	cmplx(-0x1.090eb0p+3, -0x1.d6118cp-44),
+	cmplx(-0x1.852f68p-127, -0x1.728dfcp-2),
+	cmplx(-0x1.9bb8d80a868050p+6, -0x1.adc9a8e4c97660p-1),
+	cmplx(-0x1.e737338428c8c0p+3, -0x1.ffffffcf4986b0p-1),
+	cmplx(0x1.d2caeb75deffd0p-14, -0x1.fc5ba09067d120p-1),
+	/* large |x|, where the old code returned NaN */
+	cmplx(0x1.7cda0eb72c9cep+10, -0x1.54d1588c9e78ep+15),
+	cmplx(0x1.79cc7a69f11f30p+2, 0x1.b560372d29c870p+86),
+	/* large |x|, where rounding e^-2|x| cost an ulp */
+	cmplx(-0x1.90ed5cp+4, 0x1.744130p-59),
+	cmplx(0x1.8f10b8p+3, 0x1.cca640p+2),
+	cmplx(-0x1.f5cfd8a3a8e090p+7, 0x1.ddd2888eaf7ea0p+1),
+	cmplx(0x1.9fd16c721739d0p+4, -0x1.adfd6f254eb090p+6),
+	cmplx(-0x1.04829639e5a37b5cp+4, 0x1.075ae220eac4746ep-2),
+	cmplx(-0x1.dd0a76d79ef360bep+9, 0x1.f657b2082469d52ep-1),
+	/* binary32 near a pole with |x| = 11, where the split of the denominator overflowed */
+	cmplx(0x1.6p+3, 0x1.f37c8ap+95),
+	/*
+	 * Worst cases of the sampled MPC survey at 5bdbc6733f, with the
+	 * math-float-path (double, float, fixed), part and ulp error
+	 * of each, the largest of 4 x 250000 random inputs
+	 */
+	/* binary32 */
+	cmplx(-0x1.0bed04p+3, -0x1.94a8e2p-106),	/* double im 1.476, float im 1.476 */
+	cmplx(-0x1.48588ap-42, 0x1.56a6ccp+0),	/* double re 0.503 */
+	cmplx(-0x1.264adep-48, 0x1.12930ap+1),	/* float re 0.892 */
+	cmplx(-0x1.780a56p+4, -0x1.40acaep-62),	/* fixed im 1.730 */
+	cmplx(0x1.28c2bp-3, 0x1.408a98p+1),	/* fixed re 0.544 */
+	/* binary64 */
+	cmplx(0x1.8509d852f5ef9p+3, 0x1.7b7c52bdf1b8bp-1009),	/* double im 1.573, fixed im 1.573 */
+	cmplx(0x1.2366a50f67328p-4, -0x1.000000000003cp+0),	/* double re 0.892 */
+	cmplx(-0x1.68a7d7b13d8cap-28, 0x1.9c8460c48ad42p+6),	/* fixed re 0.504 */
+	/* binary80 */
+	cmplx(-0x1.0735d9db04c97636p+4, -0x1.0afa80041c176d2cp-16341),	/* double im 1.607 */
+	cmplx(0x1.74ab6f13d8af2c24p-3, -0x1.cd7d5c8385b0a6b8p-1),	/* double re 0.948 */
+};
+
+void
+main()
+{
+	real to_rad = pi_value(prec) / imprecise(180, prec);
+
+	for (real r = 1e-38; r < 1e38; r *= 1111) {
+		real ri = imprecise(r, prec);
+		for (real a = 2; a < 360; a += 30) {
+			real 		ai = imprecise(a, prec);
+			complex  	x = polar  (ri, ai * to_rad);
+			compute_complex_one(x, Complex::tanh);
+		}
+	}
+	for (int i = 0; i < dim(worst_values); i++)
+		compute_complex_one(worst_values[i], Complex::tanh);
+	split_complex_one(Complex::tanh);
+}
+
+main();

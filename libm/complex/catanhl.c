@@ -29,17 +29,21 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+#define CX_LONG_DOUBLE
 #include "local-complex.h"
 
-#ifdef __HAVE_LONG_DOUBLE_MATH
+#ifdef CX_IMPL
 
-long double complex
-catanhl(long double complex z)
+#include "catanh_inc.c"
+
+cfloat_t
+name(catanh)(cfloat_t z)
 {
-    long double complex w;
-
-    w = -1.0L * (long double complex)I * catanl(z * (long double complex)I);
-    return w;
+    return name(cx_catanh)(z);
 }
+
+#elif defined(CX_ALIAS)
+
+CX_ALIAS(catanh)
 
 #endif

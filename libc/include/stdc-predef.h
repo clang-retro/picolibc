@@ -44,7 +44,7 @@
 #undef __STDC_IEC_559__
 #undef __STDC_IEC_60559_BFP__
 
-#if __GCC_IEC_559 > 0
+#if defined(__GCC_IEC_559) && __GCC_IEC_559 > 0
 #define __STDC_IEC_559__       1
 #define __STDC_IEC_60559_BFP__ 202311L
 #endif
@@ -52,7 +52,7 @@
 #undef __STDC_IEC_559_COMPLEX__
 #undef __STDC_IEC_60559_COMPLEX__
 
-#if __GCC_IEC_559_COMPLEX > 0
+#if defined(__GCC_IEC_559_COMPLEX) && __GCC_IEC_559_COMPLEX > 0
 #define __STDC_IEC_559_COMPLEX__   1
 #define __STDC_IEC_60559_COMPLEX__ 202311L
 #endif
@@ -69,6 +69,10 @@
  * Unicode 17.0.0, this value should be updated.
  */
 #define __STDC_ISO_10646__ 202506L
+#endif
+
+#if defined(__has_include) && !__has_include(<threads.h>)
+#define __STDC_NO_THREADS__ 1
 #endif
 
 #endif /* _STDC_PREDEF_H_ */

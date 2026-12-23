@@ -73,6 +73,8 @@ endforeach
 cpu_family_aliases = {
 		       # aarch64
 		       'arm64' : 'aarch64',
+		       # ARCv3
+		       'arc32' : 'arc64',
 		       # cris
 		       'crisv32' : 'cris',
            # loongarch
@@ -139,7 +141,6 @@ enable_tests = get_option('tests')
 enable_libdl = get_option('libdl')
 build_shared = get_option('shared-library')
 shared_lib_version = get_option('shared-library-version')
-use_pic = build_shared
 if get_option('tests-cdefs') == 'auto'
   enable_cdefs_tests = enable_tests
 else
@@ -301,6 +302,12 @@ else
 
   if sanitize_trap_on_error
     c_sanitize_flags += cc.get_supported_arguments(['-fsanitize-undefined-trap-on-error'])
+  endif
+
+  # gcc 14 for msp430 at -O2 with pointer-overflow checks miscompiles
+  # libm (hypot rounds wrong)
+  if host_cpu_family == 'msp430'
+    c_sanitize_flags += cc.get_supported_arguments(['-fno-sanitize=pointer-overflow'])
   endif
 
   c_args += c_sanitize_flags
@@ -488,6 +495,13 @@ native_c_args += c_prep_flags + c_flags
 test_c_args = c_args + ['-D_TEST_LIBC']
 c_args += ['-D_LIBC', '-U_FORTIFY_SOURCE']
 
+# gcc only accepts avr's __flash, used by __rodata in sys/cdefs.h,
+# with GNU keywords enabled, and silently turns __flash pointers into
+# generic ones without -Waddr-space-convert
+if host_cpu_family == 'avr'
+  c_args += cc.get_supported_arguments(['-fasm', '-Waddr-space-convert'])
+endif
+
 if have_cplusplus
   test_cpp_args = cpp_args + ['-D_TEST_LIBC']
   cpp_args += ['-D_LIBC', '-U_FORTIFY_SOURCE']
@@ -520,6 +534,18 @@ endif
 test_c_args += test_flags
 if have_cplusplus
   test_cpp_args += test_flags
+
+  # Host libc++ installs enable threads, which leaves libc++ without a
+  # thread API on bare-metal targets. When that breaks the build, use
+  # a test-only __config_site wrapper which disables threads.
+  _libcxx_test = '#include <version>\nint x;\n'
+  if not cpp.compiles(_libcxx_test, args: test_cpp_args, name: 'C++ library headers')
+    _libcxx_args = ['-isystem', meson.current_source_dir() / 'test' / 'libcxx']
+    if cpp.compiles(_libcxx_test, args: test_cpp_args + _libcxx_args,
+                    name: 'C++ library headers without threads')
+      test_cpp_args += _libcxx_args
+    endif
+  endif
 endif
 
 # All done computing C compiler arguments
@@ -559,6 +585,7 @@ foreach ld : test_link_args_extra
 endforeach
 
 fast_strcmp = get_option('fast-strcmp')
+fast_memfuncs = get_option('fast-memfuncs')
 strcmp_pair = get_option('strcmp-pair')
 
 mb_capable = get_option('mb-capable')
@@ -584,10 +611,6 @@ else
   mb_jis_charsets = mb_capable and get_option('mb-jis-charsets') == 'true'
 endif
 
-obsolete_math = get_option('newlib-obsolete-math')
-obsolete_math_float = get_option('newlib-obsolete-math-float')
-obsolete_math_double = get_option('newlib-obsolete-math-double')
-
 sysroot_install = get_option('sysroot-install')
 system_libc = get_option('system-libc')
 prefix = get_option('prefix')
@@ -602,6 +625,7 @@ endif
 
 if enable_cdefs_tests
   validate_cdefs = find_program ('scripts/validate-cdefs', required : true)
+  check_wundef = find_program ('scripts/check-wundef', required : true)
 endif
 
 # Shared stdio options
@@ -912,6 +936,33 @@ else
             }
 endif
 
+# Library variants: every entry in targets is built once as a static archive
+# from non-PIC objects with the default small data model.  When shared libraries
+# are enabled it is also built as a shared object from PIC objects, using the
+# flags from the cross file's c_args_shared property (-G0 for Hexagon), so the
+# shared object never uses small data.
+shared_c_args = meson.get_external_property('c_args_shared', [])
+
+lib_variants = []
+foreach params : targets
+  lib_variants += {
+                    'name': params['name'],
+                    'dir': params['dir'],
+                    'c_args': params['c_args'],
+                    'lib_prefix': params['lib_prefix'],
+                    'pic': false,
+                  }
+  if build_shared
+    lib_variants += {
+                      'name': params['name'] + '_shared',
+                      'dir': params['dir'],
+                      'c_args': params['c_args'] + shared_c_args,
+                      'lib_prefix': params['lib_prefix'],
+                      'pic': true,
+                    }
+  endif
+endforeach
+
 default_target = {
               'name': 'default-target',
               'dir': '',
@@ -934,7 +985,32 @@ init_section_template = '''
 	} >@2@ AT>@2@ :@3@
 '''
 
-foreach params : [default_target] + targets
+# avr's separate program and data spaces, numbered .init/.fini
+# sections and per-architecture memory need their own script; crt0
+# tells it the architecture, so one script serves every multilib.
+# Code can't run from RAM, so there are no noflash variants.
+ld_targets = [default_target] + targets
+if host_cpu_family == 'avr'
+  ld_targets = []
+
+  avr_ld_data = configuration_data()
+  avr_ld_data.set('STACK', stack_symbol)
+  avr_ld_data.set('DEFAULT_STACK_SIZE', meson.get_external_property('default_stack_size', '0x200'))
+  avr_ld_data.set('INITFINI', get_option('initfini-array') ? '' : ld_comment)
+  avr_ld_data.set('NOINITFINI', get_option('initfini-array') ? ld_comment : '')
+
+  foreach ld_file : ['picolibc.ld', 'picolibcpp.ld']
+    set_variable(ld_file.underscorify(),
+                 configure_file(input: 'picolibc-avr.ld.in',
+                                output: ld_file,
+                                configuration: avr_ld_data,
+                                install: really_install,
+                                install_dir: lib_dir))
+  endforeach
+  picolibc_noflash_ld = picolibc_ld
+endif
+
+foreach params : ld_targets
 
   target = params['name']
   target_dir = params['dir']
@@ -1595,8 +1671,13 @@ if internal_heap != 0
 endif
 conf_data.set('__IEEE_LIBM', not get_option('want-math-errno'), description: 'math library does not set errno (offering only ieee semantics)')
 conf_data.set('__MATH_ERRNO', get_option('want-math-errno'), description: 'math library sets errno')
+foreach p : ['double', 'float', 'fixed']
+  conf_data.set('__MATH_FLOAT_PATH_' + p.to_upper(), get_option('math-float-path') == p,
+                description: 'math library computes float functions in ' + p + ' (math-float-path)')
+endforeach
 conf_data.set('__PREFER_SIZE_OVER_SPEED', get_option('optimization') == 's', description: 'Optimize for space over speed')
 conf_data.set('__FAST_STRCMP', fast_strcmp, description: 'Always optimize strcmp for performance')
+conf_data.set('__FAST_MEMFUNCS', fast_memfuncs, description: 'Always optimize memcpy, memmove and memset for performance')
 conf_data.set('__STRCMP_PAIR', strcmp_pair, description: 'Use RISC-V paired-word strcmp')
 conf_data.set('__GLOBAL_ERRNO', get_option('newlib-global-errno'), description: 'use global errno variable')
 conf_data.set('__INIT_FINI_ARRAY', get_option('initfini-array'), description: 'Support INIT_ARRAY linker sections')
@@ -1701,34 +1782,6 @@ if errno_function != 'false'
   conf_data.set('__PICOLIBC_ERRNO_FUNCTION', errno_function)
 endif
 
-if obsolete_math == 'auto'
-  obsolete_math_value = false
-elif obsolete_math == 'true'
-  obsolete_math_value = 1
-elif obsolete_math == 'false'
-  obsolete_math_value = 0
-endif
-
-if obsolete_math_float == 'auto'
-  obsolete_math_float_value = false
-elif obsolete_math_float == 'true'
-  obsolete_math_float_value = 1
-elif obsolete_math_float == 'false'
-  obsolete_math_float_value = 0
-endif
-
-if obsolete_math_double == 'auto'
-  obsolete_math_double_value = false
-elif obsolete_math_double == 'true'
-  obsolete_math_double_value = 1
-elif obsolete_math_double == 'false'
-  obsolete_math_double_value = 0
-endif
-
-conf_data.set('__OBSOLETE_MATH', obsolete_math_value, description: 'Use old math code (undef auto, 0 no, 1 yes)')
-conf_data.set('__OBSOLETE_MATH_FLOAT', obsolete_math_float_value, description: 'Use old math code for float funcs (undef auto, 0 no, 1 yes)')
-conf_data.set('__OBSOLETE_MATH_DOUBLE', obsolete_math_double_value, description: 'Use old math code for double funcs (undef auto, 0 no, 1 yes)')
-
 # Check if compiler has -fno-builtin
 
 arg_fnobuiltin = []
@@ -1761,7 +1814,7 @@ conf_data.set('__NEWLIB__', NEWLIB_MAJOR_VERSION, description: 'The newlib major
 conf_data.set('__NEWLIB_MINOR__', NEWLIB_MINOR_VERSION, description: 'The newlib minor version number.')
 conf_data.set('__NEWLIB_PATCHLEVEL__', NEWLIB_PATCHLEVEL_VERSION, description: 'The newlib patch level.')
 
-inc_dirs = ['libc/stdio', 'libc/locale', '.', 'libc/include']
+inc_dirs = ['libc/locale', '.', 'libc/include']
 
 machine_dir = 'libc/machine' / host_cpu_family
 if fs.is_dir(machine_dir)
@@ -1890,6 +1943,9 @@ endif
 if get_option('test-long-double')
   test_c_args += ['-D_TEST_LONG_DOUBLE']
   native_c_args += ['-D_TEST_LONG_DOUBLE']
+  if have_cplusplus
+    test_cpp_args += ['-D_TEST_LONG_DOUBLE']
+  endif
 endif
 
 native_c_args += ['-Wl,--no-fatal-warnings']
@@ -1957,6 +2013,8 @@ endif
 # parameters. Otherwise, we're using the native C library for OS
 # functions so we don't need this.
 
+test_link_args_property = meson.get_external_property('test_link_args', [])
+
 if oslib_test != ''
   foreach params : [default_target] + targets
 
@@ -2016,7 +2074,7 @@ if oslib_test != ''
     set_variable(test_link_args_variable,
                  additional_libs_list +
 		 test_link_args_base +
-                 ['-nostdlib', '-T', picolibc_ld_string])
+                 test_link_args_property + ['-nostdlib', '-T', picolibc_ld_string])
 
     set_variable(test_linker_files_variable, [picolibc_ld_value])
 
@@ -2027,7 +2085,7 @@ if oslib_test != ''
       set_variable(test_inittls_link_args_variable,
                    additional_libs_list +
 		   test_link_args_base +
-                   ['-nostdlib', '-T', picolibc_inittls_ld_string])
+                   test_link_args_property + ['-nostdlib', '-T', picolibc_inittls_ld_string])
 
       set_variable(test_inittls_linker_files_variable, [picolibc_ld_value])
 
@@ -2048,10 +2106,10 @@ if oslib_test != ''
     set_variable(test_link_args_noflash_variable,
                  additional_libs_list +
                  test_link_args_base +
-                 ['-nostdlib', '-T', picolibc_noflash_ld_string])
+                 test_link_args_property + ['-nostdlib', '-T', picolibc_noflash_ld_string])
     set_variable(test_link_depends_noflash_variable, [picolibc_noflash_ld_value])
   endforeach
-  test_noflash = linkerscript_test_variant == '' and crt0_test_variant != 'semihost_smrnmi' and crt0_test_variant != 'semihost_cfi'
+  test_noflash = host_cpu_family != 'avr' and linkerscript_test_variant == '' and crt0_test_variant != 'semihost_smrnmi' and crt0_test_variant != 'semihost_cfi'
 else
   test_link_args = test_link_args_base
   test_link_depends = []
@@ -2082,11 +2140,15 @@ foreach params : targets
   target_c_args = params['c_args']
 
   libobjs = []
+  libobjs_shared = []
   libsrcs_target = libsrcs
 
   foreach libname : libnames
     if is_variable('lib_' + libname + target)
       libobjs += get_variable('lib_' + libname + target).extract_all_objects(recursive:true)
+    endif
+    if build_shared and is_variable('lib_' + libname + target + '_shared')
+      libobjs_shared += get_variable('lib_' + libname + target + '_shared').extract_all_objects(recursive:true)
     endif
     libsrcs_target += get_variable('src_' + libname + target, [])
   endforeach
@@ -2095,90 +2157,146 @@ foreach params : targets
 
   libc_name = 'c'
 
-  build_shared = get_option('shared-library')
+  shared_ver_kwargs = {}
   if build_shared and shared_lib_version != ''
     shared_ver_kwargs = {'version': shared_lib_version}
-  else
-    shared_ver_kwargs = {}
   endif
 
+  # The static archive is always built from non-PIC objects with the default
+  # small data model.  With shared libraries enabled, the shared object is built
+  # separately from PIC objects compiled with the shared variant's flags.
   if meson.version().version_compare('>=1.10')
+    local_lib_c_link_target = static_library(libc_name,
+                                        libsrcs_target,
+                                        build_subdir : target_dir,
+                                        install : really_install,
+                                        install_dir : instdir,
+                                        pic: false,
+                                        objects : libobjs,
+                                        include_directories: inc,
+                                        c_args: target_c_args + c_args)
     if build_shared
-      local_lib_c_target = both_libraries(libc_name,
-				          libsrcs_target,
+      local_lib_c_target = shared_library(libc_name,
+                                          libsrcs_target,
                                           build_subdir : target_dir,
-				          install : really_install,
-				          install_dir : instdir,
-				          pic: true,
-				          objects : libobjs,
-				          include_directories: inc,
-				          c_args: target_c_args + c_args,
-				          override_options: ['b_lundef=false'],
-				          link_args: runtime_lib,
-                                          kwargs: shared_ver_kwargs
-                                          )
+                                          install : really_install,
+                                          install_dir : instdir,
+                                          objects : libobjs_shared,
+                                          include_directories: inc,
+                                          c_args: target_c_args + c_args + shared_c_args,
+                                          override_options: ['b_lundef=false'],
+                                          link_args: runtime_lib,
+                                          kwargs: shared_ver_kwargs)
     else
-      local_lib_c_target = static_library(libc_name,
-				          libsrcs_target,
-                                          build_subdir : target_dir,
-				          install : really_install,
-				          install_dir : instdir,
-				          pic: false,
-				          objects : libobjs,
-				          include_directories: inc,
-				          c_args: target_c_args + c_args)
+      local_lib_c_target = local_lib_c_link_target
     endif
-
   else
     target_lib_prefix = params['lib_prefix']
 
+    local_lib_c_link_target = static_library(join_paths(target_dir, target_lib_prefix + libc_name),
+                                        libsrcs_target,
+                                        install : really_install,
+                                        install_dir : instdir,
+                                        pic: false,
+                                        objects : libobjs,
+                                        include_directories: inc,
+                                        c_args: target_c_args + c_args)
     if build_shared
-      local_lib_c_target = both_libraries(join_paths(target_dir, target_lib_prefix + libc_name),
-				          libsrcs_target,
-				          install : really_install,
-				          install_dir : instdir,
-				          pic: true,
-				          objects : libobjs,
-				          include_directories: inc,
-				          c_args: target_c_args + c_args,
-				          override_options: ['b_lundef=false'],
-				          link_args: runtime_lib,
+      local_lib_c_target = shared_library(join_paths(target_dir, target_lib_prefix + libc_name),
+                                          libsrcs_target,
+                                          install : really_install,
+                                          install_dir : instdir,
+                                          objects : libobjs_shared,
+                                          include_directories: inc,
+                                          c_args: target_c_args + c_args + shared_c_args,
+                                          override_options: ['b_lundef=false'],
+                                          link_args: runtime_lib,
                                           kwargs: shared_ver_kwargs)
     else
-      local_lib_c_target = static_library(join_paths(target_dir, target_lib_prefix + libc_name),
-				          libsrcs_target,
-				          install : really_install,
-				          install_dir : instdir,
-				          pic: false,
-				          objects : libobjs,
-				          include_directories: inc,
-				          c_args: target_c_args + c_args)
+      local_lib_c_target = local_lib_c_link_target
     endif
   endif
 
+  # Test sub-builds link lib_c_link<target>, the static archive, which is never
+  # PIC.  lib_c<target> is the shared library when shared libraries are enabled.
   set_variable('lib_c' + target, local_lib_c_target)
-
-  # For test linking, always use the static archive.  When build_shared=true,
-  # lib_c is a BothLibraries object whose full_path() returns libc.so, which
-  # cannot be linked with -static.  Store the static variant explicitly so
-  # all test sub-builds can use lib_c_link<target> without special-casing.
-  if build_shared
-    set_variable('lib_c_link' + target, local_lib_c_target.get_static_lib())
-  else
-    set_variable('lib_c_link' + target, local_lib_c_target)
-  endif
+  set_variable('lib_c_link' + target, local_lib_c_link_target)
 
   if check_duplicate_names
     custom_target('libc_duplicates' + target,
 		  build_by_default: true,
-		  input: local_lib_c_target,
+		  input: local_lib_c_link_target,
 		  output: 'libc_duplicates' + target,
 		  command: [duplicate_names, nm, '@INPUT@', '@OUTPUT@'],
 		  install: false)
   endif
 endforeach
 
+# avr-gcc's libgcc leaves the single-precision float runtime to the C
+# library. CI doesn't run avr tests, so make sure a program using float
+# links against picolibc alone whenever avr is built. avrtiny has no
+# float runtime, in AVR-LibC either. The routines use libgcc's
+# __negsi2 and __negdi2, and clang with -nostdlib doesn't find
+# libgcc unless told where it is.
+if host_cpu_family == 'avr' and runtime_lib == []
+  message('no libgcc found, skipping avr float runtime link check')
+elif host_cpu_family == 'avr' and c_sanitize_flags != [] and not sanitize_trap_on_error
+  # the sanitizer handlers need stdio and don't fit
+  message('sanitizer handlers linked, skipping avr float runtime link check')
+elif host_cpu_family == 'avr'
+  foreach params : targets
+    target = params['name']
+    target_c_args = params['c_args']
+    if cc.get_define('__AVR_TINY__', args: target_c_args) != ''
+      continue
+    endif
+    _lib = get_variable('lib_c_link' + target)
+    # short-calls parts have at most 8 KB of flash, where rcall wraps
+    _wrap = []
+    if cc.get_define('__AVR_SHORT_CALLS__', args: target_c_args) != ''
+      _wrap = ['-Wl,--pmem-wrap-around=8k']
+    endif
+    executable('float-runtime-link' + target,
+               'test/test-float-runtime.c',
+               # -Os, so the checks fit 8 KB parts in -O2 builds too
+               c_args: target_c_args + c_args + ['-DFLOAT_RUNTIME_LINK_ONLY', '-Os'],
+               link_args: target_c_args + _wrap + ['-nostartfiles', '-Wl,--entry=main',
+                                                   _lib.full_path()] + runtime_lib,
+               link_depends: [_lib],
+               include_directories: inc,
+               build_by_default: true,
+               install: false)
+  endforeach
+endif
+
+# avr-gcc swaps bytes 2 and 3 when it loads a 4-byte __flash value into
+# r28..r31 (lpm r0,Z+; lpm r30,Z; mov r31,r0). libm's tables are in
+# __flash on avr, so fail the build if any library object has that
+# sequence rather than return wrong results.
+if host_cpu_family == 'avr'
+  avr_objdump = find_program('objdump', required: false)
+  if not avr_objdump.found()
+    message('no objdump found, skipping avr lpm check')
+  else
+    foreach params : targets
+      target = params['name']
+      _lib = get_variable('lib_c_link' + target)
+      custom_target('check-avr-lpm' + target,
+                    output: 'check-avr-lpm' + target,
+                    input: _lib,
+                    command: [find_program('scripts/check-avr-lpm'), avr_objdump,
+                              '@OUTPUT@', '@INPUT@'],
+                    build_by_default: true)
+    endforeach
+  endif
+endif
+
 if enable_tests
+  # slow targets (simulators) scale every test timeout
+  test_timeout_multiplier = meson.get_external_property('test_timeout_multiplier', 1)
+  if test_timeout_multiplier != 1
+    add_test_setup('target', timeout_multiplier: test_timeout_multiplier, is_default: true)
+  endif
   subdir('test')
 endif
 

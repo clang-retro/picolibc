@@ -60,11 +60,10 @@ typedef __uint64_t fexcept_t;
 
 #else
 
-#define __LONG_DOUBLE_NOROUND
-
-/* libgcc has exceptions (but still no rounding) when there is an FPU */
+/* libgcc's soft-float follows FPCR's rounding mode and raises exceptions in FPSR */
 
 #if __ARM_FP == 0
+#define __LONG_DOUBLE_NOROUND
 #define __LONG_DOUBLE_NOEXCEPT
 #define __DOUBLE_NOROUND
 #define __DOUBLE_NOEXCEPT
@@ -75,6 +74,9 @@ typedef __uint64_t fexcept_t;
 #endif
 
 #if __ARM_FP
+
+/* operations on signaling NaNs raise invalid (C23 F.2.2) */
+#define __FE_SNANS_ALWAYS_SIGNAL
 
 /* Exception flags */
 #define FE_INVALID    0x00000001

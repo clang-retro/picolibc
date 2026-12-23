@@ -84,13 +84,21 @@ QUICKREF
 
 */
 
+#define CX_DOUBLE
 #include "local-complex.h"
 
-double complex
-casinh(double complex z)
-{
-    double complex w;
+#ifdef CX_IMPL
 
-    w = -1.0 * (double complex)I * casin(z * (double complex)I);
-    return w;
+#include "casin_inc.c"
+
+cfloat_t
+name(casinh)(cfloat_t z)
+{
+    return name(cx_casinh)(z);
 }
+
+#elif defined(CX_ALIAS)
+
+CX_ALIAS(casinh)
+
+#endif

@@ -40,9 +40,12 @@ set(tests
   test-open_memstream
   test-funopen
   test-fwrite-fast-path
+  test-long-double-io
+  test-stdin-stream
   test-put
   test-printf
   test-printf-scanf
+  test-printf-long-double-arg
   test-sprintf-percent-n
   test-sprintf-s
   test-strfromf

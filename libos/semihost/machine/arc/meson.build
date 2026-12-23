@@ -37,6 +37,7 @@ src_semihost += files([
                        'arc_errno.c',
                        'arc_exit.c',
                        'arc_fstat.c',
+                       'arc_getentropy.c',
                        'arc_lseek.c',
                        'arc_open.c',
                        'arc_read.c',
@@ -60,4 +61,22 @@ src_semihost += files([
   src_semihost_fake_rename,
   src_semihost_fake_setrlimit,
   src_semihost_fake_statvfs,
+  src_semihost_fake_times,
   ]
+
+# ARC EM mini configurations have a restricted register file (RF16)
+# which is not supported by the semihosting interface for ARC Classic.
+# Use fake implementations only for such targets.
+arc_rf16_code = '''
+#ifndef __ARC_RF16__
+#error __ARC_RF16__ is not defined
+#endif
+'''
+
+foreach params : targets
+  if cc.compiles(arc_rf16_code,
+                 name : 'ARC RF16 for target "@0@"'.format(params['name']),
+                 args : params['c_args'] + c_args)
+    set_variable('src_semihost_' + params['name'], src_semihost_fake)
+  endif
+endforeach

@@ -1,5 +1,5 @@
 build-essential
-meson
+python3
 cmake
 file
 ninja-build
@@ -19,3 +19,4 @@ libc++abi-dev
 gcc-arm-none-eabi
 gcc-aarch64-none-elf
 qemu-system-arm
+qemu-user

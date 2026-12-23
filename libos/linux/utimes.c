@@ -62,8 +62,8 @@ utimes(const char *path, const struct timeval times[2])
         kp = k;
     }
 #ifdef LINUX_SYS_utimes
-    return syscall(LINUX_SYS_utimes, path, kp);
+    return _syscall(LINUX_SYS_utimes, path, kp);
 #else
-    return syscall(LINUX_SYS_utimensat, LINUX_AT_FDCWD, path, kp, 0);
+    return _syscall(LINUX_SYS_utimensat, LINUX_AT_FDCWD, path, kp, 0);
 #endif
 }

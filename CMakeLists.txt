@@ -84,6 +84,11 @@ if(NOT DEFINED __FAST_STRCMP)
   option(__FAST_STRCMP "Always optimize strcmp for performance" ON)
 endif()
 
+# Always optimize memcpy, memmove and memset for performance
+if(NOT DEFINED __FAST_MEMFUNCS)
+  option(__FAST_MEMFUNCS "Always optimize memcpy, memmove and memset for performance" OFF)
+endif()
+
 # Use RISC-V paired-word strcmp (dual-issue / fused-load cores)
 if(NOT DEFINED __STRCMP_PAIR)
   option(__STRCMP_PAIR "Use RISC-V paired-word strcmp" OFF)
@@ -278,21 +283,22 @@ set(_WANT_REGISTER_FINI OFF)
 
 set(__WIDE_ORIENT OFF)
 
-# Use old math code (auto chooses based on platform, as with meson)
-set(__OBSOLETE_MATH auto CACHE STRING "Use old math code (auto, true, false)")
-set(__OBSOLETE_MATH_FLOAT auto CACHE STRING "Use old math code for float funcs (auto, true, false)")
-set(__OBSOLETE_MATH_DOUBLE auto CACHE STRING "Use old math code for double funcs (auto, true, false)")
 
-# Leave auto undefined so math_config.h chooses, otherwise define 0 or 1
-foreach(var __OBSOLETE_MATH __OBSOLETE_MATH_FLOAT __OBSOLETE_MATH_DOUBLE)
-  if("${${var}}" STREQUAL "auto")
-    set(${var}_DEFINE "/* #undef ${var} */")
-  elseif(${var})
-    set(${var}_DEFINE "#define ${var} 1")
+# How the float math functions compute: auto (from the target
+# hardware), double, float (with double as software) or fixed (in fixed
+# point, without float exceptions or rounding modes)
+set(MATH_FLOAT_PATH auto CACHE STRING "How the float math functions compute (auto, double, float, fixed)")
+foreach(path double float fixed)
+  string(TOUPPER ${path} upath)
+  if(MATH_FLOAT_PATH STREQUAL path)
+    set(__MATH_FLOAT_PATH_${upath} ON)
   else()
-    set(${var}_DEFINE "#define ${var} 0")
+    set(__MATH_FLOAT_PATH_${upath} OFF)
   endif()
 endforeach()
+if(NOT MATH_FLOAT_PATH MATCHES "^(auto|double|float|fixed)$")
+  message(FATAL_ERROR "MATH_FLOAT_PATH must be auto, double, float or fixed")
+endif()
 
 # Compute static memory area sizes at runtime instead of link time
 set(__PICOCRT_RUNTIME_SIZE OFF)
@@ -386,8 +392,21 @@ add_library(c STATIC)
 
 target_compile_options(c PRIVATE ${PICOLIBC_COMPILE_OPTIONS})
 
-set(PICOLIBC_INCLUDE_DIRECTORIES
-  "${PICOLIBC_INCLUDE}")
+# Build using the source header directories, machine first so that
+# machine headers override generic ones, as with the installed headers.
+# The build directory holds the generated picolibc.h.
+set(PICOLIBC_INCLUDE_DIRECTORIES)
+set(PICOLIBC_MACHINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libc/machine/${CMAKE_SYSTEM_PROCESSOR}")
+if(EXISTS "${PICOLIBC_MACHINE_DIR}/CMakeLists.txt")
+  list(APPEND PICOLIBC_INCLUDE_DIRECTORIES "${PICOLIBC_MACHINE_DIR}")
+  if(EXISTS "${PICOLIBC_MACHINE_DIR}/include")
+    list(APPEND PICOLIBC_INCLUDE_DIRECTORIES "${PICOLIBC_MACHINE_DIR}/include")
+  endif()
+endif()
+list(APPEND PICOLIBC_INCLUDE_DIRECTORIES
+  "${PICOLIBC_INCLUDE}"
+  "${CMAKE_CURRENT_SOURCE_DIR}/libc/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/libos/semihost/common")
 
 target_include_directories(c SYSTEM PUBLIC ${PICOLIBC_INCLUDE_DIRECTORIES})
 

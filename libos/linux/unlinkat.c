@@ -41,5 +41,5 @@
 int
 unlinkat(int fd, const char *path, int flags)
 {
-    return syscall(LINUX_SYS_unlinkat, _linux_at_fd(fd), path, _linux_at_flags(flags));
+    return _syscall(LINUX_SYS_unlinkat, _linux_at_fd(fd), path, _linux_at_flags(flags));
 }

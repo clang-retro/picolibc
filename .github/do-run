@@ -21,8 +21,21 @@ case "$ME" in
 esac
 CONFIGURE=do-"$TARGET"-configure
 shift
-git config --global --add safe.directory /picolibc
-DOCKER_FILES="$DOCKERFILE $PACKAGES_FILE $EXTRA_FILE"
+# The CI container mounts the source at /picolibc owned by another user
+if [ -d /picolibc ] && ! git config --global --get-all safe.directory | grep -qxF /picolibc; then
+    git config --global --add safe.directory /picolibc
+fi
+
+INC_OK=""
+if [ -n "$BEFORE_SHA" -a -n "$AFTER_SHA" ]; then
+    echo '##########' git diff --quiet "$BEFORE_SHA".."$AFTER_SHA" -- .github scripts
+    if git diff --quiet "$BEFORE_SHA".."$AFTER_SHA" -- .github scripts; then
+	INC_OK="y"
+	echo 'No changes in .github or scripts. Enable incremental tests.'
+    else
+	echo 'Changes in .github or scripts. Running all tests.'
+    fi
+fi
 
 (cd "$DIR" || exit 2
  date
@@ -40,54 +53,20 @@ DOCKER_FILES="$DOCKERFILE $PACKAGES_FILE $EXTRA_FILE"
 	 exit 3
 	 ;;
  esac
- if [ -n "$BEFORE_SHA" -a -n "$AFTER_SHA" ]; then
-     for f in $DOCKER_FILES; do
-	 md5sum ../../$f > ../../$f.md5
-     done
+ INC_TESTS=""
+ if [ -n "$INC_OK" ]; then
      date
      echo '##########' git checkout $BEFORE_SHA
      git checkout $BEFORE_SHA > checkout-before.log 2>&1
      case $? in
 	 0)
 	     echo 'Checkout before succeeded'
-	     DOCKER_OK=y
-	     for f in $DOCKER_FILES; do
-		 if md5sum --check --status ../../$f.md5; then
-		     :
-		 else
-		     echo "Docker file $f changed"
-		     DOCKER_OK=
-		 fi
-	     done
-	     case "$TARGET" in
-		 *hexagon-linux*)
-		     if grep -q check-ci ../scripts/run-hexagon-linux; then
-			 echo "Hexagon linux script has check-ci"
-		     else
-			 echo "Hexagon linux script missing check-ci"
-			 DOCKER_OK=
-		     fi
-		     ;;
-	     esac
-	     if [ -f ../scripts/check-ci -a -n "$DOCKER_OK" ]; then
-		 echo 'docker files and check-ci script ok, doing incremental tests'
-		 INC_TESTS=yes
-	     else
-		 echo 'Docker files or check-ci script not ok'
-		 date
-		 echo '##########' git checkout $AFTER_SHA
-		 if git checkout $AFTER_SHA > checkout-restore.log 2>&1; then
-		     :
-		 else
-		     cat checkout-restore.log
-		     exit 2
-		 fi
-	     fi
+	     INC_TESTS=yes
 	     ;;
 	 *)
 	     cat checkout-before.log
 	     echo 'Checkout before failed'
-	     if git checkout $AFTER_SHA > checkout-restore.log 2>&1; then
+	     if git checkout "$AFTER_SHA" > checkout-restore.log 2>&1; then
 		 :
 	     else
 		 cat checkout-restore.log
@@ -96,23 +75,15 @@ DOCKER_FILES="$DOCKERFILE $PACKAGES_FILE $EXTRA_FILE"
 	     ;;
      esac
  fi
- TEST_WRAPPER=
- if grep -q 'Cross files' meson-logs/meson-setup.txt; then
-     echo 'Cross build, no wrapper'
- else
-     TEST_WRAPPER="--wrapper $PWD/../scripts/run-native"
- fi
  if [ -n "$INC_TESTS" ]; then
      date
      echo '########## incremental' "$TARGET" 'ninja'
      ninja > incremental.log 2>&1
      case $? in
 	 0)
-	     INC_TEST_ARGS="$TEST_WRAPPER --no-suite headers --no-suite ctype-diff -t 20"
 	     date
-	     echo '########## incremental' "$TARGET" "CI_CAPTURE=yes meson $INC_TEST_ARGS test"
-	     CI_CAPTURE=yes meson test $INC_TEST_ARGS > capture.log 2>&1 || exit 5
-	     date
+	     echo '########## incremental' "$TARGET" "meson test --hash-record"
+	     meson test --hash-record > capture.log 2>&1 || exit 5
 	     ;;
 	 *)
 	     echo '##########' incremental build failed
@@ -120,6 +91,7 @@ DOCKER_FILES="$DOCKERFILE $PACKAGES_FILE $EXTRA_FILE"
 	     INC_TESTS=""
 	     ;;
      esac
+     date
      echo '########## incremental' "$TARGET" "git checkout $AFTER_SHA"
      if git checkout "$AFTER_SHA" > checkout-after.log 2>&1; then
 	 :
@@ -132,9 +104,21 @@ DOCKER_FILES="$DOCKERFILE $PACKAGES_FILE $EXTRA_FILE"
  date
  echo '##########' "$TARGET" ninja
  ninja > ninja.log 2>&1 || exit 6
+ # msp430's slowest math tests (test-jn, test-yn) need more headroom
+ case "$TARGET" in
+     *msp430*)
+	 TEST_ARGS="-t 50"
+	 ;;
+     *)
+	 TEST_ARGS="-t 20"
+	 ;;
+ esac
+ if [ -n "$INC_TESTS" ]; then
+     TEST_ARGS="--hash-changed $TEST_ARGS"
+ fi
  date
- echo '##########' "$TARGET" "meson test $TEST_WRAPPER -t 20"
- meson test $TEST_WRAPPER -t 20 > test.log 2>&1 || exit 7
+ echo '##########' "$TARGET" "meson test $TEST_ARGS"
+ meson test $TEST_ARGS > test.log 2>&1 || exit 7
  date
  echo 'Test succeeded'
 )
@@ -178,15 +162,11 @@ case $? in
 	;;
     5)
 	echo '##################################'
-	echo '############# Incremental Capture failed'
+	echo '############# Incremental hash record failed'
 	echo '##################################'
 	echo 'capture.log'
 	echo '##################################'
 	cat "$DIR"/capture.log
-	echo '##################################'
-	echo 'meson-logs/testlog.txt'
-	echo '##################################'
-	cat "$DIR"/meson-logs/testlog.txt
 	exit 1
 	;;
     6)

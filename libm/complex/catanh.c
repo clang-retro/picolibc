@@ -77,13 +77,21 @@ QUICKREF
 
 */
 
+#define CX_DOUBLE
 #include "local-complex.h"
 
-double complex
-catanh(double complex z)
-{
-    double complex w;
+#ifdef CX_IMPL
 
-    w = -1.0 * (double complex)I * catan(z * (double complex)I);
-    return w;
+#include "catanh_inc.c"
+
+cfloat_t
+name(catanh)(cfloat_t z)
+{
+    return name(cx_catanh)(z);
 }
+
+#elif defined(CX_ALIAS)
+
+CX_ALIAS(catanh)
+
+#endif

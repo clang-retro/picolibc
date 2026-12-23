@@ -5,7 +5,7 @@
  */
 
 #include "local-complex.h"
-#include "../common/fdlibm.h"
+#include "local-math.h"
 
 #ifdef __HAVE_LONG_DOUBLE
 

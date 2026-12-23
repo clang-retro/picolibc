@@ -1,0 +1,127 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Copyright © 2026 Keith Packard
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above
+ *    copyright notice, this list of conditions and the following
+ *    disclaimer in the documentation and/or other materials provided
+ *    with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+ * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+ * OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+load "../common/test-float.5c"
+
+
+/*
+ * Worst cases found by searching each format, as worst_real_int, and
+ * inputs within 2^-30 of zeros of the result
+ */
+worst_int_t[] worst_values = {
+	/* binary32 */
+	{ .x = 0x1.c61a0cp+3, .n = -8 },
+	{ .x = 0x1.2092c4p+5, .n = 33 },
+	{ .x = 0x1.b12ed6p+1, .n = 2 },
+	{ .x = 0x1.975d58p+3, .n = -4 },
+	{ .x = 0x1.46bf5p+5, .n = 8 },
+	{ .x = 0x1.27f08cp+6, .n = -18 },
+	/* binary64 */
+	{ .x = 0x1.c61408876f629p+3, .n = 8 },
+	{ .x = 0x1.86d278ec3dd98p+6, .n = -67 },
+	{ .x = 0x1.b4845d03e4a16p+7, .n = 173 },
+	{ .x = 0x1.b12ed58e3b401p+1, .n = 2 },
+	{ .x = 0x1.9d87a24623879p+4, .n = -2 },
+	{ .x = 0x1.46bf508487774p+5, .n = 8 },
+	{ .x = 0x1.27f08cf8c7639p+6, .n = -18 },
+	/* binary80 */
+	{ .x = 0x1.1acab21e4e9dd00ep+4, .n = -11 },
+	{ .x = 0x1.b2023eb71ad99008p+7, .n = 40 },
+	{ .x = 0x1.b12ed58e3b401436p+1, .n = 2 },
+	{ .x = 0x1.975d57ed4923edbap+3, .n = -4 },
+	{ .x = 0x1.27f08cf8c7638e5ep+6, .n = -18 },
+	/* binary128 */
+	{ .x = 0x1.623bb7ada9ab8005b6bdf308b20ep+3, .n = -9 },
+	{ .x = 0x1.b12ed58e3b40143640891f26e416p+1, .n = 2 },
+	{ .x = 0x1.975d57ed4923edbad0b522ec6cd2p+3, .n = -4 },
+	{ .x = 0x1.27f08cf8c7638e5d854567bb03f4p+6, .n = -18 },
+	/*
+	 * Worst cases from picolibc's accuracy measurements, with the ulp
+	 * error of each build at the input:
+	 * sampled MPFR survey: math-float-path double, float or fixed, or
+	 *   the -O2 build (O2)
+	 */
+	/* binary32, sampled MPFR survey at 5bdbc6733f */
+	{ .x = 0x1.be2318p+6, .n = 0 },	/* float 0.543 */
+	/* binary64, sampled MPFR survey at 5bdbc6733f */
+	{ .x = 0x1.c87c403d3abf6p+3, .n = -1 },	/* double 0.542, float 0.542, O2 0.542 */
+	{ .x = 0x1.c04ff419cdc97p+5, .n = -1 },	/* fixed 0.518 */
+	/* binary80, sampled MPFR survey at 5bdbc6733f */
+	{ .x = 0x1.14531fdd05aa0966p+8, .n = -1 },	/* double 0.540 */
+};
+
+/* Special cases, with the exceptions and errno they raise */
+void
+specials()
+{
+	special_int_real(3, big_arg, plus_zero, E_INEXACT, 0, F_ANY);
+	special_int_real(2, plus_inf, plus_zero, 0, 0, 0);
+	special_int_real(2, nan_arg, nan_arg, 0, 0, 0);
+	special_int_real(2, snan_arg, nan_arg, E_INVALID, 0, 0);
+	special_int_real(2, plus_zero, minus_inf, E_DIVBYZERO, ERR_ERANGE, 0);
+	special_int_real(-1, plus_zero, plus_inf, E_DIVBYZERO, ERR_ERANGE, 0);
+	special_int_real(-2, plus_zero, minus_inf, E_DIVBYZERO, ERR_ERANGE, 0);
+	special_int_real(-3, plus_zero, plus_inf, E_DIVBYZERO, ERR_ERANGE, 0);
+	special_int_real(2, -1, nan_arg, E_INVALID, ERR_EDOM, 0);
+	/* C leaves negating INT_MIN undefined, which glibc trips over */
+	special_if("defined(__PICOLIBC__)", void func() { special_int_real("INT_MIN", 1, minus_inf, E_OVERFLOW | E_INEXACT, ERR_ERANGE, 0); });
+}
+
+void
+main()
+{
+	specials();
+	clamp_args = true;
+	for (int i = 0; i < dim(worst_values); i++) {
+		prec = worst_prec(worst_values[i].x);
+		compute_int_real(worst_values[i].n, worst_values[i].x, yn);
+	}
+	prec = 2048;
+	clamp_args = false;
+	for (int j = 2; j < 5; j++) {
+		for (real r = 1e-10; r < 1000; r *= 11) {
+			real ri = imprecise(r, prec);
+			compute_int_real(j, ri, yn);
+			compute_int_real(j, -ri, yn);
+		}
+	}
+	/* many rescales before overflow, and n past 2^14 */
+	compute_int_real(70, 1e-150, yn);
+	compute_int_real(100, 1e-150, yn);
+	compute_int_real(16390, 20000, yn);
+	split_int_real(yn, (int[*]) { 2, 3, 10 });
+}
+
+main();

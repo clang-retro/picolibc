@@ -1,5 +1,5 @@
 /*
-   Copyright (c) 2015-2026, MIPS Holding, Inc. All rights reserved.
+   Copyright (c) 2015-2026 MIPS Holding, Inc. All rights reserved.
 
    Redistribution and use in source and binary forms, with or without
    modification, are permitted provided that the following conditions are met:
@@ -30,7 +30,9 @@
 
 #include <picolibc.h>
 
-#if defined(__OPTIMIZE_SIZE__) || defined(__PREFER_SIZE_OVER_SPEED) || defined(__ARC_RF16__)
+#if ((defined(__OPTIMIZE_SIZE__) || defined(__PREFER_SIZE_OVER_SPEED)) \
+     && !defined(__FAST_MEMFUNCS))                                     \
+    || defined(__ARC_RF16__)
 #include "../../string/memset.c"
 #else
 /* See memset-*.S.  */
