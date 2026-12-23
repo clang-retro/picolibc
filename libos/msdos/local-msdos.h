@@ -91,22 +91,34 @@ struct __msdos_regs {
 /* The process kernel of clang-retro/dos-sdk (kernel.c): 16-bit DOS only.
  * The constants are those of kernel/kernel.h in dos-sdk. */
 #if defined(__MSDOS__) && defined(__I86__) && !defined(__WINDOWS__) && !defined(__OS2__)
-#define __MSDOS_KERNEL  1
-#define __MSDOS_KMUX    0xcb /* AH of INT 2Fh */
-#define __MSDOS_KFORK   0x03 /* the functions */
-#define __MSDOS_KEXIT   0x04
-#define __MSDOS_KWAIT   0x05
-#define __MSDOS_KYIELD  0x06
-#define __MSDOS_KEBUSY  1 /* the errors */
-#define __MSDOS_KENOXMS 2
-#define __MSDOS_KENOMEM 3
-#define __MSDOS_KEAGAIN 4
-#define __MSDOS_KECHILD 5
+#define __MSDOS_KERNEL   1
+#define __MSDOS_KMUX     0xcb /* AH of INT 2Fh */
+#define __MSDOS_KFORK    0x03 /* the functions */
+#define __MSDOS_KEXIT    0x04
+#define __MSDOS_KWAIT    0x05
+#define __MSDOS_KYIELD   0x06
+#define __MSDOS_KPIPE    0x07
+#define __MSDOS_KSIGINIT 0x08
+#define __MSDOS_KKILL    0x09
+#define __MSDOS_KSETPGID 0x0a
+#define __MSDOS_KGETPGID 0x0b
+#define __MSDOS_KEBUSY   1 /* the errors */
+#define __MSDOS_KENOXMS  2
+#define __MSDOS_KENOMEM  3
+#define __MSDOS_KEAGAIN  4
+#define __MSDOS_KECHILD  5
+#define __MSDOS_KEINVAL  6
+#define __MSDOS_KESRCH   7
+#define __MSDOS_KEMFILE  8
+#define __MSDOS_KEINTR   9
+#define __MSDOS_KEPERM   10
 extern pid_t         __msdos_kpid, __msdos_kppid;
 extern unsigned char __msdos_ksession;
 int                  __msdos_kernel(void);
+int                  __msdos_kernel_session(void);
 int                  __msdos_kernel_call(unsigned fn, uint16_t *bx, uint16_t *cx, uint16_t *dx);
 void                 __msdos_kernel_yield(void);
+void                 __msdos_kernel_die(int sig) __attribute__((__noreturn__));
 #endif
 
 /* Call INT 21h with *r and store the result registers back. Returns the

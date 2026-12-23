@@ -45,6 +45,7 @@ dos_write(int fd, const char *p, size_t n, size_t *done)
                               .cx = (uint16_t)n,
                               .dx = __MSDOS_OFF(p),
                               .ds = __MSDOS_SEG(p) };
+    *done = 0;
     if (__msdos_int21(&r))
         return __msdos_error(r.ax);
     *done = r.ax;

@@ -39,10 +39,25 @@
 #include <termios.h>
 #include <unistd.h>
 
-/* DOS has no pipes. */
+/* DOS has no pipes. The process kernel of dos-sdk (kernel.c) makes a pipe
+ * from two DOS handles of the NUL device, and serves the reads and writes
+ * of those handles, so dup2 and fork work on them. Pipes are binary. */
 int
 pipe(int fd[2])
 {
+#ifdef __MSDOS_KERNEL
+    if (__msdos_kernel_session()) {
+        uint16_t bx = (uint16_t)getpid(), cx = 0, dx = 0;
+        int      r = __msdos_kernel_call(__MSDOS_KPIPE, &bx, &cx, &dx);
+        if (r < 0)
+            return -1;
+        fd[0] = r;
+        fd[1] = (int)dx;
+        __msdos_set_fdflags(fd[0], 0);
+        __msdos_set_fdflags(fd[1], 0);
+        return 0;
+    }
+#endif
     (void)fd;
     errno = ENOSYS;
     return -1;

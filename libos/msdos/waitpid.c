@@ -40,19 +40,24 @@
 #include <unistd.h>
 
 /* Child processes exist only in a session of the process kernel of
- * dos-sdk (kernel.c); else there are none. All the processes of a session
- * are in one process group, so pid 0 and pid < -1 mean any child. */
+ * dos-sdk (kernel.c); else there are none. pid 0 and pid < -1 mean any
+ * child. A signal that runs no handler does not stop the wait. */
 pid_t
 waitpid(pid_t pid, int *status, int options)
 {
 #ifdef __MSDOS_KERNEL
     if (__msdos_ksession) {
-        uint16_t bx = (uint16_t)(pid > 0 ? pid : -1);
-        uint16_t cx = (options & WNOHANG) ? 1 : 0, dx = 0;
-        int      r = __msdos_kernel_call(__MSDOS_KWAIT, &bx, &cx, &dx);
-        if (r > 0 && status)
-            *status = (int)dx;
-        return r;
+        for (;;) {
+            uint16_t bx = (uint16_t)(pid > 0 ? pid : -1);
+            uint16_t cx = (options & WNOHANG) ? 1 : 0, dx = 0;
+            unsigned handlers = __msdos_sig_count;
+            int      r = __msdos_kernel_call(__MSDOS_KWAIT, &bx, &cx, &dx);
+            if (r < 0 && errno == EINTR && handlers == __msdos_sig_count)
+                continue;
+            if (r > 0 && status)
+                *status = (int)dx;
+            return r;
+        }
     }
 #endif
     (void)pid;
