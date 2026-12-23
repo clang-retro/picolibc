@@ -34,7 +34,6 @@
  */
 
 #include "local-msdos.h"
-#include <signal.h>
 #include <unistd.h>
 
 /*
@@ -45,13 +44,6 @@
  */
 
 #ifdef __MSDOS_KERNEL
-
-/* Set in a process of a kernel session: its process ID and that of its
- * parent (0 in the first process, which keeps the PSP as its ID). */
-pid_t              __msdos_kpid, __msdos_kppid;
-
-/* Nonzero when this program started a kernel session (it called fork). */
-unsigned char      __msdos_ksession;
 
 /* -1 before the first check, then 1 when a kernel of interface version 2
  * or later is resident, else 0. */
@@ -133,67 +125,6 @@ __msdos_kernel(void)
         present = (ax & 0xff) == 0xff && bx == 0x4352 && dx >= 0x0002;
     }
     return present;
-}
-
-/* The pending signal table of sigcore.c, which the kernel sets. */
-extern volatile unsigned char __msdos_sig_async[_NSIG];
-
-/*
- * Returns the segment of the data at P: DS for a near pointer.
- */
-static uint16_t
-data_seg(const volatile void *p)
-{
-    uint16_t seg = __MSDOS_SEG(p);
-    if (!seg)
-        __asm__("movw %%ds, %0" : "=r"(seg));
-    return seg;
-}
-
-/*
- * Starts a kernel session for this program, if none runs: gives the
- * kernel the pending signal table (KERNEL_SIGINIT), which also starts the
- * session. Then signals from other processes come through the table.
- *
- * Returns 1 in a session, or 0 when no kernel is resident.
- */
-int
-__msdos_kernel_session(void)
-{
-    if (__msdos_ksession)
-        return 1;
-    if (!__msdos_kernel())
-        return 0;
-    uint16_t ax = __MSDOS_KMUX << 8 | __MSDOS_KSIGINIT;
-    uint16_t bx = __MSDOS_OFF(__msdos_sig_async), cx = data_seg(&__msdos_sig_check);
-    uint16_t dx = __MSDOS_OFF(&__msdos_sig_check), es = data_seg(__msdos_sig_async);
-    __asm__ volatile("pushw %%es\n\t"
-                     "movw %[es], %%es\n\t"
-                     "int $0x2f\n\t"
-                     "popw %%es"
-                     : "+a"(ax), "+b"(bx), "+c"(cx), "+d"(dx)
-                     : [es] "rm"(es)
-                     : "si", "di", "memory", "cc");
-    __msdos_sig_init();
-    __msdos_ksession = 1;
-    return 1;
-}
-
-/*
- * Ends this process because of signal SIG: in a session, the wait status
- * of its parent tells the signal. Without a session, or in the first
- * process, the program exits with the code 128 + SIG, as a shell reports
- * a signal.
- */
-void
-__msdos_kernel_die(int sig)
-{
-    if (__msdos_ksession) {
-        uint16_t bx = (uint16_t)(sig & 0x7f), cx = 0, dx = 0;
-        __msdos_kernel_call(__MSDOS_KEXIT, &bx, &cx, &dx);
-        __msdos_ksession = 0;
-    }
-    _exit(128 + sig);
 }
 
 /*
