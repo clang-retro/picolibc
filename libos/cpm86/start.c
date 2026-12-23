@@ -40,11 +40,11 @@
 #include <unistd.h>
 
 extern char **environ; /* libc/stdlib/environ.c defines it */
-uint16_t   __cpm_version;
-char      *__cpm_brk;
-char      *__cpm_heap_end;
+uint16_t      __cpm_version;
+char         *__cpm_brk;
+char         *__cpm_heap_end;
 
-extern int main(int, char **, char **);
+extern int    main(int, char **, char **);
 
 /* Most arguments a command tail (at most 127 bytes) can hold. */
 #define MAX_ARGS 64
