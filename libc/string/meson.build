@@ -165,12 +165,20 @@ else
   srcs_string += ['memcpy.c', 'memmove.c', 'memset.c']
 endif
 
+# The file names of the machine sources, without their directories, so
+# that a machine file in a subdirectory (m68k/clang/memset.S) also
+# overrides the generic one.
+srcs_machine_names = []
+foreach file : srcs_machine
+  srcs_machine_names += fs.name(file)
+endforeach
+
 srcs_string_use = []
 foreach file : srcs_string
   s_file = fs.replace_suffix(file, '.S')
-  if file in srcs_machine
+  if file in srcs_machine_names
     message('libc/string/' + file + ': machine overrides generic')
-  elif s_file in srcs_machine
+  elif s_file in srcs_machine_names
     message('libc/string/' + s_file + ': machine overrides generic')
   elif file in srcs_libos
     message('libc/string/' + file + ': libos overrides generic')
@@ -182,9 +190,9 @@ endforeach
 srcs_fast_use = []
 foreach file : srcs_fast
   s_file = fs.replace_suffix(file, '.S')
-  if file in srcs_machine
+  if file in srcs_machine_names
     message('libc/string/' + file + ': machine overrides generic')
-  elif s_file in srcs_machine
+  elif s_file in srcs_machine_names
     message('libc/string/' + s_file + ': machine overrides generic')
   elif file in srcs_libos
     message('libc/string/' + file + ': libos overrides generic')
