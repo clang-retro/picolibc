@@ -54,10 +54,10 @@
 
 /*
  * int __msdos_kswap(uint32_t *save, struct k32_proc *next): keeps the
- * registers that a C function must keep and ESP in *save (no save when
- * save is a null pointer: the running process ended), then
- * __msdos_kload(next, saved) swaps the memory on the kernel stack. Returns
- * on the stack of next, with the resume value of next.
+ * registers that a C function must keep, the x87 control word and ESP in
+ * *save (no save when save is a null pointer: the running process ended),
+ * then __msdos_kload(next, saved) swaps the memory on the kernel stack.
+ * Returns on the stack of next, with the resume value of next.
  */
 	.globl	__msdos_kswap
 __msdos_kswap:
@@ -67,6 +67,8 @@ __msdos_kswap:
 	pushl	%ebx
 	pushl	%esi
 	pushl	%edi
+	subl	$4, %esp
+	fnstcw	(%esp)
 	xorl	%ecx, %ecx
 	testl	%eax, %eax
 	jz	1f
@@ -78,6 +80,8 @@ __msdos_kswap:
 	call	__msdos_kload
 	movl	P_ESP(%eax), %esp
 	movl	P_RESUME(%eax), %eax
+	fldcw	(%esp)
+	addl	$4, %esp
 	popl	%edi
 	popl	%esi
 	popl	%ebx
@@ -85,11 +89,11 @@ __msdos_kswap:
 	ret
 
 /*
- * int __msdos_kfork(struct k32_proc *child): keeps the registers and ESP
- * in child, with the resume value 0, then __msdos_ksnapshot(child) copies
- * the memory of the running process to the save area of child. Returns
- * the value of __msdos_ksnapshot in the parent, and 0 in the child when it
- * runs the first time.
+ * int __msdos_kfork(struct k32_proc *child): keeps the registers, the x87
+ * control word and ESP in child, with the resume value 0, then
+ * __msdos_ksnapshot(child) copies the memory of the running process to
+ * the save area of child. Returns the value of __msdos_ksnapshot in the
+ * parent, and 0 in the child when it runs the first time.
  */
 	.globl	__msdos_kfork
 __msdos_kfork:
@@ -98,11 +102,13 @@ __msdos_kfork:
 	pushl	%ebx
 	pushl	%esi
 	pushl	%edi
+	subl	$4, %esp
+	fnstcw	(%esp)
 	movl	%esp, P_ESP(%eax)
 	movl	$0, P_RESUME(%eax)
 	pushl	%eax
 	call	__msdos_ksnapshot
-	addl	$4, %esp
+	addl	$8, %esp
 	popl	%edi
 	popl	%esi
 	popl	%ebx
