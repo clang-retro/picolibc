@@ -49,6 +49,7 @@ srcs_machine = [
 # generic C string functions.
 if cc.get_id() == 'clang'
   srcs_machine = [
+    'clang' / 'memset.S',
     'interrupt.c',
     'read_tp.S',
     'set_tls.c',
