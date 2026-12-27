@@ -34,7 +34,7 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "local-stdio.h"
+#include "../../libc/stdio/local-stdio.h"
 #include "local-os2.h"
 #include "include/process.h"
 #include <string.h>
