@@ -15,7 +15,8 @@
 #include "nearest_integer/floor_64.c"
 #include "nearest_integer/ceil_64.c"
 
-extern void word_order_wrong(void) __attribute__((error("libm splits a double into the wrong words")));
+extern void word_order_wrong(void)
+    __attribute__((error("libm splits a double into the wrong words")));
 
 /*
  * Stop the build when a folded result is not the expected value.
@@ -23,10 +24,10 @@ extern void word_order_wrong(void) __attribute__((error("libm splits a double in
  * got:  the result of the libm call
  * want: the correct result
  */
-#define EXPECT(got, want)                  \
-    do {                                   \
-        if ((got) != (want))               \
-            word_order_wrong();            \
+#define EXPECT(got, want)       \
+    do {                        \
+        if ((got) != (want))    \
+            word_order_wrong(); \
     } while (0)
 
 /* The values come from the bug report that found the fault. */
