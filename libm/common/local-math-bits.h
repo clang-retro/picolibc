@@ -41,6 +41,12 @@
 #define likely(x)   __builtin_expect(x, 1)
 #define unlikely(x) __builtin_expect(x, 0)
 
+/* GCC defines __FLOAT_WORD_ORDER__, clang does so only for a few targets.
+   This header tests it before local-math-config.h is included. */
+#ifndef __FLOAT_WORD_ORDER__
+#define __FLOAT_WORD_ORDER__ __BYTE_ORDER__
+#endif
+
 /*
  * __float64 is the binary64 format, double where that is binary64, else
  * long double, and _NEED_FLOAT64 says there is one; __FLOAT64_HW

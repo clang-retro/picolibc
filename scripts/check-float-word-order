@@ -1,0 +1,42 @@
+#!/bin/sh
+#
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Copyright © 2027 clang-retro contributors
+#
+# Compile test/test-float-word-order.c for big- and little-endian targets.
+# The build stops when libm splits a double into the wrong 32-bit words.
+# The test is compile-only, so no emulator is necessary.
+#
+# usage: check-float-word-order [compiler]
+#
+#   compiler: the clang to use (default: clang)
+
+set -e
+
+cc=${1:-clang}
+top=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# The headers include picolibc.h, which meson makes. An empty one is enough.
+: > "$tmp/picolibc.h"
+resource=$("$cc" -print-resource-dir)/include
+
+# Big-endian targets first. They are the ones that clang gives no
+# __FLOAT_WORD_ORDER__. i386 and x86_64 make sure the test also passes
+# where the fault cannot occur.
+status=0
+for target in powerpc-unknown-none m68k-unknown-elf sparc-unknown-none-elf \
+              i386-unknown-none x86_64-unknown-none; do
+    if "$cc" --target=$target -O2 -ffreestanding -nostdinc -isystem "$resource" \
+        -I"$tmp" -I"$top/libm" -I"$top/libm/include" -I"$top/libm/common" \
+        -I"$top/libc/include" -c -o "$tmp/out.o" \
+        "$top/test/test-float-word-order.c"; then
+        echo "PASS $target"
+    else
+        echo "FAIL $target"
+        status=1
+    fi
+done
+exit $status

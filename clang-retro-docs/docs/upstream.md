@@ -17,6 +17,8 @@ Each run does these steps:
    Write each conflict and its resolution in the merge commit message.
 6. Build the library and run the tests for the clang-retro targets. Fix the failures
    that the merge causes, in separate commits.
+   Run `scripts/check-float-word-order`. It finds libm faults on big-endian targets
+   that the GCC builds of upstream do not find.
 7. Open a pull request to `main`. Merge it when the `clang-retro toolchain` check passes.
 
 ## Commit message

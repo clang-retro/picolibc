@@ -118,10 +118,6 @@ converttoint(double_t x)
 #define _DOUBLE_DOUBLE_FLOAT
 #endif
 
-#ifndef __FLOAT_WORD_ORDER__
-#define __FLOAT_WORD_ORDER__ __BYTE_ORDER__
-#endif
-
 #endif
 
 /* Evaluate an expression as the specified type, normally a type
