@@ -27,3 +27,11 @@ in dos-sdk.
 toolchain package with each pull request's commit of picolibc and runs
 its smoke test on every target, using dos-sdk's toolchain workflow and
 the prebuilt LLVM tools of clang-retro/llvm.
+
+`.github/workflows/clang-retro-float-word-order.yml` runs
+`scripts/check-float-word-order` when libm changes. The script compiles
+`test/test-float-word-order.c` for PowerPC, m68k, SPARC, i386 and x86_64.
+The compiler calculates `floor` and `ceil` of fixed values. If libm puts the
+high and low words of a `double` in the wrong order, the build stops. Clang
+does not define `__FLOAT_WORD_ORDER__` for most big-endian targets, so this
+check finds the fault before it gets to a sysroot.

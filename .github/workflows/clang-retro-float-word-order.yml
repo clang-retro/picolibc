@@ -1,0 +1,33 @@
+# Check that libm splits a double into the correct 32-bit words on big-endian
+# targets (PowerPC, m68k, SPARC), where clang does not define
+# __FLOAT_WORD_ORDER__. It is compile-only and takes a few seconds, so it
+# runs only when libm, the machine headers or the check itself change.
+name: clang-retro float word order
+
+on:
+  pull_request:
+    paths:
+      - 'libm/**'
+      - 'libc/include/machine/**'
+      - 'test/test-float-word-order.c'
+      - 'scripts/check-float-word-order'
+      - '.github/workflows/clang-retro-float-word-order.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'libm/**'
+      - 'libc/include/machine/**'
+      - 'test/test-float-word-order.c'
+      - 'scripts/check-float-word-order'
+      - '.github/workflows/clang-retro-float-word-order.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compile floor and ceil for big- and little-endian targets
+        run: scripts/check-float-word-order clang
